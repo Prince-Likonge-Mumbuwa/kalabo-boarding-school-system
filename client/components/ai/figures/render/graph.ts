@@ -1,5 +1,5 @@
 // @/components/ai/figures/render/graph.ts — function graphs: curves, straight
-// lines, points, a shaded region, reference lines, on labelled axes. Values
+// lines, points, a shaded region, reference lines, a solid of revolution, on labelled axes. Values
 // come from mathjs, the same library the AI server uses to work out the
 // answers (intersections, areas), so the drawing and the marking key agree.
 import { compile } from 'mathjs';
@@ -113,6 +113,45 @@ export function renderGraph(spec: GraphSpec): string {
     }
     if (upper.length > 1 && lower.length > 1)
       parts.push(`<polygon points="${[...upper, ...lower].join(' ')}" fill="url(#${id}-hatch)" stroke="none" clip-path="url(#${id}-clip)"/>`);
+  }
+
+  // A solid of revolution: the curve's mirror image across the axis of
+  // rotation (dashed) and an ellipse at each end for the circular faces.
+  if (spec.revolve && drawCurves && fns[spec.revolve.fn]) {
+    const { fn, from, to } = spec.revolve;
+    const f = fns[fn], aboutY = spec.revolve.axis === 'y';
+    const pts: Pt[] = [];
+    if (aboutY) {
+      // The curve between y = from and y = to: sample x across the view and keep those points.
+      const lo = Math.min(from, to), hi = Math.max(from, to);
+      for (let k = 0; k <= 800; k++) { const xv = x.min + ((x.max - x.min) * k) / 800, yv = f(xv); if (Number.isFinite(yv) && yv >= lo && yv <= hi && xv >= 0) pts.push({ x: xv, y: yv }); }
+    } else for (let k = 0; k <= 160; k++) { const xv = from + ((to - from) * k) / 160, yv = f(xv); if (Number.isFinite(yv)) pts.push({ x: xv, y: yv }); }
+    if (pts.length > 1) {
+      const mirror = pts.map((p) => (aboutY ? { x: -p.x, y: p.y } : { x: p.x, y: -p.y }));
+      const P = (list: Pt[]) => list.map((p) => `${n(sx(p.x))},${n(sy(p.y))}`).join(' ');
+      // The body of the solid lightly dotted, the mirror curve dashed.
+      parts.push(`<polygon points="${P([...pts, ...[...mirror].reverse()])}" fill="url(#${id}-dots)" fill-opacity="0.45" stroke="none" clip-path="url(#${id}-clip)"/>`);
+      parts.push(`<polyline points="${P(mirror)}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-dasharray="6 4" clip-path="url(#${id}-clip)"/>`);
+      // The circular faces at the two ends, seen edge-on as ellipses.
+      const ends = aboutY ? [pts[0], pts[pts.length - 1]] : [pts[0], pts[pts.length - 1]];
+      for (const e of ends) {
+        if (aboutY) {
+          const rx = Math.abs(sx(e.x) - sx(0));
+          if (rx > 1) parts.push(`<ellipse cx="${n(sx(0))}" cy="${n(sy(e.y))}" rx="${n(rx)}" ry="${n(Math.max(4, rx * 0.22))}" fill="none" stroke="${INK}" stroke-width="1.2"/>`);
+        } else {
+          const ry = Math.abs(sy(e.y) - sy(0));
+          if (ry > 1) parts.push(`<ellipse cx="${n(sx(e.x))}" cy="${n(sy(0))}" rx="${n(Math.max(4, ry * 0.22))}" ry="${n(ry)}" fill="none" stroke="${INK}" stroke-width="1.2"/>`);
+        }
+      }
+      // A turning arrow round the axis, marked 360°.
+      if (aboutY) {
+        const cx = sx(0), cy = T + 18;
+        parts.push(`<path d="M${n(cx - 18)},${n(cy)} A18,6 0 1,0 ${n(cx + 18)},${n(cy)}" fill="none" stroke="${INK}" stroke-width="1.2" marker-end="url(#${id}-arrow)"/>`, text(cx + 24, cy + 4, '360°', { size: 11, halo: true }));
+      } else {
+        const cx = L + pw - 18, cy = sy(0);
+        parts.push(`<path d="M${n(cx)},${n(cy - 18)} A6,18 0 1,1 ${n(cx)},${n(cy + 18)}" fill="none" stroke="${INK}" stroke-width="1.2" marker-end="url(#${id}-arrow)"/>`, text(cx, cy - 24, '360°', { size: 11, anchor: 'middle', halo: true }));
+      }
+    }
   }
 
   // A region given by its corners (for areas): hatched.

@@ -26,11 +26,14 @@ import { featureByKey } from './aiFeatures';
 import { Markdown } from './Markdown';
 import { cleanDocument } from './cleanStream';
 import { STREAM_CSS, WritingCaret } from './GenerationStage';
+import { PENCIL_CSS } from './figures/drawAnimation';
 
 /** The facts printed in the details strip. Missing ones print as a line to fill in by hand. */
 export interface DocHeader {
   feature: GeneratorKey;
   title: string;
+  /** What the letterhead calls the document, when not the tool's name (a test's "Marking Key"). */
+  kind?: string;
   subject?: string;
   className?: string;
   teacher?: string;
@@ -116,8 +119,15 @@ export const DOC_CSS = `
 .doc-math-raw{font-family:Consolas,monospace;font-size:.92em;color:#334155}
 .doc-pre{font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.5;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;margin:8px 0;white-space:pre-wrap}
 .doc-pre code{background:none;padding:0}
+${PENCIL_CSS}
 @media (max-width:600px){
   .doc-paper{font-size:13.5px}
+  .doc-figure-art{width:100%!important}
+  .doc-h1{font-size:16px}
+  .doc-h2{font-size:14.5px;margin-top:18px}
+  .doc-title{font-size:17px}
+  .doc-table{font-size:12px}
+  .doc-table th,.doc-table td{padding:6px 8px}
   .doc-logo{width:44px;height:44px}
   .doc-school{font-size:15px}
   .doc-kind{display:none}
@@ -149,7 +159,7 @@ function MetaCell({ label, children }: { label: string; children?: ReactNode }) 
 
 /** The sheet itself: letterhead, details and body (what prints and goes into Word). */
 function Sheet({ header, content, writing, caret }: { header: DocHeader; content: string; writing: boolean; caret?: string }) {
-  const kind = featureByKey(header.feature).label;
+  const kind = header.kind ?? featureByKey(header.feature).label;
   const learners = header.learners
     ? <>{header.learners} <span className="muted">(B {header.boys ?? '–'} · G {header.girls ?? '–'})</span></>
     : null;
@@ -416,9 +426,9 @@ export const DocumentPaper = forwardRef<DocumentPaperHandle, DocumentPaperProps>
   );
 });
 
-/** Print / PDF, Word and Copy buttons for a DocumentPaper. */
-export function DocumentActions({ paper, content, disabled, className }: {
-  paper: React.RefObject<DocumentPaperHandle>; content: string; disabled?: boolean; className?: string;
+/** Print / PDF, Word and Copy buttons for a DocumentPaper. `what` names the document in the buttons' spoken labels ("question paper"). */
+export function DocumentActions({ paper, content, disabled, className, what }: {
+  paper: React.RefObject<DocumentPaperHandle>; content: string; disabled?: boolean; className?: string; what?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<'print' | 'word' | null>(null);
@@ -435,10 +445,10 @@ export function DocumentActions({ paper, content, disabled, className }: {
   };
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className ?? ''}`}>
-      <Button size="sm" disabled={disabled || busy !== null} onClick={() => run('print')} className="h-9 rounded-xl bg-blue-600 hover:bg-blue-700">
-        <Printer size={16} className="mr-2" /> {busy === 'print' ? 'Preparing…' : 'Print / PDF'}
+      <Button size="sm" disabled={disabled || busy !== null} onClick={() => run('print')} aria-label={what ? `Print or save the ${what} as PDF` : undefined} className="h-9 rounded-xl bg-blue-600 hover:bg-blue-700">
+        <Printer size={16} className="mr-2" /> {busy === 'print' ? 'Preparing…' : <><span className="sm:hidden">Print</span><span className="hidden sm:inline">Print / PDF</span></>}
       </Button>
-      <Button size="sm" variant="outline" disabled={disabled || busy !== null} onClick={() => run('word')} className="h-9 rounded-xl">
+      <Button size="sm" variant="outline" disabled={disabled || busy !== null} onClick={() => run('word')} aria-label={what ? `Download the ${what} for Word` : undefined} className="h-9 rounded-xl">
         <FileDown size={16} className="mr-2" /> {busy === 'word' ? 'Preparing…' : 'Word'}
       </Button>
       <Button size="sm" variant="ghost" disabled={disabled} onClick={copy} aria-label="Copy the text" className="h-9 rounded-xl px-2.5 text-gray-700 sm:px-3">

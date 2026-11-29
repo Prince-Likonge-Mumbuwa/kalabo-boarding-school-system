@@ -69,6 +69,22 @@ export async function renderFigure(spec: FigureSpec): Promise<Rendered> {
       case 'food-web': return { svg: (await import('./bio')).renderFoodWeb(spec), problems: [] };
       case 'construction': return orPlaceholder((await import('./construction')).renderConstruction(spec), 'construction');
       case 'genetic-cross': return { svg: (await import('./bio')).renderGeneticCross(spec), problems: [] };
+      case 'circuit': return orPlaceholder((await import('./circuit')).renderCircuit(spec), 'circuit');
+      case 'rays': return orPlaceholder((await import('./rays')).renderRays(spec), 'ray diagram');
+      case 'instrument': return orPlaceholder((await import('./instrument')).renderInstrument(spec), 'instrument');
+      case 'logic': return orPlaceholder((await import('./logic')).renderLogic(spec), 'logic circuit');
+      case 'wave': return orPlaceholder((await import('./wave')).renderWave(spec), 'wave');
+      case 'magnet': return orPlaceholder((await import('./magnet')).renderMagnet(spec), 'diagram');
+      case 'machine': return orPlaceholder((await import('./machine')).renderMachine(spec), 'diagram');
+      case 'periodic': return orPlaceholder((await import('./chem')).renderPeriodic(spec), 'Periodic Table');
+      case 'atom': return orPlaceholder((await import('./chem')).renderAtom(spec), 'atom diagram');
+      case 'bonding': return orPlaceholder((await import('./chem')).renderBonding(spec), 'dot-and-cross diagram');
+      case 'energy-profile': return orPlaceholder((await import('./chem')).renderEnergyProfile(spec), 'energy diagram');
+      case 'chromatogram': return orPlaceholder((await import('./chem')).renderChromatogram(spec), 'chromatogram');
+      case 'particles': return orPlaceholder((await import('./chem')).renderParticles(spec), 'particle diagram');
+      case 'structure': return orPlaceholder((await import('./structure')).renderStructure(spec), 'structural formula');
+      case 'lattice': return orPlaceholder((await import('./solids')).renderLattice(spec), 'structure');
+      case 'states': return orPlaceholder((await import('./solids')).renderStates(spec), 'diagram');
       case 'image': {
         const pic = await loadPicture(spec.id);
         if (!pic) return { svg: placeholder('This picture is no longer in the diagram library.'), problems: [`Library picture ${spec.id} was not found.`] };

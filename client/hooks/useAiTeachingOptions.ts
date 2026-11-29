@@ -9,7 +9,7 @@
 import { useMemo } from 'react';
 import { useTeacherClasses } from '@/hooks/useTeacherClasses';
 import { looseSubjectKey } from '@/services/subjectMatch';
-import { levelOfClass, type CatalogEntry, type Level } from '@/types/ai';
+import { LEVELS, levelOfClass, type CatalogEntry, type Level } from '@/types/ai';
 
 const FORM_TEACHER = 'form-teacher'; // the Form Teacher slot is a duty, not a subject
 
@@ -26,6 +26,24 @@ export interface AiClassOption {
   /** null when the class name does not say which form or grade it is. */
   level: Level | null;
   subjects: AiSubjectOption[];
+  /**
+   * Set on a class as it will be next school year (Form 2A -> Form 3A), so a
+   * teacher can prepare schemes and plans before the year changes. The
+   * learners are the same: their numbers come from today's class.
+   */
+  nextYear?: { fromClassId: string; fromClassName: string };
+}
+
+/** The level a class moves up to next year (Form 2 -> Form 3), or null in the final year. */
+export function nextLevel(level: Level): Level | null {
+  const [series, n] = level.split(' ');
+  const next = `${series} ${Number(n) + 1}`;
+  return (LEVELS as readonly string[]).includes(next) ? (next as Level) : null;
+}
+
+/** "Form 2A" -> "Form 3A", "Grade 10 Blue" -> "Grade 11 Blue". */
+export function nextClassName(className: string, next: Level): string {
+  return className.replace(/\b(form|grade)\s*(\d{1,2})/i, (_, word: string) => `${word} ${next.split(' ')[1]}`);
 }
 
 export function useAiTeachingOptions(catalog: CatalogEntry[]) {
@@ -54,5 +72,21 @@ export function useAiTeachingOptions(catalog: CatalogEntry[]) {
       .sort((a, b) => Number(!a.level) - Number(!b.level) || a.className.localeCompare(b.className, undefined, { numeric: true }));
   }, [data, catalog]);
 
-  return { classes, isLoading, error };
+  // The same classes one year on: same subjects, next level (and that level's curriculum).
+  const nextYearClasses = useMemo<AiClassOption[]>(() => {
+    const available = new Set(catalog.map((c) => `${looseSubjectKey(c.subject)}|${c.level}`));
+    return classes.flatMap((c) => {
+      const level = c.level ? nextLevel(c.level) : null;
+      if (!level) return [];
+      return [{
+        classId: `${c.classId}__next`,
+        className: nextClassName(c.className, level),
+        level,
+        subjects: c.subjects.map((s) => ({ subject: s.subject, hasMaterial: available.has(`${looseSubjectKey(s.subject)}|${level}`) })),
+        nextYear: { fromClassId: c.classId, fromClassName: c.className },
+      }];
+    });
+  }, [classes, catalog]);
+
+  return { classes, nextYearClasses, isLoading, error };
 }

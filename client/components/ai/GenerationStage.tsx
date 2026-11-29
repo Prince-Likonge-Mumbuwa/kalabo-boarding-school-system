@@ -9,9 +9,14 @@
 //   GenerationSteps  the steps along the top: Reading → Planning → Writing →
 //                    (Checking …) → Saved, with the section being written now
 //                    and how far through the document it is
+//   useRevealText    presents a document as it is written on the generator page:
+//                    a steady pace, pausing for each figure the pencil draws,
+//                    finishing after the server is done (useSmoothText is the
+//                    simpler older version)
 //   useSmoothText    lets the text flow onto the page at an even pace instead
 //                    of in the lumps the network delivers, never stopping in
-//                    the middle of a piece of maths
+//                    the middle of a piece of maths, and waiting while a
+//                    figure is drawn by the pencil
 //   STREAM_CSS, WritingCaret   each new paragraph, table or figure fades and
 //                    rises into place; a glowing pen marks where writing is
 //
@@ -19,6 +24,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, CheckCircle2, ClipboardCheck, Feather, ListTree, Loader2, Sparkles } from 'lucide-react';
 import type { GeneratorKey } from '@/types/ai';
+import { isDrawing } from './figures/drawAnimation';
 import { cn } from '@/lib/utils';
 
 export type GenerationPhase = 'idle' | 'searching' | 'writing' | 'done';
@@ -86,7 +92,8 @@ export function useSmoothText(target: string, active: boolean): string {
       last = now;
       if (lengthRef.current > text.length) lengthRef.current = text.length; // the text was cleaned or restarted
       const behind = text.length - lengthRef.current;
-      if (behind > 0) {
+      // A figure is being drawn: the writing waits for the pencil (figures/drawAnimation.ts).
+      if (behind > 0 && !isDrawing()) {
         const perSecond = Math.max(110, behind / 1.1);
         let next = Math.min(text.length, lengthRef.current + Math.max(1, Math.round((perSecond * dt) / 1000)));
         // Never stop inside $…$: run on to the closing dollar if it has arrived.
@@ -105,6 +112,67 @@ export function useSmoothText(target: string, active: boolean): string {
   }, [active]);
 
   return active ? target.slice(0, length) : target;
+}
+
+
+/**
+ * Presents a document the way a person writes it, for the generator page:
+ *   - the text appears at a steady, readable pace (70 to 240 characters a
+ *     second, a little quicker when far behind, never in a flood);
+ *   - it waits while a figure is being drawn (figures/drawAnimation.ts);
+ *   - it carries on after the AI server has finished, until everything has
+ *     been shown and the last figure drawn (`presenting` stays true till then);
+ *   - never stops in the middle of a piece of maths;
+ *   - `skip` shows everything at once.
+ * A document that was not generated here (running never true) is shown whole.
+ */
+export function useRevealText(target: string, running: boolean, skip: boolean): { text: string; presenting: boolean } {
+  const [length, setLength] = useState(target.length);
+  const [presenting, setPresenting] = useState(false);
+  const targetRef = useRef(target);
+  const lengthRef = useRef(target.length);
+  const runningRef = useRef(running);
+  const skipRef = useRef(skip);
+  targetRef.current = target;
+  runningRef.current = running;
+  skipRef.current = skip;
+
+  // A new document starts from nothing.
+  useEffect(() => { if (running) { lengthRef.current = 0; setLength(0); setPresenting(true); } }, [running]);
+
+  useEffect(() => {
+    if (!presenting) return;
+    let frame = 0;
+    let last = performance.now();
+    let painted = 0;
+    const tick = (now: number) => {
+      const text = targetRef.current;
+      const dt = Math.min(80, now - last);
+      last = now;
+      if (lengthRef.current > text.length) lengthRef.current = text.length; // the text was cleaned or restarted
+      if (skipRef.current) lengthRef.current = text.length;
+      const behind = text.length - lengthRef.current;
+      if (behind > 0 && !isDrawing()) {
+        const perSecond = Math.min(240, Math.max(70, behind / 3));
+        let next = Math.min(text.length, lengthRef.current + Math.max(1, Math.round((perSecond * dt) / 1000)));
+        // Never stop inside $…$: run on to the closing dollar if it has arrived.
+        const lineStart = text.lastIndexOf('\n', next - 1) + 1;
+        if (dollars(text.slice(lineStart, next)) % 2 === 1) {
+          const close = text.indexOf('$', next);
+          if (close >= 0 && close - next < 400 && !text.slice(next, close).includes('\n')) next = close + 1;
+        }
+        lengthRef.current = next;
+      }
+      if (now - painted > 33 || lengthRef.current === text.length) { painted = now; setLength(lengthRef.current); }
+      // All shown, the server done and no figure being drawn: the presentation is over.
+      if (!runningRef.current && lengthRef.current >= text.length && !isDrawing()) { setLength(text.length); setPresenting(false); return; }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [presenting]);
+
+  return { text: presenting ? target.slice(0, length) : target, presenting };
 }
 
 // ───────────── On the paper while it is written ─────────────
@@ -271,10 +339,11 @@ export function GenerationSteps({ feature, phase, content, status }: { feature: 
           return (
             <li key={s.key} className="flex min-w-0 items-center gap-1.5">
               {i > 0 && <span className={cn('h-0.5 w-3 rounded-full transition-colors duration-500 sm:w-6', s.done || s.active ? 'bg-blue-500' : 'bg-gray-200')} />}
-              <span className={cn('flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-all duration-500',
+              <span title={s.label} className={cn('flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-all duration-500',
                 s.done ? 'bg-emerald-50 text-emerald-700' : s.active ? 'bg-blue-600 text-white shadow-[0_0_0_4px_rgba(37,99,235,0.15)]' : 'bg-gray-100 text-gray-400')}>
                 {s.done ? <CheckCircle2 size={14} /> : s.active ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} />}
-                <span className="hidden sm:inline">{s.label}</span>
+                {/* Room for one label: the step happening now; the others show as icons (their names on hover). */}
+                <span className={cn('whitespace-nowrap', s.active ? 'inline' : 'sr-only')}>{s.label}</span>
               </span>
             </li>
           );

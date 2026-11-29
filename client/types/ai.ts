@@ -80,6 +80,8 @@ export interface CurriculumMapSummary {
   subTopics: number;
   competences: number;
   warnings: number;
+  /** The reader's check of its own work; missing on maps read before November 2026. */
+  coverage?: { competences: number; complete: number; printed: number; missed: number; gaps: number; unreadablePages: number };
   updatedAt: string;
   approvedAt?: string;
 }
@@ -212,6 +214,8 @@ export interface AiTeacher {
   access: AccessState;
   firstSeenAt: string;
   lastSeenAt: string;
+  /** TEMPORARY (testing): access given for testing, no fee recorded. */
+  testMode?: { since: string };
 }
 
 // ── Finances (same shapes as the AI server's FinanceService) ────────────────
@@ -326,6 +330,8 @@ export interface SuperAdminOverview {
   teachers: AiTeacher[];
   documents: CurriculumDocument[];
   maps?: CurriculumMapSummary[];
+  /** Syllabi whose topics could not be read, by document ID, with the reason. */
+  mapFailures?: Record<string, { message: string; at: string }>;
   modules?: TeachingModuleSummary[];
   /** Missing from AI servers older than the finances section. */
   finance?: FinanceView;
@@ -361,6 +367,8 @@ export interface LibraryFigure {
   updatedAt: string;
   /** Uploaded by the signed-in teacher (only they can change or delete it). */
   mine?: boolean;
+  /** Found online for learner notes: where it is from, its licence, and the credit printed under it. */
+  source?: { site: 'Wikimedia Commons'; url: string; author: string; license: string; licenseUrl?: string; credit: string };
 }
 
 export type FigureDetails = Pick<LibraryFigure, 'title' | 'description' | 'subject' | 'level' | 'topic' | 'tags' | 'labels' | 'shared'>;

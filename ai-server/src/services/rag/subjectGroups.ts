@@ -11,6 +11,8 @@ import { labelKey } from "./DocumentChunker.js";
 
 export const SUBJECT_GROUPS: string[][] = [
   ["ICT", "Computer Studies", "Computer Science"],
+  // one subject, written several ways in school timetables and on uploads
+  ["Principles of Accounts", "Accounts", "POA", "Accounting", "Book-keeping"],
 ];
 
 /** Every subject key that counts as `subject` (itself plus its group), for the ChromaDB filter. */

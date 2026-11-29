@@ -219,7 +219,7 @@ function EditView({ figure, autoSuggest, onSaved, onBack }: { figure: LibraryFig
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900"><ArrowLeft size={15} /> Library</button>
       <p className="text-sm text-gray-600">Click on the picture to place the next letter. The letters print on the test; what each one marks goes into the marking key.</p>
       <div className="relative mx-auto w-fit cursor-crosshair select-none overflow-hidden rounded-xl ring-1 ring-gray-200" onClick={place}>
-        {url ? <img src={url} alt={d.title} draggable={false} className="block max-h-[50vh] max-w-full" /> : <div className="flex h-48 w-80 items-center justify-center"><Loader2 className="animate-spin text-gray-400" /></div>}
+        {url ? <img src={url} alt={d.title} draggable={false} className="block max-h-[50vh] max-w-full" /> : <div className="flex h-48 w-80 max-w-full items-center justify-center"><Loader2 className="animate-spin text-gray-400" /></div>}
         {d.labels.map((l) => (
           <span key={l.letter} className="pointer-events-none absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-gray-900 bg-white font-serif text-sm font-bold text-gray-900"
             style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%` }}>{l.letter}</span>
@@ -296,7 +296,7 @@ export function FigureLibraryDialog({ open, onOpenChange, subject, level, select
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto rounded-2xl p-0 sm:rounded-2xl">
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-3xl overflow-y-auto rounded-2xl p-0 sm:rounded-2xl">
         <DialogHeader className="sticky top-0 z-10 border-b border-gray-100 bg-white/95 px-6 pb-4 pt-6 text-left backdrop-blur">
           <DialogTitle className="text-lg">Diagram library{subject ? ` · ${subject}` : ''}</DialogTitle>
           <DialogDescription className="text-sm text-gray-600">

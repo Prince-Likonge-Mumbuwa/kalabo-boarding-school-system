@@ -14,11 +14,14 @@
 // sections (or, for a CBC task, its rubric size) are set here too
 // (@/components/ai/CurriculumFields).
 // Right (below on phones): the document on school letterhead, written live,
-// then saved to the eFile automatically.
+// then saved to the eFile automatically. The page follows the writing down
+// (followWriting.ts). A test is two documents, the question paper and the
+// marking key, each shown, printed and downloaded on its own (paperParts.ts).
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { documentPath } from '@/components/ai/efileNav';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, BookOpenCheck, CheckCircle2, FolderOpen, Info, Loader2, RotateCcw, Sparkles, Square, Users } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowLeft, BookOpenCheck, FastForward, Pencil, CalendarClock, CheckCircle2, FolderOpen, Info, Loader2, RotateCcw, Sparkles, Square, Users } from 'lucide-react';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { AiGate } from '@/components/ai/AiGate';
 import { featureBySlug, isCbcKind, type AiFeatureInfo, type AiField } from '@/components/ai/aiFeatures';
@@ -26,7 +29,11 @@ import {
   ActivityChecklist, CriteriaField, LessonOfField, PRESETS, SectionsBuilder, TopicChecklist, TopicPicker, readSections, sectionsProblem, sectionsToValues,
 } from '@/components/ai/CurriculumFields';
 import { DocumentActions, DocumentPaper, headerFrom, type DocumentPaperHandle } from '@/components/ai/DocumentPaper';
-import { GenerationStage, GenerationSteps, useSmoothText } from '@/components/ai/GenerationStage';
+import { GenerationStage, GenerationSteps, useRevealText } from '@/components/ai/GenerationStage';
+import { holdWriting, skipDrawings } from '@/components/ai/figures/drawAnimation';
+import { useFollowWriting } from '@/components/ai/followWriting';
+import { PaperTabs } from '@/components/ai/PaperTabs';
+import { keyHeader, keyName, splitPaper, type PaperPart } from '@/components/ai/paperParts';
 import { LessonImport } from '@/components/ai/LessonImport';
 import { FigurePicker } from '@/components/ai/figures/FigureLibraryDialog';
 import { Card, CardTitle, ChipGroup, EmptyState, Field, Pill, Select, Skeleton, TextArea, TextInput } from '@/components/ai/ui';
@@ -76,7 +83,9 @@ function ToolField({ field, value, onChange, disabled }: { field: AiField; value
 function Generator({ feature, session }: { feature: AiFeatureInfo; session: TeacherAiSession }) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { classes, isLoading: loadingClasses, error: classesError } = useAiTeachingOptions(session.catalog);
+  const { classes, nextYearClasses, isLoading: loadingClasses, error: classesError } = useAiTeachingOptions(session.catalog);
+  // Planning tools also offer next year's classes (Form 2A -> Form 3A), for documents due before the year changes.
+  const aheadClasses = feature.planAhead ? nextYearClasses : [];
   const [classId, setClassId] = useState('');
   const [subject, setSubject] = useState('');
   const [values, setValues] = useState<Record<string, string>>(() => defaultsFor(feature));
@@ -96,8 +105,9 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
   const paper = useRef<DocumentPaperHandle>(null);
   const output = useRef<HTMLDivElement>(null);
 
-  const chosenClass = classes.find((c) => c.classId === classId);
-  const counts = useClassLearnerCounts(chosenClass?.classId);
+  const chosenClass = [...classes, ...aheadClasses].find((c) => c.classId === classId);
+  // Next year's class has today's learners: count them in today's class.
+  const counts = useClassLearnerCounts(chosenClass?.nextYear?.fromClassId ?? chosenClass?.classId);
   const busy = phase === 'searching' || phase === 'writing';
   const limitReached = session.remainingToday === 0;
   const subjectOk = !!chosenClass?.subjects.find((s) => s.subject === subject)?.hasMaterial;
@@ -122,31 +132,46 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
   }, [chosenClass, subject]);
 
   const header = useMemo(() => headerFrom(feature.key as GeneratorKey, title || feature.label, sentInputs), [feature, title, sentInputs]);
-  // The text flows onto the page at an even pace while it is written (GenerationStage.tsx).
-  const shown = useSmoothText(content, busy && !status);
-  // Follow the writing down the page, until the teacher scrolls up to read.
-  const follow = useRef(true);
+  // The document is presented the way a person writes it (GenerationStage.tsx, useRevealText): a steady pace,
+  // stopping while the pencil draws each figure, and carrying on after the server is done until all is shown.
+  const [skip, setSkip] = useState(false);
+  const { text: shown, presenting } = useRevealText(content, busy, skip);
+  const writing = busy || presenting; // still being written on screen
+  // A test: the question paper and the marking key, as two documents.
+  const isTest = feature.key === 'assessment';
+  const parts = useMemo(() => (isTest ? splitPaper(shown) : null), [isTest, shown]);
+  const hasKey = !!parts?.key;
+  const [part, setPart] = useState<PaperPart>('paper');
+  const chosePart = useRef(false); // the teacher picked a tab: leave it alone
+  // The paper is finished (every word shown, every figure drawn) when the key starts on screen: say so, pause a
+  // moment, then turn to the key, unless the teacher picked a tab.
+  const [turning, setTurning] = useState(false);
   useEffect(() => {
-    if (!busy) return;
-    follow.current = true;
-    const stopFollowing = (e: Event) => { if (e.type !== 'keydown' || ['ArrowUp', 'PageUp', 'Home'].includes((e as KeyboardEvent).key)) follow.current = false; };
-    const wheel = (e: WheelEvent) => { if (e.deltaY < 0) follow.current = false; };
-    window.addEventListener('wheel', wheel, { passive: true });
-    window.addEventListener('touchmove', stopFollowing, { passive: true });
-    window.addEventListener('keydown', stopFollowing);
-    return () => { window.removeEventListener('wheel', wheel); window.removeEventListener('touchmove', stopFollowing); window.removeEventListener('keydown', stopFollowing); };
-  }, [busy]);
-  const lastFollow = useRef(0);
-  useEffect(() => {
-    if (!busy || !follow.current || !shown) return;
-    const now = Date.now();
-    if (now - lastFollow.current < 400) return;
-    lastFollow.current = now;
-    const caret = output.current?.querySelector('.doc-caret-line');
-    if (!caret) return;
-    const box = caret.getBoundingClientRect();
-    if (box.bottom > window.innerHeight - 60) window.scrollBy({ top: box.bottom - window.innerHeight * 0.7, behavior: 'smooth' });
-  }, [shown, busy]);
+    if (!writing || !hasKey || chosePart.current || part === 'key') return;
+    setTurning(true);
+    const release = holdWriting(2600);
+    const timer = setTimeout(() => {
+      setPart('key'); setTurning(false);
+      requestAnimationFrame(() => output.current?.scrollIntoView({ block: 'start' }));
+      setTimeout(release, 500);
+    }, 1600);
+    return () => { clearTimeout(timer); release(); setTurning(false); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [writing, hasKey]);
+  const viewPart: PaperPart = hasKey ? part : 'paper';
+  const viewHeader = parts && viewPart === 'key' ? keyHeader(header, parts.key) : header;
+  const viewContent = parts ? (viewPart === 'key' ? parts.key : parts.paper) : shown;
+  const writingPart: PaperPart | null = writing ? (hasKey ? 'key' : 'paper') : null;
+  const viewWriting = writing && (!parts || viewPart === writingPart);
+  const skipToEnd = () => { skipDrawings(true); setSkip(true); };
+  // Another document: start reading it from its top.
+  const pickPart = (p: PaperPart) => { chosePart.current = true; setPart(p); requestAnimationFrame(() => output.current?.scrollIntoView({ block: 'start' })); };
+
+  // Follow the writing down the page, until the teacher scrolls up to read (then "Jump to writing").
+  const { following, resume } = useFollowWriting(viewWriting && phase !== 'searching' && !!shown, output);
+
+  // The form folds away while the document is written (a summary line instead), so the document has the page.
+  const [formOpen, setFormOpen] = useState(true);
 
   const generate = async (event: FormEvent) => {
     event.preventDefault();
@@ -184,8 +209,10 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
     stop.current = controller;
     let written = ''; // state does not update inside this function, so keep our own copy
     setPhase('searching'); setStatus(''); setQueueAhead(0); setNotice(''); setError(''); setContent(''); setSources([]); setTitle(''); setSavedId(null); setSentInputs(inputs);
-    // On phones the document is below the form: bring it into view.
-    requestAnimationFrame(() => { if (window.innerWidth < 1024) output.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    setPart('paper'); chosePart.current = false; setTurning(false);
+    skipDrawings(false); setSkip(false); setFormOpen(false);
+    // The form has folded away: start at the top of the document.
+    requestAnimationFrame(() => output.current?.scrollIntoView({ block: 'start' }));
     try {
       const document = await teacherAi.generate(feature.key as GeneratorKey, inputs, {
         onMeta: (meta) => { setTitle(meta.title); setSources(meta.sources); setPhase('writing'); },
@@ -200,6 +227,7 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
       setPhase('done');
     } catch (err) {
       setPhase(written ? 'done' : 'idle');
+      if (!written) setFormOpen(true); // nothing written: back to the form, with the reason under it
       setError((err as Error)?.name === 'AbortError' ? 'Stopped. Nothing was saved.' : (err as Error).message);
     } finally {
       stop.current = null;
@@ -208,7 +236,7 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
     }
   };
 
-  const reset = () => { setPhase('idle'); setContent(''); setTitle(''); setSources([]); setSavedId(null); setError(''); setNotice(''); };
+  const reset = () => { setPhase('idle'); setContent(''); setTitle(''); setSources([]); setSavedId(null); setError(''); setNotice(''); setPart('paper'); chosePart.current = false; setFormOpen(true); };
 
   if (session.catalog.length === 0)
     return <Card padded={false} className="mt-6"><EmptyState icon={<Info size={22} />} title="No curriculum yet">No curriculum documents have been added, so there is nothing to generate from. The system administrator adds them.</EmptyState></Card>;
@@ -218,12 +246,38 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
     return <Card padded={false} className="mt-6"><EmptyState icon={<Users size={22} />} title="No classes assigned">Your administrator assigns classes and subjects in Teacher Management, the same as for Results Entry.</EmptyState></Card>;
 
   const classOptions = classes.map((c) => ({ value: c.classId, label: c.className, disabled: !c.level, hint: c.level ?? 'The class name does not say which form or grade it is' }));
+  const aheadOptions = aheadClasses.map((c) => ({ value: c.classId, label: c.className, hint: `${c.nextYear!.fromClassName} next year` }));
+  /** Choosing a class starts the subject and topics again; next year's class also moves the Term box to next year's Term 1. */
+  const chooseClass = (id: string) => {
+    setClassId(id); setSubject(''); clearTopics();
+    const termField = feature.fields.find((f) => f.kind === 'term');
+    if (termField) {
+      const ahead = aheadClasses.some((c) => c.classId === id);
+      const term = ahead ? getAllTermsForYear(getCurrentAcademicTerm().year + 1)[0].label : getCurrentAcademicTerm().label;
+      setValues((x) => ({ ...x, [termField.name]: term }));
+    }
+  };
   const subjectOptions = (chosenClass?.subjects ?? []).map((s) => ({ value: s.subject, label: s.hasMaterial ? s.subject : `${s.subject} · no curriculum`, disabled: !s.hasMaterial, hint: s.hasMaterial ? undefined : 'No curriculum material for this subject and level yet' }));
 
   return (
-    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+    <div className={cn('mt-6 grid items-start gap-6', formOpen ? 'lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]' : 'mx-auto max-w-5xl')}>
+      {/* What is being written, in one line, while the form is folded away */}
+      {!formOpen && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gray-200 bg-white px-4 py-3">
+          <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', feature.tone.icon)}><feature.icon size={18} /></span>
+          <p className="min-w-0 flex-1 text-sm text-gray-700">
+            <span className="font-semibold text-gray-900">{[sentInputs.className, sentInputs.subject].filter(Boolean).join(' · ')}</span>
+            {[sentInputs.kind, sentInputs.topic || sentInputs.topics, sentInputs.marks && `${sentInputs.marks} marks`].filter(Boolean).length > 0 && (
+              <span className="block truncate text-gray-500 sm:inline sm:before:content-['_·_']">{[sentInputs.kind, sentInputs.topic || sentInputs.topics, sentInputs.marks && `${sentInputs.marks} marks`].filter(Boolean).join(' · ')}</span>
+            )}
+          </p>
+          <Button type="button" size="sm" variant="outline" disabled={writing} onClick={() => setFormOpen(true)} className="h-9 rounded-xl">
+            <Pencil size={15} className="mr-2" /> Change details
+          </Button>
+        </div>
+      )}
       {/* Form */}
-      <form onSubmit={generate} className="space-y-5 lg:sticky lg:top-6">
+      {formOpen && <form onSubmit={generate} className="space-y-5 lg:sticky lg:top-6">
         <Card>
           <CardTitle step={1} title="Class and subject" hint="Your classes and subjects from the school timetable." />
           {loadingClasses ? (
@@ -234,9 +288,22 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
                 <p className="mb-2 text-sm font-medium text-gray-800">Class</p>
                 <ChipGroup label="Class" disabled={busy} value={classId ? [classId] : []}
                   options={classOptions}
-                  onToggle={(id) => { setClassId(id); setSubject(''); clearTopics(); }} />
+                  onToggle={chooseClass} />
                 {classes.some((c) => !c.level) && <p className="mt-2 text-xs text-gray-500">Classes whose name has no form or grade (e.g. “Blue”) can’t be used.</p>}
               </div>
+              {aheadOptions.length > 0 && (
+                <div>
+                  <p className="mb-1 flex items-center gap-1.5 text-sm font-medium text-gray-800"><CalendarClock size={15} className="text-indigo-600" /> Plan ahead for next year</p>
+                  <p className="mb-2 text-xs text-gray-500">Your classes as they will be next year, for schemes and plans needed before the year changes.</p>
+                  <ChipGroup label="Next year's class" disabled={busy} value={classId ? [classId] : []} options={aheadOptions} onToggle={chooseClass} />
+                </div>
+              )}
+              {chosenClass?.nextYear && (
+                <p className="flex gap-2 rounded-xl bg-indigo-50 px-3.5 py-2.5 text-sm text-indigo-900 ring-1 ring-inset ring-indigo-100">
+                  <CalendarClock size={16} className="mt-0.5 shrink-0" />
+                  <span>Planning ahead for <strong className="font-semibold">{chosenClass.className}</strong> (today’s {chosenClass.nextYear.fromClassName}): written from the {chosenClass.level} curriculum, with {chosenClass.nextYear.fromClassName}’s learner numbers.</span>
+                </p>
+              )}
               {chosenClass && (
                 <div>
                   <p className="mb-2 text-sm font-medium text-gray-800">Subject</p>
@@ -324,7 +391,7 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
               : session.remainingToday !== null ? `${session.remainingToday} of ${session.dailyLimit} documents left today` : 'Saved to your eFile automatically'}
           </p>
         </div>
-      </form>
+      </form>}
 
       {/* Document */}
       <div ref={output} className="min-w-0 scroll-mt-6">
@@ -337,19 +404,39 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-gray-200 bg-white px-4 py-3">
-              <div className="mr-auto min-w-0">
-                {busy ? <GenerationSteps feature={feature.key as GeneratorKey} phase={phase} content={shown} status={status} /> : savedId ? (
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            {/* Finished: where it was saved (scrolls away with the page). */}
+            {!writing && (
+              <div className="px-1 text-sm">
+                {savedId ? (
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="flex items-center gap-2 font-medium text-emerald-700"><CheckCircle2 size={16} /> Saved to your eFile</span>
-                    <Link to={`/dashboard/teacher/ai/efile/${savedId}`} className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-800"><FolderOpen size={15} /> Open</Link>
+                    <Link to={documentPath(savedId, viewPart === 'key' ? 'key' : undefined)} className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-800"><FolderOpen size={15} /> Open</Link>
                   </p>
-                ) : <p className="text-sm text-gray-600">Not saved</p>}
+                ) : <p className="text-gray-600">Not saved</p>}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <DocumentActions paper={paper} content={content} disabled={busy || !content} />
-                {!busy && <Button size="sm" variant="ghost" onClick={reset} aria-label="Start a new document" className="h-9 rounded-xl px-2.5 text-gray-700 sm:px-3"><RotateCcw size={16} className="sm:mr-2" /><span className="hidden sm:inline">New</span></Button>}
+            )}
+            {/* Stays at the top while reading a long document: the progress while writing, which document, and its downloads. */}
+            <div className="sticky top-0 z-20 -mx-1 space-y-3 rounded-2xl border border-gray-200 bg-white/95 px-3 py-2.5 shadow-[0_6px_16px_-12px_rgba(16,24,40,0.35)] backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:mx-0 sm:px-4 sm:py-3">
+              {writing && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <div className="min-w-0 flex-1"><GenerationSteps feature={feature.key as GeneratorKey} phase={busy ? phase : 'writing'} content={shown} status={busy ? status : ''} /></div>
+                  {/* Saved already, still being shown: let the teacher jump to the finished document. */}
+                  {shown && <Button type="button" size="sm" variant="ghost" onClick={skipToEnd} className="h-8 rounded-lg px-2.5 text-xs text-gray-600"><FastForward size={14} className="mr-1.5" /> Skip to the end</Button>}
+                </div>
+              )}
+              {turning && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200">Question paper finished. Now the marking key…</p>}
+              {/* The tabs and the buttons sit side by side when there is room, else the buttons go underneath as a group. */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {parts && <div className="min-w-0 max-w-xl flex-[1_1_260px]"><PaperTabs value={viewPart} onChange={pickPart} keyLabel={keyName(parts.key)} keyReady={hasKey} writing={writingPart} /></div>}
+                <div className={cn('flex shrink-0 flex-wrap items-center gap-2', !parts && 'ml-auto')}>
+                  <DocumentActions paper={paper} content={viewContent} disabled={writing || !content} className="contents"
+                    what={parts ? (viewPart === 'key' ? keyName(parts.key).toLowerCase() : 'question paper') : undefined} />
+                  {!writing && <Button size="sm" variant="ghost" onClick={reset} aria-label="Start a new document" className="h-9 rounded-xl px-2.5 text-gray-700 sm:px-3"><RotateCcw size={16} className="sm:mr-2" /><span className="hidden sm:inline">New</span></Button>}
+                </div>
               </div>
+              {parts && !writing && content && (
+                <p className="hidden text-xs text-gray-500 sm:block">The question paper and the {keyName(parts.key).toLowerCase()} print and download as separate files.</p>
+              )}
             </div>
             {notice && (
               <p role="status" className="flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
@@ -359,9 +446,16 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
             {phase === 'searching' || (phase === 'writing' && !content) ? (
               <GenerationStage feature={feature.key as GeneratorKey} phase={phase} inputs={sentInputs} queueAhead={queueAhead} />
             ) : (
-              <DocumentPaper ref={paper} header={header} content={busy ? shown : content} sources={sources} writing={busy} caret={status || undefined} />
+              <DocumentPaper ref={paper} header={viewHeader} content={viewContent} sources={viewPart === 'paper' ? sources : []} writing={viewWriting} caret={(busy && status) || undefined} />
             )}
           </div>
+        )}
+        {/* Scrolled away to read while it is still writing: one tap back to the words being written. */}
+        {!following && (
+          <button type="button" onClick={resume}
+            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300">
+            <ArrowDown size={16} /> Jump to writing
+          </button>
         )}
       </div>
     </div>

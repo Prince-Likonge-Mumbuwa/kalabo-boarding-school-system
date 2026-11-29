@@ -64,3 +64,119 @@ The AI sometimes laid out sub-parts and conditions with HTML spaces ("&nbsp;&nbs
 
 ## Questions headed "### 16. Constructions and loci"
 The AI writes question headings as "### Question 16" or "### 16. Title". The answer figures (`answerFigures.ts`) now read both. One question can also get more than one answer figure, for example a distance–time graph in (a) and a tree diagram in (b), in the order of its parts. The shaded region of a construction reads all the conditions listed before "shade", one per line. The distance–time graph's title gives the average speed.
+
+## Separate marking keys, keys for every subject, mobile layout and the drawing pencil (27 November 2026)
+
+### The marking key is its own document
+A test is now two documents: the **question paper** (for learners) and the **marking key** (for the teacher, with the specification grid). A CBC task's rubric is treated the same way.
+- **Where they are split**: `client/components/ai/paperParts.ts` (`splitPaper`). It splits at "## Marking Key" or "## Rubric", the same rule as the eFile's printed file (`services/pdf/efileParts.ts`).
+- **The switch**: `client/components/ai/PaperTabs.tsx`. It sits on the AI Tools page (`pages/teacher/ai/AiFeature.tsx`) and on the eFile document page (`pages/teacher/ai/EFileDocument.tsx`).
+- **Downloads**: Print / PDF, Word, Copy and the eFile's PDF button always act on the document on screen. Each part is its own file: "Form 4 … .doc" and "Marking key Form 4 … .doc". The key's letterhead says **Marking Key** (`DocHeader.kind` in `DocumentPaper.tsx`). The eFile PDF of one part comes from `downloadAssessmentPdf` in `services/pdf/efileExport.ts`.
+- **While writing**: the page switches to the key as soon as the key starts, unless the teacher has picked a tab. A blue dot marks the part being written.
+
+### An accurate key for every question, in every subject (`ai-server/src/services/generation/keyCheck.ts`)
+- **The chief-examiner check now runs for every test, not only Mathematics and Physics.** A second AI call solves every question again from the question paper alone and rewrites the key.
+  - Mathematics and Physics keep the worked layout (`WORKED_KEY_FORMAT`).
+  - Every other subject uses `GENERAL_KEY_FORMAT` (`eczStyle.ts`). That means:
+    - the multiple-choice answers in a table (Question | Answer | Why);
+    - then "### Question n" for every question, with marking points and their marks;
+    - "any two" lists with extra acceptable points;
+    - Accept / Reject notes;
+    - worked steps for any calculation (moles, percentages, rates).
+- **Completeness check**:
+  - `paperQuestions` reads every question number in the paper, ignoring the instructions list.
+  - `keyQuestions` reads every number the key answers (headings, table rows, numbered lines).
+  - Any question left out is written by one more short AI call (`fillMissing`) and put in its place.
+- **Cost**: one extra AI call per test, plus one more only when a question was left out. `KEY_CHECK=off` in `ai-server/.env` still turns the check off.
+
+### Following the writing (`client/components/ai/followWriting.ts`)
+- **What was wrong**: the old code scrolled the browser window, but the app scrolls its `<main>` panel (`DashboardLayout.tsx`). So on the real page the writing ran off the bottom of the screen.
+- **Now**:
+  - the hook finds the panel that really scrolls;
+  - every frame it keeps the pen about 70% of the way down the screen.
+- **Scrolling up** (finger, mouse wheel, keys or scroll bar) stops it, and a **Jump to writing** button appears. Scrolling back down to the writing, or pressing the button, starts it again.
+
+### The drawing pencil (`client/components/ai/figures/drawAnimation.ts`)
+- **What happens**: a figure that arrives while a document is being written is drawn in front of the teacher.
+  - The finished figure is hidden first.
+  - A yellow pencil then traces every line along its length, follows the exact point, and writes the labels.
+  - Fills fade in once their outline is done.
+- **Timing**: at least 2.5 s for a small sketch, at most 10 s for a crowded figure.
+- **The writing waits** while the pencil draws (`holdWriting` / `isDrawing`, used by `useRevealText` in `GenerationStage.tsx`).
+- **Each figure is drawn once**: a figure already drawn is not drawn again when the finished document replaces the streamed one, or when you switch tabs.
+- **Print and Word**: the pencil is screen-only, and every part of the figure gets its exact style back when the drawing ends, so print and Word see the finished figure.
+- **Reduced motion**: nothing moves for people who ask their device for reduced motion.
+
+### Phones and small screens
+- **App frame** (`DashboardLayout.tsx`, every page):
+  - the height is the phone's real visible height (`100dvh`), so the browser's address bar no longer hides the bottom of pages;
+  - a compact top bar with a labelled menu button;
+  - the content clears the iPhone home bar;
+  - pulling at the top or bottom no longer drags the whole app.
+- **Text boxes** use 16 px text on phones (`components/ai/ui.tsx`). iPhones zoom into any box with smaller text when it is tapped.
+- **Generator page**:
+  - the toolbar (progress, paper/key tabs, Print / Word / Copy / New) stays pinned at the top while reading;
+  - it wraps as whole groups, so the buttons are never squashed;
+  - the progress steps show the current step's name and icons for the rest.
+- **Documents on phones** (`DocumentPaper.tsx`):
+  - figures use the full width;
+  - headings and tables are a little smaller;
+  - multiple-choice options A–D each keep their own line (`Markdown.tsx`, and the same rule in `services/pdf/efilePDF.ts`).
+- **Dialogs** (diagram library, scanning, lesson evaluation, eFile viewers) fit the visible screen with a margin. Cards and the section builder are tighter on 320 px phones.
+
+### Watching a document being written (November 2026)
+- **The form folds away** when you press Generate (`AiFeature.tsx`). A one-line summary (class, subject, kind, topic, marks) stays at the top with **Change details** to open the form again.
+- **The writing is presented, not dumped** (`useRevealText` in `GenerationStage.tsx`). The AI often sends the whole paper faster than anyone can read; the page now shows it at a reading pace (70–240 characters a second, faster when far behind) and keeps going after the AI has finished until everything has been shown.
+- **Every figure is drawn in front of you.** The writing stops while the pencil draws, and the screen keeps the whole figure in view (`followWriting.ts`).
+- **The marking key comes last.** Only when the question paper, with all its figures, has been shown does a banner say "Question paper finished. Now the marking key…", and the marking key tab opens.
+- **Skip to the end** shows the finished document at once, without drawing.
+
+### Figures written as bare JSON
+Sometimes the AI writes a figure's JSON without its ```figure fence, and the paper printed the raw JSON instead of the graph (the Form 2 Mathematics paper of 27 Nov 2026 had two such graphs). Now a line starting with `{` that reads as a known figure is fenced automatically:
+- on the server before saving (`fenceBareFigures` in `ai-server/src/services/figures/process.ts`), so the figure is checked like any other;
+- on screen and in the PDF for documents saved before the fix (`fenceBareFigures` in `client/components/ai/figures/spec.ts`, used by `Markdown.tsx` and `services/pdf/efilePDF.ts`).
+The prompt also tells the AI to always use the fence (`prompts.ts`).
+
+### Marks that add up (`ai-server/src/services/generation/marksCheck.ts`)
+Before the key check, every non-CBC test is audited:
+- each question's marks, from the [n] after its parts, are added up per section and for the whole paper;
+- they are compared with the section headings ("Section A (15 marks)") and the total the teacher asked for.
+If anything is off, one extra AI call rebalances the marks (and the key with them), and the audit runs again. Anything still wrong is shown to the teacher as a notice. The extra call is made only when the marks do not add up. The prompt also asks the AI to add the marks up before writing the key.
+
+### eFile navigation (`client/components/ai/efileNav.ts`)
+- **Back returns to where you were.** A document opened from the eFile goes back to the same section, with the same search and filters, scrolled to the card you opened (it lights up briefly). Opened from AI Tools, it goes back to AI Tools. Opened from a link or bookmark, it goes to its own eFile section (never the start of the file).
+- **The phone's Back button** steps back through the sections you visited, because changing section now adds a history entry.
+- **Search and filters** are in the address (`?q=&class=&subject=`), so they survive opening a document.
+- **Marking Keys** open a test straight on its marking key (`?part=key`).
+- After **Delete**, you return to the page you came from.
+
+
+### Drawings in the marking key (November 2026)
+A question that asks the learner to draw must show the finished drawing in the key. The Grade 11B Mathematics paper of 27 Nov 2026 had none: its Venn diagram (Q1), construction and loci (Q12) and cubic graph (Q13) were answered only with "Venn diagram with…", "Loci constructed" and "Graph drawn".
+- **Why**: the paper was written as a numbered list ("1. In a class of 50 learners…") instead of "### Question 1" headings. The server's answer-drawing step (`ai-server/src/services/generation/answerFigures.ts`) only recognised headings, so it found no questions and drew nothing. It now reads numbered-list papers too (`questionsOf`).
+- **Venn surveys without set letters** ("30 study Mathematics, 25 study Science and 15 study both") are now read: the sets are lettered M and S, and every region's number is worked out (`vennTotalsFrom`).
+- **Every subject, last check**: see "The key answers what the question asks" below.
+- **The prompts** (`eczStyle.ts`, `keyCheck.ts`) now ask for the finished drawing in every subject, never only "diagram drawn".
+
+### Tables of values (`ai-server/src/services/generation/valueTables.ts`)
+"Complete the table" for y = … (Mathematics and Physics):
+- **In the paper**: every value is worked out from the equation. A wrong value is blanked for the learner to find; if the AI filled in every cell, three are blanked so there is something to complete.
+- **In the key**: the whole completed table is written out.
+
+### The key answers what the question asks (`ai-server/src/services/generation/keyTasks.ts`)
+Every test, every subject. After the key check and the server's own drawings and tables, each question is read for its command words, and its key entry must hold the matching kind of answer:
+
+| The question asks the learner to… | The key must show |
+|---|---|
+| draw, construct, illustrate, sketch, plot, shade | the finished drawing (a figure) |
+| complete the table | the completed table, every value |
+| measure | the value with its unit and tolerance (± 0.2 cm, ± 2°) |
+| name the parts labelled A, B, C | each letter with its name |
+
+- Missing drawings are drawn first by one short AI call that only draws (`drawMissingFigures`).
+- Any other gap: one short AI call rewrites only those key entries, keeping every drawing and correct step (`completeKeyEntries`).
+- Anything still missing: the teacher gets a notice naming the question and what to add.
+- No extra call is made when the key already answers every task.
+
+### Measured answers follow the construction (`alignMeasurements` in `ai-server/src/services/figures/process.ts`)
+The checker measures every construction in the key. Where the key's text gives another length or angle (the Grade 11B paper said XZ = 9.2 cm; the triangle gives 8.9 cm), the text is corrected to the measurement.

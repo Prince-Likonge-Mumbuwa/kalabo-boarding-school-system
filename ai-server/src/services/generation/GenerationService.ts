@@ -28,7 +28,7 @@ import type { RetrievalFocus, RetrievalService } from "../rag/RetrievalService.j
 import { assessmentModuleBlock, chosenActivities, lessonModuleBlock, moduleReference, notesModuleBlock, schemeModuleBlock } from "./moduleContext.js";
 import { buildSyllabusContext, parseSections } from "./syllabusContext.js";
 import type { FigureExtras } from "./figures.js";
-import { GENERATORS, type GeneratorKey, type Inputs, SYSTEM_PROMPT, buildUserMessage, cbcKindOf } from "./prompts.js";
+import { GENERATORS, type GeneratorKey, type Inputs, SYSTEM_PROMPT, buildUserMessage, cbcKindOf, notesClosingMessage } from "./prompts.js";
 
 export interface PreparedGeneration {
   request: GenerateRequest;
@@ -48,7 +48,7 @@ export function toSources(chunks: RetrievedChunk[]): Source[] {
   }));
 }
 
-const NO_RETRY = new Set(["missing_api_key", "invalid_api_key", "unsupported_model", "rate_limited", "insufficient_balance"]);
+const NO_RETRY = new Set(["missing_api_key", "invalid_api_key", "unsupported_model", "rate_limited", "insufficient_balance", "empty_answer"]);
 
 export class GenerationService {
   constructor(
@@ -57,6 +57,31 @@ export class GenerationService {
     private maps?: CurriculumMapService,
     private modules?: TeachingModuleService,
   ) {}
+
+  /**
+   * Learner notes on a whole topic are written in parts, one sub-topic per
+   * call, so each gets full notes (one call could not hold a whole chapter).
+   * Returns the topic's sub-topics and the competences for the Learning
+   * Outcomes, or null when the notes are one sub-topic (or the topic has only one).
+   */
+  async notesPlan(inputs: Inputs): Promise<{ subTopics: { code: string; name: string }[]; outcomes: string } | null> {
+    if (inputs.subTopic || inputs.subTopicCode) return null;
+    const curriculum =
+      this.maps && this.modules ? await resolveCurriculum(this.maps, this.modules, inputs.subject, inputs.level)
+        : this.maps ? await this.maps.topicsFor(inputs.subject, inputs.level) : null;
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const topic = curriculum?.topics.find((t) => t.code === inputs.topic || norm(t.name) === norm(inputs.topic ?? ""));
+    if (!topic || topic.subTopics.length < 2) return null;
+    return {
+      subTopics: topic.subTopics.map((s) => ({ code: s.code, name: s.name || s.code })),
+      outcomes: topic.subTopics.flatMap((s) => s.competences.map((c) => `- ${c.code} ${c.text}`)).join("\n"),
+    };
+  }
+
+  /** The last part of a whole-topic chapter: key terms, summary, exercise and answers, from the parts written. */
+  notesClosing(inputs: Inputs, notes: string, signal?: AbortSignal): GenerateRequest {
+    return { system: SYSTEM_PROMPT, user: notesClosingMessage(inputs, notes), signal, job: "learnerNotes" };
+  }
 
   /** Steps 1-3 and 5: everything before the model starts writing. */
   async prepare(feature: GeneratorKey, inputs: Inputs, signal?: AbortSignal, figures: FigureExtras = {}, followUp = ""): Promise<PreparedGeneration> {

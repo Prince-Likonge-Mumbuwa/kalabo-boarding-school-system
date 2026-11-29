@@ -19,7 +19,7 @@ import { checkFigure, type CheckContext } from "./check.js";
 import { figureSchema, type FigureCheck } from "./spec.js";
 
 const BLOCK = /```figure[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```/g;
-const FIGURE_TYPES = ["graph", "chart", "diagram", "timeline", "tree", "map", "molecule", "image", "circle", "globe", "venn", "plane", "geometry", "solid", "scene", "climate", "population", "curve", "food-web", "genetic-cross", "construction"];
+const FIGURE_TYPES = ["graph", "chart", "diagram", "timeline", "tree", "map", "molecule", "image", "circle", "globe", "venn", "plane", "geometry", "solid", "scene", "climate", "population", "curve", "food-web", "genetic-cross", "construction", "circuit", "rays", "instrument", "logic", "wave", "magnet", "machine", "periodic", "atom", "bonding", "energy-profile", "chromatogram", "particles", "structure", "lattice", "states"];
 
 /**
  * The AI sometimes fences a figure as ```json or plain ``` instead of
@@ -39,12 +39,47 @@ export function normaliseFigureFences(content: string): string {
     if (lang === "" || lang === "json") {
       try {
         const data = readJson(lines.slice(i + 1, end).join("\n")) as { type?: unknown } | null;
-        if (data && typeof data === "object" && FIGURE_TYPES.includes(String(data.type))) lines[i] = lines[i].replace(/```[ \t]*[\w-]*/, "```figure");
+        // "photo": a picture to find online (learner notes), resolved before the figures are checked.
+        if (data && typeof data === "object" && (FIGURE_TYPES.includes(String(data.type)) || data.type === "photo")) lines[i] = lines[i].replace(/```[ \t]*[\w-]*/, "```figure");
       } catch { /* ordinary code block */ }
     }
     i = end; // carry on after the closing fence
   }
-  return lines.join("\n");
+  return fenceBareFigures(lines).join("\n");
+}
+
+/**
+ * The AI also sometimes writes a figure description as a bare paragraph,
+ * with no fence at all (a Mathematics test printed two graphs as raw JSON
+ * that way). A line outside any fence that starts with "{" and, read alone
+ * or with the lines after it, is a figure description, gets ```figure fences.
+ */
+function fenceBareFigures(lines: string[]): string[] {
+  const out: string[] = [];
+  let inFence = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*```/.test(line)) { inFence = !inFence; out.push(line); continue; }
+    if (!inFence && /^\s*\{/.test(line)) {
+      // The description may run over several lines: try growing blocks, up to 80 lines or a blank line.
+      let found = -1;
+      for (let end = i; end < Math.min(lines.length, i + 80); end++) {
+        if (end > i && !lines[end].trim()) break;
+        if (!/\}\s*$/.test(lines[end])) continue;
+        try {
+          const data = readJson(lines.slice(i, end + 1).join("\n")) as { type?: unknown } | null;
+          if (data && typeof data === "object" && (FIGURE_TYPES.includes(String(data.type)) || data.type === "photo")) { found = end; break; }
+        } catch { /* not yet a whole object */ }
+      }
+      if (found >= 0) {
+        out.push("```figure", ...lines.slice(i, found + 1), "```");
+        i = found;
+        continue;
+      }
+    }
+    out.push(line);
+  }
+  return out;
 }
 
 export const hasFigures = (content: string) => /```figure[ \t]*\r?\n/.test(normaliseFigureFences(content));
@@ -131,6 +166,8 @@ Reply with JSON only, no other text: {"edits":[{"find":"...","replace":"..."}]}
 - If you change what a letter marks, also correct the question text and the marking key that mention it.
 - Keep valid JSON inside every block: double quotes, no comments, no trailing commas.
 - Maths figures (circle, geometry, globe, venn, plane, solid, construction): the checker measured the figure. Make the figure and the question agree: move points ("at", "bearing", "angle", "distance") or change the numbers in the question, its marked angles and the marking key together. Inscribed angle = half its arc; a diameter joins points 180° apart.
+- Chemistry figures (periodic, atom, bonding, energy-profile, chromatogram, particles): the checker worked out each letter's element, the configurations, the dot-and-cross structure, ΔH and the Rf values; make the question and the key agree with them; for structure it named each compound, its formula and homologous series; for lattice and states, what each part and arrow is.
+- Physics figures (circuit, rays, instrument, logic, wave, magnet, machine): the checker solved the circuit, the optics, the truth table, the moments or the pressures and read the instrument. Make the figure's values ("volts", "ohms", "focal", "object", "incidence", "reading") and the question and marking key agree; a reading must sit on a scale division.
 - If a figure truly cannot be fixed, replace its block with a short written description the question can still use.`;
 
 async function repair(content: string, broken: Analysed[], writer: Writer, signal?: AbortSignal): Promise<string> {
@@ -212,6 +249,45 @@ export function alignKeyWithFigures(content: string, analysed: Analysed[]): { co
   return { content: content.slice(0, keyStart) + key + content.slice(keyEnd), fixes };
 }
 
+/**
+ * Measured answers: a construction in the key is measured by the checker ("Length XZ (measured)":
+ * "8.9 cm (accept ± 0.2 cm)"). Where the key's own text gives that length or angle differently
+ * ("XZ = 9.2 cm ± 0.2"), the text is put right: learners are marked on what the drawing gives.
+ */
+export function alignMeasurements(content: string, analysed: Analysed[]): { content: string; fixes: KeyFix[] } {
+  const keyStart = content.search(/^##\s*Marking Key/m);
+  if (keyStart < 0) return { content, fixes: [] };
+  const fixes: KeyFix[] = [];
+  let out = content;
+  for (const a of [...analysed].reverse()) {
+    if (a.at < keyStart || !a.output) continue;
+    let answers: Record<string, string> = {};
+    try { answers = (JSON.parse(a.output.replace(/^```figure\s*\n|```\s*$/g, "")) as { _check?: { answers?: Record<string, string> } })._check?.answers ?? {}; } catch { continue; }
+    // This question's entry in the key: from the heading before the figure to the next heading.
+    const heads = [...out.slice(keyStart).matchAll(/^#{3,4}\s+(?:Question\s+)?(\d+)/gim)].map((m) => ({ n: Number(m[1]), i: keyStart + m.index! }));
+    const own = heads.filter((h) => h.i <= a.at).pop();
+    if (!own) continue;
+    const next = heads.find((h) => h.i > a.at);
+    const end = next ? next.i : out.length;
+    let entry = out.slice(own.i, end);
+    for (const [name, value] of Object.entries(answers)) {
+      const m = /^(Length|Angle)\s+([A-Z]{2,3})\s+\(measured\)$/.exec(name);
+      const v = /^(-?\d+(?:\.\d+)?)/.exec(value);
+      if (!m || !v) continue;
+      const isAngle = m[1] === "Angle", target = m[2], real = Number(v[1]);
+      const label = isAngle ? `(?:\\angle\\s*|angle\\s+)${target}` : `(?<![A-Z\\\\])${target}(?![A-Z])`;
+      const re = new RegExp(`(${label}\\s*=\\s*)(\\d+(?:\\.\\d+)?)`, "g");
+      entry = entry.replace(re, (all, lead: string, said: string) => {
+        if (Math.abs(Number(said) - real) <= (isAngle ? 2.5 : 0.25)) return all;
+        fixes.push({ question: own.n, letter: target, was: said, now: v[1] });
+        return lead + v[1];
+      });
+    }
+    out = out.slice(0, own.i) + entry + out.slice(end);
+  }
+  return { content: out, fixes };
+}
+
 export interface FigureReport {
   content: string;
   figures: number;
@@ -257,7 +333,13 @@ export async function processFigures(
     content = aligned.content;
     analysed = await analyse(content, ctx); // positions moved
   }
+  // Lengths and angles the key states, put right to what the construction measures.
+  const measured = alignMeasurements(content, analysed);
+  if (measured.fixes.length) {
+    content = measured.content;
+    analysed = await analyse(content, ctx);
+  }
   let out = content;
   for (const a of analysed) if (a.output) out = out.replace(a.raw, () => a.output!);
-  return { content: out, figures: analysed.length, withProblems: analysed.filter((a) => a.problems.length || !a.output).length, repaired, keyFixes: aligned.fixes };
+  return { content: out, figures: analysed.length, withProblems: analysed.filter((a) => a.problems.length || !a.output).length, repaired, keyFixes: [...aligned.fixes, ...measured.fixes] };
 }

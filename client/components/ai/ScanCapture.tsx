@@ -138,7 +138,7 @@ export function ScanDialog({ kind, assessments, initial, onClose }: {
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto rounded-2xl">
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-2xl overflow-y-auto rounded-2xl p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{kind === 'script' ? 'Add a marked script' : 'Add your own question paper'}</DialogTitle>
           <DialogDescription>

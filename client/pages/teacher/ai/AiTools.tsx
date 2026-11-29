@@ -10,6 +10,7 @@ import { SCHOOL_LOGO_URL } from '@/components/ai/brand';
 import { Card, EmptyState, Pill, Skeleton } from '@/components/ai/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { teacherAi } from '@/services/aiApi';
+import { documentPath } from '@/components/ai/efileNav';
 import type { TeacherAiSession } from '@/types/ai';
 import { getCurrentAcademicTerm } from '@/utils/academicTerm';
 import { cn } from '@/lib/utils';
@@ -117,7 +118,7 @@ function Hub({ session }: { session: TeacherAiSession }) {
                 const Icon = tool.icon;
                 return (
                   <li key={d.id}>
-                    <Link to={`/dashboard/teacher/ai/efile/${d.id}`} className="flex items-center gap-4 px-4 py-3.5 transition hover:bg-gray-50 sm:px-5">
+                    <Link to={documentPath(d.id)} state={{ back: '/dashboard/teacher/ai', backLabel: 'AI tools' }} className="flex items-center gap-4 px-4 py-3.5 transition hover:bg-gray-50 sm:px-5">
                       <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tool.tone.icon)}><Icon size={18} /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-gray-900">{d.title}</span>

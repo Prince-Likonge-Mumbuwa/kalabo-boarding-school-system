@@ -25,6 +25,8 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    // Built files are not source: watching them crashed the dev server (EBUSY on dist/models/sface.onnx).
+    watch: { ignored: ["**/dist/**", "**/ai-server/**", "**/Claude outputs/**"] },
     fs: {
       // node_modules: the face engine (onnxruntime-web) loads its own files at run time.
       allow: ["./client", "./shared", "./node_modules"],

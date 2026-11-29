@@ -57,7 +57,8 @@ export function summarize(data: FinanceData, teachers: TeacherRecord[], now: Dat
   for (const e of expenses) row(termOf(new Date(`${e.paidOn}T12:00:00`))).paidOut += e.amount;
 
   const paidNow = new Set(payments.filter((p) => p.term === current.term && p.year === current.year).map((p) => p.teacherUid));
-  const unpaid = teachers.filter((t) => t.access === "granted" && !paidNow.has(t.uid)).map((t) => ({ uid: t.uid, name: t.name, email: t.email }));
+  // test-mode teachers (TEMPORARY) have access without paying: not listed as owing
+  const unpaid = teachers.filter((t) => t.access === "granted" && !t.testMode && !paidNow.has(t.uid)).map((t) => ({ uid: t.uid, name: t.name, email: t.email }));
 
   return {
     currentTerm: current,
@@ -154,6 +155,20 @@ export class FinanceService {
       if (entry.voided) throw new AppError(409, "That entry is already voided.", "already_voided");
       entry.voided = { at: this.clock().toISOString(), reason };
       return entry;
+    });
+  }
+
+  /**
+   * TEMPORARY (testing): deletes a fee payment for good, for entries made while
+   * testing with accounts that never paid. Real mistakes should be voided instead.
+   * Remove with the DELETE /finance/payments/:id route when testing is over.
+   */
+  async deletePayment(id: string): Promise<void> {
+    await this.data();
+    await this.store.update((d) => {
+      const index = d.payments.findIndex((p) => p.id === id);
+      if (index === -1) throw new AppError(404, "That entry was not found.", "not_found");
+      d.payments.splice(index, 1);
     });
   }
 

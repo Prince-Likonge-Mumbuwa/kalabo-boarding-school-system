@@ -202,8 +202,8 @@ export function SectionsBuilder({ values, set, disabled }: { values: Values; set
       </div>
       <ol className="space-y-2.5">
         {sections.map((s, i) => (
-          <li key={i} className="rounded-xl border border-gray-200 bg-white p-3">
-            <div className="mb-2.5 flex items-center gap-2">
+          <li key={i} className="rounded-xl border border-gray-200 bg-white p-2.5 sm:p-3">
+            <div className="mb-2.5 flex items-center gap-1.5 sm:gap-2">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-xs font-bold text-amber-700 ring-1 ring-inset ring-amber-200">{String.fromCharCode(65 + i)}</span>
               <div className="min-w-0 flex-1">
                 <Select aria-label={`Section ${String.fromCharCode(65 + i)} question type`} value={s.type} onChange={(e) => change(i, { type: e.target.value as QuestionType })} className="h-10">
@@ -211,7 +211,7 @@ export function SectionsBuilder({ values, set, disabled }: { values: Values; set
                 </Select>
               </div>
               <button type="button" aria-label={`Remove section ${String.fromCharCode(65 + i)}`} disabled={sections.length === 1} onClick={() => write(sections.filter((_, j) => j !== i))}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30"><Trash2 size={16} /></button>
+                className="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 sm:w-10 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30"><Trash2 size={16} /></button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>

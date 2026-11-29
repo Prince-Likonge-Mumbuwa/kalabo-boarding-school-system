@@ -36,6 +36,11 @@ export interface GenerateRequest {
   job?: Job;
   /** Called while waiting in the queue with how many requests are ahead (0 = starting now). */
   onQueue?: (ahead: number) => void;
+  /**
+   * Set by the provider itself when a first try came back with no answer
+   * (the model used its whole allowance thinking): asks again with thinking off.
+   */
+  noThinking?: boolean;
 }
 
 export interface Writer {
@@ -120,7 +125,7 @@ export class NemotronProvider implements Writer {
   private body(request: GenerateRequest) {
     const job = request.job ? this.config.jobs[request.job] : null;
     const model = job?.fast && this.usesFastModel && this.config.fastModel && this.host.id === "nvidia" ? this.config.fastModel : this.model;
-    const effort = job?.effort ?? "full";
+    const effort = request.noThinking ? "off" : job?.effort ?? "full";
     return {
       model,
       temperature: this.config.nvidia.temperature,
@@ -130,7 +135,7 @@ export class NemotronProvider implements Writer {
         { role: "user" as const, content: request.user },
       ],
       // Thinking off, short or full: Nemotron 3.5 as "reasoning_effort", Nemotron 3 as chat_template_kwargs.
-      ...(this.sendsThinking && job
+      ...(this.sendsThinking && (job || request.noThinking)
         ? isNemotron35(model)
           ? { reasoning_effort: effort === "off" ? "none" : effort === "low" ? "low" : "high" }
           : { chat_template_kwargs: effort === "off" ? { enable_thinking: false } : effort === "low" ? { enable_thinking: true, low_effort: true } : { enable_thinking: true } }
@@ -170,8 +175,31 @@ export class NemotronProvider implements Writer {
     return (response.choices[0]?.message?.content ?? "").replace(THINK, "");
   }
 
+  /**
+   * Streams the answer. If the model sends no answer at all (it spent the
+   * whole max_tokens thinking: finish_reason "length" with only
+   * reasoning_content), it is asked once more with thinking off. If that is
+   * empty too, an error is thrown so FallbackWriter tries the next host,
+   * instead of a "successful" empty document reaching the teacher.
+   */
   async *stream(request: GenerateRequest): AsyncIterable<string> {
+    const info = { finish: "", thinkingChars: 0 };
+    let wrote = false;
+    for await (const text of this.streamOnce(request, info)) { wrote ||= !!text.trim(); yield text; }
+    if (wrote) return;
+    logError(`writer:${this.hostId}`, `empty answer from ${this.model} (job ${request.job ?? "-"}, finish_reason ${info.finish || "none"}, ${info.thinkingChars} characters of thinking)${request.noThinking ? "" : "; asking again with thinking off"}`);
+    if (!request.noThinking && !request.signal?.aborted) {
+      for await (const text of this.streamOnce({ ...request, noThinking: true }, info)) { wrote ||= !!text.trim(); yield text; }
+      if (wrote) return;
+      logError(`writer:${this.hostId}`, `empty answer again with thinking off (finish_reason ${info.finish || "none"})`);
+    }
+    if (request.signal?.aborted) return;
+    throw new AppError(502, `${this.label} returned an empty document (finish_reason ${info.finish || "none"}).`, "empty_answer");
+  }
+
+  private async *streamOnce(request: GenerateRequest, info: { finish: string; thinkingChars: number }): AsyncIterable<string> {
     const client = this.requireClient();
+    info.finish = ""; info.thinkingChars = 0;
     // Leaves out a <think>…</think> block at the start of the answer, for hosts
     // that send the thinking that way instead of as reasoning_content.
     let mode: "start" | "think" | "answer" = "start";
@@ -188,6 +216,9 @@ export class NemotronProvider implements Writer {
         client.chat.completions.create({ ...body, stream: true } as never, { signal: watchdog.signal }) as unknown as Promise<AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>>);
       for await (const part of stream) {
         arm(); // thinking also counts as "still working"
+        const choice = part.choices[0] as { finish_reason?: string | null; delta?: { reasoning_content?: string | null } } | undefined;
+        if (choice?.finish_reason) info.finish = choice.finish_reason;
+        if (choice?.delta?.reasoning_content) info.thinkingChars += choice.delta.reasoning_content.length;
         const text = part.choices[0]?.delta?.content; // the answer only, not reasoning_content
         if (!text) continue;
         if (mode === "answer") { yield text; continue; }
@@ -205,7 +236,9 @@ export class NemotronProvider implements Writer {
         held = "";
         if (rest) yield rest;
       }
-      if (mode === "start" && held) yield held; // a very short answer
+      // A very short answer. Blank lines alone are no answer: the model spent
+      // everything on thinking, so stream() asks again (and then the next host).
+      if (mode === "start" && held.trim()) yield held;
     } catch (err) {
       if (request.signal?.aborted) throw err;
       if (watchdog.signal.aborted) throw new AppError(502, `${this.label} stopped sending text for ${STALL_MS / 1000} seconds. Try again.`, "provider_unavailable");

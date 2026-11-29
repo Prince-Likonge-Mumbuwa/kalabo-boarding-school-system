@@ -238,7 +238,7 @@ export const teacherAi = {
         call<LibraryFigure>(`/teacher/figures/${encodeURIComponent(id)}`, token),
         teacherAi.figureImage(id),
       ]);
-      return { dataUrl: await toDataUrl(blob), width: meta.width, height: meta.height, labels: meta.labels };
+      return { dataUrl: await toDataUrl(blob), width: meta.width, height: meta.height, labels: meta.labels, credit: meta.source?.credit };
     } catch {
       return null;
     }
@@ -276,6 +276,10 @@ export const superAdminApi = {
   voidFinanceEntry: (kind: 'payment' | 'expense', id: string, reason: string) =>
     call<unknown>(`/superadmin/finance/${kind === 'payment' ? 'payments' : 'expenses'}/${id}/void`, readToken(), json('POST', { reason })),
   setTermFee: (amount: number) => call<{ termFee: number }>('/superadmin/finance/fee', readToken(), json('PUT', { amount })),
+  // TEMPORARY (testing): remove with the test-mode and delete-payment routes on the AI server.
+  setTestMode: (uid: string, on: boolean) =>
+    call<AiTeacher>(`/superadmin/teachers/${encodeURIComponent(uid)}/test-mode`, readToken(), json('POST', { on })),
+  deletePayment: (id: string) => call<void>(`/superadmin/finance/payments/${id}`, readToken(), { method: 'DELETE' }),
   uploadCurriculum: (files: File[], labels: { subject: string; levels: string[]; docType: DocType }) => {
     const form = new FormData();
     form.append('subject', labels.subject);

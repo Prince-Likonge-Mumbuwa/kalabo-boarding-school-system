@@ -45,12 +45,32 @@ type Spec = Record<string, unknown>;
 
 // ───────────── Reading the paper ─────────────
 
-/** "### Question 16", "### 16. Constructions and loci [10]", "### 16) …": the AI writes either. */
-const QUESTION = /^###\s+(?:Question\s+)?(\d+)(?![.\d]*\d)\b[.:)]?[^\n]*$/gim;
+/** "### Question 16", "### 16. Constructions and loci [10]", "### 16) …", "**Question 16**", "Question 16": the AI writes any of these. */
+const QUESTION = /^(?:#{3,4}\s+(?:Question\s+)?|\*\*(?:Question\s+)?|Question\s+)(\d+)(?![.\d]*\d)\b[.:)]?[^\n]*$/gim;
+/** Or a numbered list: "1. In a class of 50 learners …" at the start of a line. */
+const LISTED = /^(?:\*\*)?(\d{1,3})(?:\*\*)?[.)](?:\*\*)?\s+\S[^\n]*$/gm;
 
-/** The paper (or key) cut into questions: number → text (and where it sits). */
-function questionsOf(text: string): { n: number; start: number; end: number; body: string }[] {
-  const heads = [...text.matchAll(QUESTION)].map((m) => ({ n: Number(m[1]), at: m.index! }));
+/**
+ * The paper (or key) cut into questions: number → text (and where it sits).
+ * Headings first. A paper written as a numbered list (no headings) is read from its
+ * first section on (so the numbered instructions are not taken for questions), and
+ * only numbers that go up count, so a numbered line inside a question
+ * ("1. Draw the axes") is not taken for a new question.
+ */
+export function questionsOf(text: string): { n: number; start: number; end: number; body: string }[] {
+  let heads = [...text.matchAll(QUESTION)].map((m) => ({ n: Number(m[1]), at: m.index! }));
+  if (!heads.length) {
+    const first = text.search(/^##\s+(?!Paper Details|Instructions)/im);
+    const from = first < 0 ? 0 : first;
+    let last = 0;
+    heads = [];
+    for (const m of text.slice(from).matchAll(LISTED)) {
+      const n = Number(m[1]);
+      if (n < 1 || n > 150 || (last && (n <= last || n > last + 20))) continue;
+      heads.push({ n, at: from + m.index! });
+      last = n;
+    }
+  }
   return heads.map((h, k) => {
     const end = k + 1 < heads.length ? heads[k + 1].at : text.length;
     return { n: h.n, start: h.at, end, body: text.slice(h.at, end) };
@@ -58,7 +78,7 @@ function questionsOf(text: string): { n: number; start: number; end: number; bod
 }
 
 /** Figures already in a piece of Markdown. */
-function figuresIn(text: string): Spec[] {
+export function figuresIn(text: string): Spec[] {
   return [...text.matchAll(/```figure\s*\n([\s\S]*?)```/g)].flatMap((m) => {
     try { return [JSON.parse(m[1]) as Spec]; } catch { return []; }
   });
@@ -93,18 +113,23 @@ export function vennTotalsFrom(question: string): { sets: { id: string; label: s
   // Sets named with their letters: "maize (M)", "Football (F)".
   const named = [...text.matchAll(/([A-Za-z][A-Za-z-]*(?:\s+[a-z][A-Za-z-]*){0,2})\s*\(([A-Z])\)/g)]
     .map((m) => ({ id: m[2], label: m[1].replace(/^(grow|play|like|study|take|read|own|use|speak|watch|visit|drink|eat|keep)\s+/i, "").trim() }));
-  const sets = [...new Map(named.map((s) => [s.id, s])).values()].slice(0, 3);
+  let sets = [...new Map(named.map((s) => [s.id, s])).values()].slice(0, 3);
+  // No letters given ("30 study Mathematics, 25 study Science and 15 study both"): name the sets
+  // after what is counted, lettered by their first letter (M, S), as a learner would.
+  if (sets.length < 2) sets = unletteredSets(text);
   if (sets.length < 2) return null;
   const word = (s: { id: string; label: string }) => new RegExp(`\\b(${s.label.split(/\s+/)[0].replace(/[^A-Za-z-]/g, "")}|\\(${s.id}\\))`, "i");
   const totals: Record<string, number> = {};
   // Each clause with a number: which sets does it name?
-  for (const clause of text.split(/[.;\n]|,(?![^(]*\))/)) {
+  for (const clause of text.split(/[.;\n]|,(?![^(]*\))|\s+and\s+(?=\d)/)) {
     const n = /(\d+)/.exec(clause);
     if (!n) continue;
     const value = Number(n[1]);
     if (/all (three|3)|all of them|every one of/i.test(clause) && sets.length === 3) { totals[sets.map((s) => s.id).join("")] = value; continue; }
     if (/\b(none|neither|not any)\b/i.test(clause)) continue; // a "none" count is the outside, worked out from ξ
     const hit = sets.filter((s) => word(s).test(clause));
+    // "7 like both": with two sets, both of them.
+    if (!hit.length && sets.length === 2 && /\bboth\b/i.test(clause)) { totals[sets.map((s) => s.id).join("")] ??= value; continue; }
     if (hit.length === 1 && !/\bonly\b/i.test(clause)) totals[hit[0].id] ??= value;
     else if (hit.length === 2 && /\band\b|both/i.test(clause) && !/\bonly\b/i.test(clause)) totals[hit.map((s) => s.id).join("")] ??= value;
   }
@@ -114,6 +139,24 @@ export function vennTotalsFrom(question: string): { sets: { id: string; label: s
   const solved = solveVenn(ids, totals);
   if (!solved || Object.values(solved).some((v) => v < 0 || !Number.isFinite(v))) return null;
   return { sets, totals };
+}
+
+const COUNT_VERB = "study|studies|play|plays|like|likes|grow|grows|take|takes|read|reads|own|owns|use|uses|speak|speaks|watch|watches|visit|visited|drink|drinks|eat|eat|keep|keeps|have|has|offer|offers|sell|sells|went to|go to|belong to|are in|were in|passed|failed|wrote|chose";
+
+/** "30 study Mathematics, 25 study Science" → Mathematics (M), Science (S). */
+function unletteredSets(text: string): { id: string; label: string }[] {
+  const out: { id: string; label: string }[] = [];
+  const re = new RegExp(`\\b\\d+\\s+(?:[a-z]+\\s+){0,2}?(?:${COUNT_VERB})\\s+([A-Za-z][A-Za-z-]*(?:\\s+(?!and\\b|or\\b|both\\b)[A-Za-z][A-Za-z-]*){0,2}?)(?=\\s*(?:,|\\.|;|\\band\\b|\\bor\\b|$))`, "gim");
+  for (const m of text.matchAll(re)) {
+    const label = m[1].trim();
+    if (/^(both|all|neither|none|either|only|each|at)\b/i.test(label) || out.some((x) => x.label.toLowerCase() === label.toLowerCase())) continue;
+    // Its first letter not yet used, else the next letter of the word.
+    const id = [...label.toUpperCase().replace(/[^A-Z]/g, "")].find((c) => !out.some((x) => x.id === c) && c !== "U");
+    if (!id) continue;
+    out.push({ id, label });
+    if (out.length === 3) break;
+  }
+  return out;
 }
 
 /** "shade the region representing (F ∪ N) ∩ B′" → "(F ∪ N) ∩ B′". */
@@ -273,7 +316,7 @@ function mathOf(raw: string): string | null {
   return e;
 }
 
-const functionOf = (expr: string): ((x: number) => number) | null => {
+export const functionOf = (expr: string): ((x: number) => number) | null => {
   try {
     const code = compile(expr);
     const f = (x: number) => Number(code.evaluate({ x }));
@@ -305,7 +348,7 @@ function bisect(f: (x: number) => number, a: number, b: number) {
 }
 
 /** The functions a question asks for: "y = …" after draw/plot/sketch (and any others "on the same axes"). */
-function functionsAsked(text: string): { label: string; expr: string }[] {
+export function functionsAsked(text: string): { label: string; expr: string }[] {
   const out: { label: string; expr: string }[] = [];
   for (const m of text.matchAll(/\b(y|f\s*\(\s*x\s*\))\s*=\s*([-+*\/^().\dx\s²³−–°|a-z]+?)(?=\s*(?:for\b|from\b|in the\b|where\b|when\b|on\b|and\b|using\b|with\b|between\b|as\b|[,;:\[]|\.(?!\d)|$))/gim)) {
     const expr = mathOf(m[2]);
@@ -632,4 +675,20 @@ export async function drawMissingFigures(writer: Writer, content: string, number
     logError("draw-missing", err);
     return { content, added: [] };
   }
+}
+
+// ───────────── Last check: every drawing question has its drawing ─────────────
+
+/** "Illustrate this on a Venn diagram", "Construct triangle ABC", "Draw a labelled diagram of …", "Sketch the graph …", "Shade the region …". */
+export const ASKS_DRAWING = /\b(?:construct|draw|sketch|illustrate|plot|shade|represent|copy and complete)\b[^.?\n]*\b(?:diagram|triangle|graph|curve|locus|loci|bisector|perpendicular|region|map|chart|histogram|polygon|ogive|axes|grid|points?|lines?|shape|image|figure|circuit|apparatus|set-up|setup|structure|cross|profile|net|plan|elevation|venn|tree)\b|\bon (?:the|your) (?:same )?(?:diagram|graph|axes|grid)\b|\bshade\b/i;
+
+/** The questions of the paper that ask the learner to draw something, but whose key shows no drawing. */
+export function drawingsMissing(content: string): number[] {
+  const parts = splitKey(content);
+  if (!parts) return [];
+  const keyQs = questionsOf(parts.key);
+  return questionsOf(parts.paper)
+    .filter((q) => ASKS_DRAWING.test(plain(q.body)))
+    .filter((q) => { const k = keyQs.find((x) => x.n === q.n); return k ? figuresIn(k.body).length === 0 : false; })
+    .map((q) => q.n);
 }

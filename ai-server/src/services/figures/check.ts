@@ -11,6 +11,8 @@ import { SCENES } from "./sceneCatalog.js";
 import { REGIONS, type GeoNames } from "./geoNames.js";
 import { lookupCompound } from "./pubchem.js";
 import { checkCircle, checkConstruction, checkGeometry, checkGlobe, checkInequalities, checkPlane, checkSolid, checkVenn } from "./checkMaths.js";
+import { checkCircuit, checkInstrument, checkLogic, checkMachine, checkMagnet, checkRays, checkWave } from "./checkPhysics.js";
+import { chemistryPartDetail, chemistrySceneAnswers, checkAtom, checkBonding, checkChromatogram, checkEnergyProfile, checkLattice, checkParticles, checkPeriodic, checkStates, checkStructure } from "./checkChemistry.js";
 
 export interface LibraryEntry { title: string; labels: { letter: string; meaning?: string }[] }
 
@@ -122,6 +124,33 @@ function checkGraph(spec: GraphSpec, problems: string[], answers: Record<string,
       answers["Area of the shaded region"] = `${fmt((s * h) / 3)} square units (x = ${fmt(a)} to ${fmt(b)})`;
     }
   }
+  if (spec.revolve) {
+    // Volume of revolution by Simpson's rule: π∫y² dx about the x-axis, π∫x² dy about the y-axis.
+    const g = fns[spec.revolve.fn];
+    const { from: a, to: b } = spec.revolve;
+    if (!g) problems.push("The solid of revolution refers to a function that does not exist.");
+    else if (a >= b) problems.push("The solid of revolution needs \"from\" below \"to\".");
+    else {
+      const n = 600, h = (b - a) / n;
+      // About the y-axis the radius is x at each height y: x is found where the curve reaches y (x ≥ 0).
+      const radius = spec.revolve.axis === "y"
+        ? (y: number) => { const xs = roots((x) => g.f(x) - y, Math.max(0, spec.x.min), spec.x.max); return xs.length ? Math.max(...xs) : NaN; }
+        : (x: number) => g.f(x);
+      let s = 0, bad = 0;
+      for (let i = 0; i <= n; i++) {
+        const r = radius(a + i * h);
+        if (!Number.isFinite(r)) { bad++; continue; }
+        s += r * r * (i === 0 || i === n ? 1 : i % 2 ? 4 : 2);
+      }
+      if (bad > n / 10) problems.push(`The curve does not cover the solid of revolution from ${fmt(a)} to ${fmt(b)}.`);
+      else {
+        const v = (Math.PI * s * h) / 3;
+        answers["Volume of the solid of revolution"] = `${fmt(v)} cubic units = ${fmt(v / Math.PI)}π (${spec.revolve.axis === "y" ? "y" : "x"} = ${fmt(a)} to ${fmt(b)}, about the ${spec.revolve.axis === "y" ? "y" : "x"}-axis)`;
+      }
+      if (spec.revolve.axis !== "y" && spec.y.min > -0.5 * spec.y.max) problems.push("Give the y-axis a negative range as large as the positive one, so the solid of revolution shows below the x-axis.");
+      if (spec.revolve.axis === "y" && spec.x.min > -0.5 * spec.x.max) problems.push("Give the x-axis a negative range as large as the positive one, so the solid of revolution shows on the left of the y-axis.");
+    }
+  }
   if (spec.inequalities?.length) checkInequalities(spec, problems, answers);
   if (spec.table && fns[0]) {
     const dp = spec.table.decimals ?? 1;
@@ -215,6 +244,10 @@ function missingAsked(text: string | undefined, have: string[], problems: string
   if (missing.length) problems.push(`The question refers to ${missing.join(", ")} but the figure has no ${missing.length > 1 ? "such letters" : "such letter"}.`);
 }
 
+/** A lettered level of the food pyramid is the food group the question put there (defaults as in the client's homeec.ts). */
+const FOOD_LEVELS = ["Cereals, roots and tubers", "Fruits and vegetables", "Legumes, meat, fish, eggs and milk", "Fats, oils and sugar"];
+const foodLevel = (spec: SceneSpec, part: string) => spec.scene === "food-pyramid" ? (spec.items?.length ? spec.items : FOOD_LEVELS)[Number(part.split("-")[1]) - 1] : undefined;
+
 function checkScene(spec: SceneSpec, text: string | undefined, problems: string[], answers: Record<string, string>) {
   const info = SCENES[spec.scene];
   if (!info) { problems.push(`There is no diagram called "${spec.scene}". Use one of: ${Object.keys(SCENES).join(", ")}.`); return; }
@@ -223,13 +256,23 @@ function checkScene(spec: SceneSpec, text: string | undefined, problems: string[
   const letters: string[] = [];
   for (const [part, words] of Object.entries(spec.labels ?? {})) {
     if (!(part in info.parts)) { problems.push(`${spec.scene} has no part "${part}". Its parts are: ${Object.keys(info.parts).join(", ")}.`); continue; }
-    if (LETTER.test(words.trim())) { letters.push(words.trim()); answers[words.trim()] = info.parts[part]; }
+    if (LETTER.test(words.trim()) && !(spec.scene === "orthographic" && /\d/.test(words))) { letters.push(words.trim()); answers[words.trim()] = foodLevel(spec, part) ?? chemistryPartDetail(spec.scene, spec.variant, part, spec.items) ?? info.parts[part]; }
+    if (spec.scene === "food-pyramid" && Number(part.split("-")[1]) > (spec.items?.length || 4)) problems.push(`The food pyramid has only ${spec.items?.length || 4} levels, so it has no "${part}".`);
   }
   if (info.items && spec.items && spec.items.length < 2) problems.push(`${spec.scene} needs at least two items.`);
-  if (info.items && spec.items && /pyramid|chain/.test(spec.scene)) {
+  if (info.items && spec.items && /pyramid|chain/.test(spec.scene) && spec.scene !== "food-pyramid") {
     const levels = ["producer", "primary consumer", "secondary consumer", "tertiary consumer", "quaternary consumer"];
     spec.items.forEach((it, i) => { answers[`${it}`] = levels[i] ?? `trophic level ${i + 1}`; });
   }
+  chemistrySceneAnswers(spec.scene, spec.items ?? [], spec.labels ?? {}, { problems, answers });
+  // Charts that show only the listed symbols or signs: every item must be one of them, and every labelled one must be shown.
+  if ((spec.scene === "circuit-symbols" || spec.scene === "safety-signs") && spec.items?.length) {
+    for (const it of spec.items) if (!(it in info.parts)) problems.push(`"${it}" is not a ${spec.scene === "circuit-symbols" ? "circuit symbol" : "safety sign"} this chart can show; use one of: ${Object.keys(info.parts).join(", ")}.`);
+    for (const part of Object.keys(spec.labels ?? {})) if (!spec.items.includes(part)) problems.push(`"${part}" is labelled but not in the chart (items).`);
+  }
+  // A Part III drawing: a letter on a dimension asks for that size, which the question must then give another way (or ask to be measured).
+  if (spec.scene === "orthographic") for (const [part, lab] of Object.entries(spec.labels ?? {})) if (/^[A-Za-z]{1,2}$/.test(lab.trim())) answers[lab.trim()] = `${info.parts[part]} (not printed on the drawing)`;
+  if (spec.scene === "apparatus-set") for (const part of Object.keys(spec.labels ?? {})) if (spec.items?.length && !spec.items.includes(part)) problems.push(`"${part}" is labelled but not in the apparatus drawn (items).`);
   const dupes = letters.filter((l, i) => letters.indexOf(l) !== i);
   if (dupes.length) problems.push(`The same letter is used twice: ${[...new Set(dupes)].join(", ")}.`);
   missingAsked(text, letters, problems);
@@ -382,6 +425,65 @@ export async function checkFigure(spec: FigureSpec, ctx: CheckContext): Promise<
       break;
     case "solid":
       checkSolid(spec, { problems, answers });
+      break;
+    case "circuit":
+      checkCircuit(spec, { problems, answers });
+      break;
+    case "rays":
+      checkRays(spec, ctx.text, { problems, answers });
+      break;
+    case "instrument":
+      checkInstrument(spec, { problems, answers });
+      break;
+    case "logic":
+      checkLogic(spec, { problems, answers });
+      break;
+    case "wave":
+      checkWave(spec, { problems, answers });
+      break;
+    case "magnet":
+      checkMagnet(spec, { problems, answers });
+      break;
+    case "machine":
+      checkMachine(spec, { problems, answers });
+      break;
+    case "periodic":
+      checkPeriodic(spec, { problems, answers });
+      break;
+    case "atom":
+      checkAtom(spec, { problems, answers });
+      break;
+    case "bonding":
+      checkBonding(spec, { problems, answers });
+      break;
+    case "energy-profile":
+      checkEnergyProfile(spec, ctx.text, { problems, answers });
+      break;
+    case "chromatogram":
+      checkChromatogram(spec, { problems, answers });
+      break;
+    case "particles":
+      checkParticles(spec, { problems, answers });
+      break;
+    case "structure": {
+      // A molecule given only by name: its structure from PubChem, so the drawing is the real one.
+      const molecules = [];
+      for (const m of spec.molecules ?? []) {
+        if (m.smiles || !m.name) { molecules.push(m); continue; }
+        const c = ctx.pubchem !== false ? await lookupCompound(m.name) : null;
+        if (c && c !== "offline") molecules.push({ ...m, smiles: c.smiles });
+        else { molecules.push(m); problems.push(c === "offline" ? `PubChem could not be reached for the structure of ${m.name}; give it as SMILES.` : `No structure was found for "${m.name}"; give it as SMILES.`); }
+      }
+      spec = { ...spec, molecules: spec.molecules ? molecules : undefined };
+      if (!spec.molecules?.length && !spec.polymer && !spec.blocks?.length) problems.push("A structure figure needs molecules, a polymer or blocks.");
+      checkStructure(spec, { problems, answers });
+      break;
+    }
+    case "lattice":
+      checkLattice(spec, { problems, answers });
+      break;
+    case "states":
+      checkStates(spec, { problems, answers });
       break;
     case "chart": {
       const chart = spec;

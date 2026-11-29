@@ -11,7 +11,7 @@
 // appear in 11 (vii) Remedial Work Plan. The date offered is the class's
 // next lesson on the teacher's timetable.
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, LifeBuoy, Loader2, RotateCcw, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -62,6 +62,7 @@ const ADVICE = {
 
 export function FollowUpPanel({ document }: { document: EFileDocument }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const i = document.inputs;
   const advice = document.evaluation ? followUpFor(document.evaluation.answers) : null;
@@ -76,7 +77,7 @@ export function FollowUpPanel({ document }: { document: EFileDocument }) {
   const original = i.followUpOf
     ? <p className="flex items-center gap-2 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-700 ring-1 ring-inset ring-gray-200">
         <RotateCcw size={16} className="shrink-0 text-gray-500" />
-        This is a {i.followUpKind === 'continuation' ? 'continuation' : 'remedial'} lesson. <Link to={`/dashboard/teacher/ai/efile/${i.followUpOf}`} className="font-medium text-blue-700 hover:underline">Open the earlier lesson</Link>
+        This is a {i.followUpKind === 'continuation' ? 'continuation' : 'remedial'} lesson. <Link to={`/dashboard/teacher/ai/efile/${i.followUpOf}`} state={location.state} className="font-medium text-blue-700 hover:underline">Open the earlier lesson</Link>
       </p>
     : null;
   if (!advice) return original;
@@ -104,7 +105,7 @@ export function FollowUpPanel({ document }: { document: EFileDocument }) {
         onStatus: setStatus,
       });
       await queryClient.invalidateQueries({ queryKey: ['efile'] });
-      navigate(`/dashboard/teacher/ai/efile/${created.id}`);
+      navigate(`/dashboard/teacher/ai/efile/${created.id}`, { state: location.state }); // keep where Back goes
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -124,7 +125,7 @@ export function FollowUpPanel({ document }: { document: EFileDocument }) {
           </div>
         </div>
         {kind && document.followUp && (
-          <Link to={`/dashboard/teacher/ai/efile/${document.followUp.id}`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-blue-700 ring-1 ring-inset ring-blue-200 hover:bg-blue-50">
+          <Link to={`/dashboard/teacher/ai/efile/${document.followUp.id}`} state={location.state} className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-blue-700 ring-1 ring-inset ring-blue-200 hover:bg-blue-50">
             Open the {document.followUp.kind} lesson plan <ArrowRight size={16} />
           </Link>
         )}

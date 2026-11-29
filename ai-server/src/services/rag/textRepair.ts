@@ -30,11 +30,33 @@ const ENGLISH: Record<string, number> = {
 const LIGATURES: [RegExp, string][] = [
   [/¿/g, "fi"], // ¿
   [/൵/g, "ff"], // ൵
+  [/[൶৽]/g, "ffi"], // ൶ and ৽ (Hospitality Management 2024: "Front O൶ce", "e৽cient")
+  [/ৼ/g, "ff"], // ৼ ("suৼocation", "diৼerences": 78 times across the 2024 syllabi)
+  [/൷/g, "ffl"], // ൷ (Chemistry: "e൷orescent")
   [/À/g, "fl"], // À
   [/¶/g, "’"], // ¶ is where an apostrophe lands
   [/«/g, "…"], // « is where an ellipsis lands
   [/|||•/g, ""], // bullet glyphs
 ];
+
+/**
+ * A few CDC PDFs hold short runs in a font stored by glyph number (Calibri):
+ * "ĐĂƌďŽŚǇĚƌĂƚĞƐ" = "carbohydrates", "ϭ͘ϭϬ" = "1.10" (Hospitality Management,
+ * History and Civic Education, 2024). Only characters confirmed from real words
+ * are listed, and a run is decoded only when EVERY character of it is listed,
+ * so French or Zambian-language letters (é, ŋ) are never touched.
+ */
+const GLYPHS: Record<string, string> = {
+  Ă: "a", ď: "b", Đ: "c", Ě: "d", Ğ: "e", Ĩ: "f", Ś: "h", ŝ: "i", ů: "l", ŵ: "m", Ŷ: "n", Ž: "o",
+  Ő: "g", Ɖ: "p", ƌ: "r", Ɛ: "s", ƚ: "t", Ƶ: "u", ǆ: "x", Ǉ: "y", ī: "ff",
+  Ϭ: "0", ϭ: "1", Ϯ: "2", ϯ: "3", ϰ: "4", ϱ: "5", ϲ: "6", ϳ: "7", ϴ: "8", ϵ: "9",
+  "\u0358": ".", "\u0355": ",", "\u0357": ":", "\u0359": "…", Ϳ: ")",
+};
+const GLYPH_RUN = new RegExp(`[${Object.keys(GLYPHS).join("")}]{2,}`, "g");
+/** Decodes glyph-number runs; everything else is kept as it is. */
+export function decodeGlyphs(text: string): string {
+  return text.replace(GLYPH_RUN, (run) => [...run].map((c) => GLYPHS[c]).join(""));
+}
 
 /** Shifts every stored code in the scrambled range back up by 29. */
 export function unshift(text: string): string {
@@ -76,9 +98,24 @@ export function repairPiece(text: string): string {
   if (/^([A-Z])\1{4,}$/.test(text.trim()) && !/[A-Za-z]/.test(shifted)) return shifted;
   if (!/[A-Za-z]/.test(text) && !/[A-Za-z]/.test(shifted))
     return /[\u0003-\u001f]/.test(text.replace(/[\t\n\r]/g, "")) ? shifted : text;
+  // Some syllabi mix both kinds of page (Physics Form 1–4, CDC 2024: only the
+  // "FORM 1" divider pages are scrambled), so the whole document counts as
+  // scrambled and normal pages come through here too. On a scrambled page a
+  // code, a dot and a bracket are all stored as control characters, so a code
+  // stored as plain digits and dots ("1.1.1"), brackets and dots ("…)"), or a
+  // bracketed abbreviation ("(PPE)") is real text: shifting them made "NKNKN",
+  // "E", "KKKF" and "EmmbF", and the syllabus parser found no topics at all.
+  // A code may start with a range of Forms ("3-4.1.1.", Literature in English 2024).
+  if (/^\s*(\d{1,2}(-\d{1,2})?(\.\d{1,2})+\.?|[().…]+|\([A-Z0-9]{1,8}\)[.,;:]?)\s*$/.test(text)) return text;
+  // Shifting a normally stored capital A, B or C gives ^, _ or ` (and > gives [),
+  // which real text never holds. Commerce and Principles of Accounts (CDC 2024):
+  // the topic "CUSTOMS AND EXCISE AUTHORITY" came out as "CUSTOMS AND bu`fpb".
+  if (!CONTROL.test(text) && /[\^_`[\]]/.test(unshift(text)) && !/[\^_`[\]]/.test(text)) return text;
   // Shifting moves every lowercase letter out of a–z (e → H), so a piece with any
-  // lowercase letter in it was stored normally ("Printed by" must stay as it is).
-  if (/[a-z]/.test(text)) return text;
+  // lowercase letter in it was stored normally ("Printed by" must stay as it is)…
+  // unless it also holds control characters: then it mixes normal and scrambled
+  // runs ("drawing\u0003ERDUG") or is French with accents (see repairMixed).
+  if (/[a-z]/.test(text)) return CONTROL_IN_TEXT.test(text) ? repairMixed(text) : text;
   // Control characters never appear in real text; a piece holding them is shifted.
   const controls = (text.replace(/[\t\n\r]/g, "").match(/[\u0003-\u001f]/g) ?? []).length;
   if (controls >= 1) return shifted;
@@ -87,6 +124,35 @@ export function repairPiece(text: string): string {
 
 /** Control characters that real text never contains (tab, newline and carriage return excluded). */
 const CONTROL = /[\u0003-\u0008\u000b\u000c\u000e-\u001f]/;
+const CONTROL_IN_TEXT = CONTROL;
+
+/**
+ * Accented letters in the scrambled CDC fonts: they are stored as these
+ * lowercase letters (French syllabus: "EpFKDPHO" = "béchamel", "rWUH" = "être",
+ * "kJH" = "âge", "UHoX" = "reçu", "F{Wp" = "côté").
+ */
+const ACCENTS: Record<string, string> = { p: "é", q: "è", r: "ê", j: "à", k: "â", o: "ç", "{": "ô" };
+
+/**
+ * A piece holding control characters but also lowercase letters: normal text
+ * and scrambled runs side by side, split at the scrambled spaces (\u0003).
+ * A run is shifted back when it is made only of stored codes (capitals, digits,
+ * punctuation, control characters) and accent letters; other runs stay as they are.
+ */
+function repairMixed(text: string): string {
+  return text
+    .split("\u0003")
+    .map((run) => {
+      if (!run) return run;
+      const lower = run.match(/[a-z{]/g) ?? [];
+      const scrambled = lower.every((c) => c in ACCENTS) && /[\u0004-\u005d]/.test(run.replace(/[a-z{]/g, ""));
+      // a normal run keeps its letters; a stray control character in it is still a stored code ("terms\u001d" = "terms:")
+      if (!scrambled || (lower.length === 0 && !/[A-Z]/.test(run) && !CONTROL.test(run)))
+        return [...run].map((c) => (CONTROL.test(c) ? unshift(c) : c)).join("");
+      return [...run].map((c) => ACCENTS[c] ?? unshift(c)).join("");
+    })
+    .join(" ");
+}
 
 /** True when any piece of the document holds control characters: a scrambled (CorelDRAW) PDF. */
 export function isScrambledDocument(pieces: Iterable<string>): boolean {
@@ -100,8 +166,8 @@ export function isScrambledDocument(pieces: Iterable<string>): boolean {
  * only bullet glyphs are removed.
  */
 export function repairText(text: string, scrambled = true): string {
-  if (!scrambled) return text.replace(LIGATURES[LIGATURES.length - 1][0], "");
-  let out = repairPiece(text);
+  if (!scrambled) return decodeGlyphs(text.replace(LIGATURES[LIGATURES.length - 1][0], ""));
+  let out = decodeGlyphs(repairPiece(text));
   for (const [pattern, replacement] of LIGATURES) out = out.replace(pattern, replacement);
   return out;
 }

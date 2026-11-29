@@ -28,7 +28,7 @@ export function PageHeader({ eyebrow, title, description, actions, icon }: {
 export function Card({ className, children, padded = true, as: Tag = 'div' }: {
   className?: string; children: ReactNode; padded?: boolean; as?: 'div' | 'section' | 'form' | 'article';
 }) {
-  return <Tag className={cn('rounded-2xl border border-gray-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]', padded && 'p-5 sm:p-6', className)}>{children}</Tag>;
+  return <Tag className={cn('rounded-2xl border border-gray-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]', padded && 'p-4 sm:p-6', className)}>{children}</Tag>;
 }
 
 /** Heading inside a card, with an optional step number and a right-hand slot. */
@@ -58,12 +58,13 @@ export function Field({ label, htmlFor, hint, children, className }: { label: Re
   );
 }
 
-const control = 'w-full rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-gray-900 shadow-sm transition placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500';
+// 16px text on phones: iPhones zoom into any box with smaller text when it is tapped.
+const control = 'w-full rounded-xl border border-gray-300 bg-white px-3.5 text-base sm:text-sm text-gray-900 shadow-sm transition placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500';
 
 export const Select = ({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) => (
   <div className="relative">
-    <select {...props} className={cn(control, 'h-11 cursor-pointer appearance-none pr-10', className)} />
-    <ChevronDown size={16} aria-hidden className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500" />
+    <select {...props} className={cn(control, 'h-11 cursor-pointer appearance-none truncate pr-9 sm:pr-10', className)} />
+    <ChevronDown size={16} aria-hidden className="pointer-events-none absolute right-3 top-1/2 sm:right-3.5 -translate-y-1/2 text-gray-500" />
   </div>
 );
 export const TextInput = ({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) => (

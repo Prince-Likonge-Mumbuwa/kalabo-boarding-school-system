@@ -174,7 +174,9 @@ export function withLabels(d: Drawn, labels: Record<string, string>, title: stri
     else for (const dy of [20, 30, 40]) for (const dx of [0, -25, 25, -50, 50]) cands.push({ x: p.x + dx, y: p.y + (a.side === 't' ? -dy : dy) });
     const before = space.taken.length;
     const half = s.length * 3.3;
-    const label = placeLabel(cands.filter((c) => c.x - (letter ? 6 : half) > 2 && c.x + (letter ? 6 : half) < W - 2 && c.y > 8 && c.y < H - 4), s, space, letter ? { size: 15, bold: true } : { size: 11.5 });
+    // Spots inside the picture; if none is left (a part right at the edge), the nearest spots anyway rather than no label.
+    const inside = cands.filter((c) => c.x - (letter ? 6 : half) > 2 && c.x + (letter ? 6 : half) < W - 2 && c.y > 8 && c.y < H - 4);
+    const label = placeLabel(inside.length ? inside : cands, s, space, letter ? { size: 15, bold: true } : { size: 11.5 });
     const b = space.taken[before];
     if (b) {
       const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;

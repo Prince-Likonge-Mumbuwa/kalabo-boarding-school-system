@@ -5,6 +5,8 @@
  *   GET    /overview              settings, teachers, curriculum, usage and system status in one reply
  *   PUT    /settings              switch tools on/off, access mode, daily limit
  *   PUT    /teachers/:uid         grant or revoke a teacher's access
+ *   POST   /teachers/:uid/test-mode   TEMPORARY: { on } access for testing, no fee; off withdraws access
+ *   DELETE /finance/payments/:id      TEMPORARY: delete a fee payment made while testing
  *   POST   /curriculum            upload PDFs with their subject, class levels and type (indexing starts at once)
  *   PATCH  /curriculum/:id        correct a document's subject, levels or type (it is re-indexed)
  *   POST   /curriculum/:id/reindex  index one document again
@@ -113,9 +115,29 @@ export function superAdminRoutes({ config, superAdmin, settings, access, curricu
     limits: { fileSize: config.maxFileSizeMb * 1024 * 1024, files: 20 },
   });
 
-  /** Reads the document's PDF into a draft curriculum map. */
-  const readMap = async (document: CurriculumDocument) =>
-    maps.buildFromDocument(document, await pdf.extractItems(await fs.promises.readFile(curriculum.filePath(document.id))));
+  /**
+   * Reads the document's PDF into a draft curriculum map. A failure is recorded
+   * with its reason (the library shows it, with a "Read topics" button) and
+   * passed on to the caller.
+   */
+  const readMap = async (document: CurriculumDocument) => {
+    try {
+      return await maps.buildFromDocument(document, await pdf.extractItems(await fs.promises.readFile(curriculum.filePath(document.id))));
+    } catch (err) {
+      await maps.recordFailure(document.id, err instanceof AppError ? err.message : "The topics could not be read from this PDF.").catch(() => {});
+      throw err;
+    }
+  };
+  /** readMap in the background: the reason for a failure is recorded, so nothing is lost silently. */
+  const readMapInBackground = (document: CurriculumDocument) =>
+    void readMap(document).catch((err) => {
+      if (!(err instanceof AppError && err.code === "no_syllabus_table")) logError(`map:${document.id}`, err);
+    });
+  /** A syllabus without a map gets one (an existing map, perhaps already corrected and approved, is never replaced). */
+  const mapIfMissing = async (id: string) => {
+    const document = await curriculum.get(id);
+    if (document.docType === "syllabus" && !(await maps.hasMapFor(id))) readMapInBackground(document);
+  };
 
   router.post("/login", async (req, res) => {
     const { email, password } = loginSchema.parse(req.body);
@@ -133,6 +155,7 @@ export function superAdminRoutes({ config, superAdmin, settings, access, curricu
       finance: await finance.view(teachers),
       documents: await curriculum.list(),
       maps: await maps.list(),
+      mapFailures: await maps.failures(),
       modules: await modules.list(),
       usage: await usage.summary(),
       system: {
@@ -152,11 +175,27 @@ export function superAdminRoutes({ config, superAdmin, settings, access, curricu
   router.put("/teachers/:uid", async (req, res) => {
     const uid = String(req.params.uid);
     const wanted = accessSchema.parse(req.body).access;
-    const before = (await access.list()).find((t) => t.uid === uid)?.access;
+    // Read before the change: list() returns the stored records themselves, which setAccess changes.
+    const was = (await access.list()).find((t) => t.uid === uid);
+    const wasGranted = was?.access === "granted";
+    const wasTesting = Boolean(was?.testMode);
     const teacher = await access.setAccess(uid, wanted);
-    if (wanted === "granted" && before !== "granted") await finance.recordGrant(teacher);
+    // A real grant records the fee, also for a teacher who was only in test mode.
+    if (wanted === "granted" && (!wasGranted || wasTesting)) await finance.recordGrant(teacher);
     res.json(teacher);
   });
+
+  // ── TEMPORARY (testing): remove these two routes, AccessService.setTestMode and
+  // FinanceService.deletePayment, and the buttons in AccessTab and FinanceTab, when testing is over.
+  router.post("/teachers/:uid/test-mode", async (req, res) => {
+    const { on } = z.object({ on: z.boolean() }).parse(req.body);
+    res.json(await access.setTestMode(String(req.params.uid), on)); // no fee is recorded either way
+  });
+  router.delete("/finance/payments/:id", async (req, res) => {
+    await finance.deletePayment(String(req.params.id));
+    res.status(204).end();
+  });
+  // ── end TEMPORARY
 
   router.post("/finance/payments", async (req, res) => {
     const input = paymentSchema.parse(req.body);
@@ -198,10 +237,7 @@ export function superAdminRoutes({ config, superAdmin, settings, access, curricu
         const document = await curriculum.add({ name, buffer: file.buffer }, labels);
         await indexing.enqueue(document.id); // runs in the background; the console shows progress
         // A syllabus is also read into a curriculum map for the teacher dropdowns (also in the background).
-        if (document.docType === "syllabus")
-          void readMap(document).catch((err) => {
-            if (!(err instanceof AppError && err.code === "no_syllabus_table")) logError(`map:${document.id}`, err);
-          });
+        if (document.docType === "syllabus") readMapInBackground(document);
         accepted.push(await curriculum.get(document.id));
       }
     }
@@ -228,6 +264,8 @@ export function superAdminRoutes({ config, superAdmin, settings, access, curricu
       await maps.relabel(id, labels.subject);
       await modules.relabel(id, labels.subject);
     }
+    // A document just labelled "Syllabus" is read into a map too.
+    await mapIfMissing(id);
     res.json(await curriculum.get(id));
   });
 
@@ -241,6 +279,7 @@ export function superAdminRoutes({ config, superAdmin, settings, access, curricu
   router.post("/curriculum/:id/reindex", async (req, res) => {
     const id = idOf(req.params.id);
     await indexing.enqueue(id);
+    await mapIfMissing(id);
     res.status(202).json(await curriculum.get(id));
   });
 

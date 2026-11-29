@@ -17,6 +17,23 @@
 import type { EFileDocument } from "../../types.js";
 import type { FollowUpKind } from "./followUp.js";
 import type { EvaluationAnswers } from "./prompts.js";
+import { physicsMistakesFor } from "./physicsGuide.js";
+import { chemistryMistakesFor } from "./chemistryGuide.js";
+import { accountsMistakesFor } from "./accountsGuide.js";
+import { commerceMistakesFor } from "./commerceGuide.js";
+import { DESIGN_TECH_GUIDE } from "./designTechGuide.js";
+import { FOOD_NUTRITION_GUIDE } from "./foodNutritionGuide.js";
+import { HOSPITALITY_GUIDE } from "./hospitalityGuide.js";
+import { ENGLISH_GUIDE } from "./englishGuide.js";
+import { LITERATURE_GUIDE } from "./literatureGuide.js";
+import { ADDITIONAL_MATHS_GUIDE } from "./additionalMathsGuide.js";
+import { HISTORY_GUIDE } from "./historyGuide.js";
+import { AGRICULTURE_GUIDE } from "./agricultureGuide.js";
+import { ART_DESIGN_GUIDE } from "./artDesignGuide.js";
+import { CIVIC_EDUCATION_GUIDE } from "./civicEducationGuide.js";
+import { RELIGIOUS_EDUCATION_GUIDE } from "./religiousEducationGuide.js";
+import { GEOGRAPHY_GUIDE } from "./geographyGuide.js";
+import { FASHION_FABRICS_GUIDE } from "./fashionFabricsGuide.js";
 
 export const REMEDIAL_SYSTEM = `You write the remedial work plan a Zambian secondary school teacher files in the Teacher's File after a lesson that did not go well. You are given the lesson plan and the teacher's own evaluation of the lesson.
 
@@ -82,7 +99,37 @@ ${statement.slice(0, 1500)}
 WHAT IS NEEDED: ${kind === "remedial"
     ? "the learners did not reach the expected standard: re-teach the area of difficulty in a different, simpler way."
     : "the lesson was not fully delivered: plan how the part that was not taught will be covered, with a quick recap of what was."}
-Write the remedial work plan.`;
+${physicsReference(i)}Write the remedial work plan.`;
+}
+
+/**
+ * Subjects with a guide (Physics, Chemistry, Principles of Accounts, Commerce, Design and
+ * Technology, Food and Nutrition, Hospitality Management): the sub-topic's common mistakes
+ * and a practical or activity, so the remedial activities re-teach the idea a different,
+ * hands-on way (the *Guide.ts files).
+ */
+function physicsReference(i: Record<string, string | undefined>): string {
+  const ref =
+    physicsMistakesFor(i) ||
+    chemistryMistakesFor(i) ||
+    accountsMistakesFor(i) ||
+    commerceMistakesFor(i) ||
+    DESIGN_TECH_GUIDE.mistakesFor(i) ||
+    FOOD_NUTRITION_GUIDE.mistakesFor(i) ||
+    HOSPITALITY_GUIDE.mistakesFor(i) ||
+    ENGLISH_GUIDE.mistakesFor(i) ||
+    LITERATURE_GUIDE.mistakesFor(i) ||
+    ADDITIONAL_MATHS_GUIDE.mistakesFor(i) ||
+    HISTORY_GUIDE.mistakesFor(i) ||
+    AGRICULTURE_GUIDE.mistakesFor(i) ||
+    ART_DESIGN_GUIDE.mistakesFor(i) ||
+    CIVIC_EDUCATION_GUIDE.mistakesFor(i) ||
+    RELIGIOUS_EDUCATION_GUIDE.mistakesFor(i) ||
+    GEOGRAPHY_GUIDE.mistakesFor(i) ||
+    FASHION_FABRICS_GUIDE.mistakesFor(i);
+  return ref
+    ? `REFERENCE FOR THIS SUB-TOPIC (general teaching knowledge, not facts about these learners; use it to choose the worked example and the activities, and match it to what the evaluation found):\n${ref}\n\n`
+    : "";
 }
 
 export const remedialTitle = (plan: EFileDocument) =>
