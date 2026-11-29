@@ -142,15 +142,17 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
   const menuItems = isAdmin ? adminMenuItems : teacherMenuItems;
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    // 100dvh: the height phones really show (h-screen is taller than the screen when the address bar is visible,
+    // so the bottom of every page hid behind it). Older browsers keep h-screen.
+    <div className="flex h-screen bg-gray-50 supports-[height:100dvh]:h-[100dvh]">
       {/* Sidebar */}
       <aside
-        className={`fixed md:relative z-40 w-64 h-screen bg-gray-900 text-white flex flex-col transition-transform duration-300 transform ${
+        className={`fixed md:relative z-40 w-64 max-w-[85vw] h-screen supports-[height:100dvh]:h-[100dvh] bg-gray-900 text-white flex flex-col transition-transform duration-300 transform ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
       >
         {/* Logo & Close Button */}
-        <div className="p-6 border-b border-gray-800 flex items-center justify-between">
+        <div className="p-6 pt-[max(1.5rem,env(safe-area-inset-top))] border-b border-gray-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">
               K
@@ -231,9 +233,11 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Bar */}
-        <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between sticky top-0 z-30">
+        <header className="bg-white border-b border-gray-200 px-3 py-2.5 sm:px-6 sm:py-4 flex items-center gap-2 justify-between sticky top-0 z-30">
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={sidebarOpen}
             className="md:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors"
           >
             {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
@@ -247,8 +251,9 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
         </header>
 
         {/* Content Area */}
-        <main className="flex-1 overflow-y-auto">
-          <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+        {/* The page scrolls here (not the window): overscroll-contain stops a pull at the top or bottom from dragging the whole app. */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+          <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 lg:p-8">{children}</div>
         </main>
       </div>
 

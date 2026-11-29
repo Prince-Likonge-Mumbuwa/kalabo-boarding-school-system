@@ -2,7 +2,7 @@
 // appears here the first time they open AI Tools in the school app; the
 // superAdmin then grants or withdraws access.
 import { useState } from 'react';
-import { CheckCircle2, Search, UserCheck, Users } from 'lucide-react';
+import { CheckCircle2, FlaskConical, Search, UserCheck, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, EmptyState, Pill, TextInput } from '@/components/ai/ui';
 import { superAdminApi } from '@/services/aiApi';
@@ -22,6 +22,12 @@ export function AccessTab({ teachers, settings }: { teachers: AiTeacher[]; setti
   const [search, setSearch] = useState('');
   const setMode = (accessMode: AiSettings['accessMode']) => void run(() => superAdminApi.updateSettings({ accessMode }));
   const setAccess = (uid: string, access: AccessState) => void run(() => superAdminApi.setAccess(uid, access));
+  // TEMPORARY (testing): access without a fee; ending it withdraws access.
+  const setTestMode = (t: AiTeacher, on: boolean) => {
+    if (!on && !window.confirm(`End test mode for ${t.name}? Their access to the AI tools is withdrawn. No fee is recorded.`)) return;
+    void run(() => superAdminApi.setTestMode(t.uid, on));
+  };
+  const testing = teachers.filter((t) => t.testMode).length;
 
   const count = (f: AccessState | 'all') => (f === 'all' ? teachers.length : teachers.filter((t) => t.access === f).length);
   const shown = teachers.filter((t) => (filter === 'all' || t.access === filter)
@@ -51,6 +57,16 @@ export function AccessTab({ teachers, settings }: { teachers: AiTeacher[]; setti
             </button>
           );
         })}
+      </div>
+
+      {/* TEMPORARY (testing) */}
+      <div className="flex gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
+        <FlaskConical size={18} className="mt-0.5 shrink-0" />
+        <p>
+          <strong className="font-semibold">Test mode (temporary):</strong> gives a teacher access to the AI tools <strong className="font-semibold">without recording the term fee</strong>. Ending it withdraws their access.
+          Use <strong className="font-semibold">Grant</strong> for a teacher who has really paid: that records the fee and ends test mode.
+          {testing > 0 && <> {testing} teacher{testing === 1 ? ' is' : 's are'} in test mode now.</>}
+        </p>
       </div>
 
       <Card padded={false}>
@@ -88,10 +104,16 @@ export function AccessTab({ teachers, settings }: { teachers: AiTeacher[]; setti
                   </div>
                 </div>
                 <div className="flex items-center gap-2 pl-[52px] sm:pl-0">
-                  <Pill tone={STATE[t.access].tone}>{STATE[t.access].label}</Pill>
-                  <span className="ml-auto flex gap-2 sm:ml-2">
-                    {t.access !== 'granted' && <Button size="sm" disabled={busy} onClick={() => setAccess(t.uid, 'granted')} className="h-8 rounded-lg bg-blue-600 hover:bg-blue-700">Grant</Button>}
-                    {t.access !== 'revoked' && <Button size="sm" variant="outline" disabled={busy} onClick={() => setAccess(t.uid, 'revoked')} className="h-8 rounded-lg">Withdraw</Button>}
+                  {t.testMode
+                    ? <Pill tone="amber"><FlaskConical size={12} /> Test mode · no fee</Pill>
+                    : <Pill tone={STATE[t.access].tone}>{STATE[t.access].label}</Pill>}
+                  <span className="ml-auto flex flex-wrap justify-end gap-2 sm:ml-2">
+                    {(t.access !== 'granted' || t.testMode) && <Button size="sm" disabled={busy} onClick={() => setAccess(t.uid, 'granted')} className="h-8 rounded-lg bg-blue-600 hover:bg-blue-700">Grant</Button>}
+                    {t.access !== 'revoked' && !t.testMode && <Button size="sm" variant="outline" disabled={busy} onClick={() => setAccess(t.uid, 'revoked')} className="h-8 rounded-lg">Withdraw</Button>}
+                    {/* TEMPORARY (testing) */}
+                    {t.testMode
+                      ? <Button size="sm" variant="outline" disabled={busy} onClick={() => setTestMode(t, false)} className="h-8 rounded-lg border-amber-300 text-amber-800 hover:bg-amber-50">End test mode</Button>
+                      : t.access !== 'granted' && <Button size="sm" variant="outline" disabled={busy} onClick={() => setTestMode(t, true)} className="h-8 rounded-lg border-amber-300 text-amber-800 hover:bg-amber-50"><FlaskConical size={14} className="mr-1" />Test mode</Button>}
                   </span>
                 </div>
               </li>

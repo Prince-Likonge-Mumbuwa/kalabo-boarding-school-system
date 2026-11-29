@@ -3,6 +3,10 @@
   functions = "netlify/functions"
   publish = "dist/spa"
 
+[build.environment]
+  # Give the build more memory: vite runs out at the default ~2 GB (6,000+ modules)
+  NODE_OPTIONS = "--max-old-space-size=4096"
+
 
 [functions]
   external_node_modules = ["express"]

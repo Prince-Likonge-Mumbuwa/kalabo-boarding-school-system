@@ -22,11 +22,15 @@
 //
 // The whole file, one section or one item downloads as a PDF made with
 // pdf-lib (services/pdf/efileExport.ts), like the report cards. Opening an AI
-// document goes to EFileDocument.tsx.
-// Address: /dashboard/teacher/ai/efile?section=<id>
+// document goes to EFileDocument.tsx, and its Back link returns here: the same
+// section, search and filters, scrolled to the card you opened
+// (components/ai/efileNav.ts). Changing section adds a browser history entry,
+// so the phone's Back button steps back through the sections you visited.
+// Address: /dashboard/teacher/ai/efile?section=<id>[&q=…&class=…&subject=…]
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { SCHOOL_NAME } from '@/components/ai/brand';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { documentPath, rememberOpened, takeLastOpened, type BackState } from '@/components/ai/efileNav';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, CalendarRange, Camera, Check, Database, Download, Eye, FileSearch, FileText, FolderOpen, Loader2, Pencil, Plus, Save, Search, Sparkles, Trash2, UserRound,
@@ -87,11 +91,18 @@ function TeacherFile() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const view: View = isView(params.get('section')) ? (params.get('section') as View) : 'details';
-  const go = (id: View) => setParams((old) => {
-    const next = new URLSearchParams(old);
-    if (id === 'details') next.delete('section'); else next.set('section', id);
-    return next;
-  }, { replace: true });
+  // A new history entry per section (not replace), so Back returns to the one before.
+  // The search and filters belong to the section they were typed in.
+  const go = (id: View) => {
+    if (id === view) return;
+    setParams((old) => {
+      const next = new URLSearchParams(old);
+      if (id === 'details') next.delete('section'); else next.set('section', id);
+      for (const k of ['q', 'class', 'subject']) next.delete(k);
+      return next;
+    });
+    document.querySelector('main')?.scrollTo({ top: 0 });
+  };
 
   const docs = useQuery({ queryKey: ['efile'], queryFn: teacherAi.efileList, retry: false });
   const meta = useQuery({ queryKey: ['efile-file'], queryFn: teacherAi.efileMeta, retry: false });
@@ -483,9 +494,28 @@ function ProfileForm({ profile }: { profile: Record<string, string> }) {
 // ───────────────────────────── 8–10 and 11 (iii)–(iv): AI documents ─────────────────────────────
 
 function AiDocuments({ info, documents }: { info: EFileSectionInfo; documents: EFileSummary[] }) {
-  const [search, setSearch] = useState('');
-  const [klass, setKlass] = useState('');
-  const [subject, setSubject] = useState('');
+  // Search and filters live in the address (?q=&class=&subject=), so coming back
+  // from a document finds them as you left them.
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const search = params.get('q') ?? '', klass = params.get('class') ?? '', subject = params.get('subject') ?? '';
+  const setFilter = (key: 'q' | 'class' | 'subject', value: string) => setParams((old) => {
+    const next = new URLSearchParams(old);
+    if (value) next.set(key, value); else next.delete(key);
+    return next;
+  }, { replace: true });
+  const back: BackState = { back: location.pathname + location.search, backLabel: info.title };
+  // Back from a document: scroll to its card and light it up for a moment.
+  const [lit, setLit] = useState<string | null>(null);
+  useEffect(() => {
+    const id = takeLastOpened();
+    if (!id || !documents.some((d) => d.id === id)) return;
+    setLit(id);
+    requestAnimationFrame(() => document.querySelector(`[data-doc-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' }));
+    const t = window.setTimeout(() => setLit(null), 2400);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const tool = featureByKey(info.feature!);
   const classes = useMemo(() => [...new Set(documents.map((d) => d.inputs.className || d.inputs.level).filter(Boolean))].sort(), [documents]);
   const subjects = useMemo(() => [...new Set(documents.map((d) => d.inputs.subject).filter(Boolean))].sort(), [documents]);
@@ -512,13 +542,13 @@ function AiDocuments({ info, documents }: { info: EFileSectionInfo; documents: E
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px_160px_auto]">
         <div className="relative">
           <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-          <TextInput aria-label={`Search ${tool.shelf.toLowerCase()}`} placeholder="Search by title…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+          <TextInput aria-label={`Search ${tool.shelf.toLowerCase()}`} placeholder="Search by title…" value={search} onChange={(e) => setFilter('q', e.target.value)} className="pl-10" />
         </div>
-        <Select aria-label="Class" value={klass} onChange={(e) => setKlass(e.target.value)}>
+        <Select aria-label="Class" value={klass} onChange={(e) => setFilter('class', e.target.value)}>
           <option value="">All classes</option>
           {classes.map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
-        <Select aria-label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}>
+        <Select aria-label="Subject" value={subject} onChange={(e) => setFilter('subject', e.target.value)}>
           <option value="">All subjects</option>
           {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
         </Select>
@@ -532,8 +562,9 @@ function AiDocuments({ info, documents }: { info: EFileSectionInfo; documents: E
             const Icon = tool.icon;
             return (
               <li key={d.id}>
-                <Link to={`/dashboard/teacher/ai/efile/${d.id}`}
-                  className="group flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20">
+                <Link to={documentPath(d.id, info.part === 'key' ? 'key' : undefined)} state={back} data-doc-id={d.id} onClick={() => rememberOpened(d.id)}
+                  className={cn('group flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition duration-500 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20',
+                    lit === d.id && 'border-blue-400 ring-4 ring-blue-500/25')}>
                   <div className="flex items-center justify-between gap-3">
                     <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', tool.tone.icon)}><Icon size={18} /></span>
                     <span className="text-xs text-gray-500">{timeAgo(d.createdAt)}</span>
@@ -610,7 +641,7 @@ function Entries({ info, entries, teacher, heading }: { info: EFileSectionInfo; 
       {editing && <EntryDialog info={info} entry={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {viewing && (
         <Dialog open onOpenChange={(o) => { if (!o) setViewing(null); }}>
-          <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto rounded-2xl">
+          <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-3xl overflow-y-auto rounded-2xl p-4 sm:p-6">
             <DialogHeader><DialogTitle>{viewing.title}</DialogTitle><DialogDescription>{viewing.date ? fmtDate(viewing.date) : info.title}</DialogDescription></DialogHeader>
             <Paper source={viewing.content} />
           </DialogContent>
@@ -651,7 +682,7 @@ function EntryDialog({ info, entry, onClose }: { info: EFileSectionInfo; entry: 
   };
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
-      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto rounded-2xl">
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-3xl overflow-y-auto rounded-2xl p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{entry ? `Edit ${name}` : `Add ${name}`}</DialogTitle>
           <DialogDescription>{info.label}: {info.title}. Fill in the table: keep the | between columns; add rows by copying a line.</DialogDescription>

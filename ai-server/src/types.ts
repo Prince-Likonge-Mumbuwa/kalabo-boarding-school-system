@@ -30,6 +30,8 @@ export interface TeacherRecord {
   access: AccessState;
   firstSeenAt: string;
   lastSeenAt: string;
+  /** TEMPORARY (testing): access given for testing, with no fee recorded. Ending it withdraws access. */
+  testMode?: { since: string };
 }
 
 // ── Finances (storage/finance.json, see FinanceService) ─────────────────────

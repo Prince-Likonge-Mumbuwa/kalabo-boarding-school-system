@@ -18,6 +18,7 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { startsTeacherPage } from '@/lib/teacherPage';
+import { fenceBareFigures } from '@/components/ai/figures/spec';
 
 // ───────────────────────────── Inputs ─────────────────────────────
 
@@ -131,7 +132,7 @@ export function joinLines(lines: string[]): string {
     if (!k) return line;
     const prev = lines[k - 1].trimEnd();
     // Also a line starting with a "•" condition, and any line after a Markdown line break (two spaces at the end).
-    const own = /^\s*(\((?:[a-h]|i{1,3}|iv|vi{0,3}|ix|x)\)|Answer\b|Answers\b|•)/i.test(line) || /(\]|\b[MAB]\d|\bft|\bcao)\s*$/i.test(prev) || / {2}$/.test(lines[k - 1]);
+    const own = /^\s*(\((?:[a-h]|i{1,3}|iv|vi{0,3}|ix|x)\)|Answer\b|Answers\b|•)/i.test(line) || /^\s*(?:\(?[A-E]\)|[A-E]\.)\s/.test(line) || /(\]|\b[MAB]\d|\bft|\bcao)\s*$/i.test(prev) || / {2}$/.test(lines[k - 1]);
     return `${out}${own ? ' <br>' : ''} ${line}`;
   }, '');
 }
@@ -139,7 +140,8 @@ const FIGURE_TYPES = /"type"\s*:\s*"(graph|chart|diagram|timeline|tree|map|molec
 
 /** The document's blocks, read exactly the way Markdown.tsx shows them. */
 export function parseBlocks(source: string): Block[] {
-  const lines = source.replace(/\r\n/g, '\n').split('\n');
+  // A figure written as bare JSON (no fence) is drawn all the same.
+  const lines = fenceBareFigures(source.replace(/\r\n/g, '\n')).split('\n');
   const blocks: Block[] = [];
   let i = 0;
   while (i < lines.length) {

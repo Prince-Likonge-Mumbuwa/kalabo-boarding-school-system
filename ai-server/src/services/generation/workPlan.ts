@@ -19,6 +19,22 @@
 import type { EFileDocument } from "../../types.js";
 import type { ResolvedCurriculum } from "../curriculum/TeachingModuleService.js";
 
+/** Teaching methods to suggest for the subjects in a work plan. */
+const methodsFor = (subjects: string) => {
+  const methods = [
+    /english|literature/i.test(subjects) && "role play and debate, guided reading, process writing (plan, draft, peer review), dramatisation, group discussion",
+    /math/i.test(subjects) && "worked examples, guided discovery, problem solving in pairs, graph work with ICT (GeoGebra)",
+    /histor/i.test(subjects) && "source and map work, timelines, debate, research projects, visits to heritage sites",
+    /agric/i.test(subjects) && "practicals on the school farm and garden, demonstrations, field trips, livestock and crop projects",
+    /\bart\b|art\s*(?:and|&)\s*design/i.test(subjects) && "demonstration and studio practice, drawing from observation, craft projects with local materials, critique and exhibitions",
+    /civic/i.test(subjects) && "case studies and real-life scenarios, debates, role plays, mock elections and trials, resource persons from the community, projects",
+    /fashion|fabric/i.test(subjects) && "demonstration and practical work in the needlework room, sample making, pattern drafting, projects and exhibitions",
+    /geograph/i.test(subjects) && "map work with map extracts, fieldwork and the field project, weather recording, data and graph work, case studies of Zambia and the sub-region",
+    /religious/i.test(subjects) && "case studies and life situations, role play, discussion of scripture passages from the four religions, resource persons and visits to places of worship",
+  ].filter(Boolean);
+  return `e.g. ${methods.length ? methods.join("; ") : "practicals, demonstrations, group work"}`;
+};
+
 export const WORK_PLAN_SYSTEM = `You are an experienced Zambian secondary school teacher writing your own Individual Work Plan for the Teacher's File, in the Ministry of Education format, in plain professional British English.
 
 RULES:
@@ -126,7 +142,7 @@ One or two sentences (as bullets) on why this teacher teaches ${subjects}: the k
 A table with exactly these columns: Key result area | Principal accountability (main duties) | Schedule of activities | Target
 One row for each key result area, in this order:
 1. **Planning**: plan appropriately so lessons deliver the values, knowledge, skills and attitudes; activities: prepare the schemes of work before the term, a lesson plan for each lesson checked before teaching, weekly records of work, teaching and learning aids; targets: the schemes, lesson plans and records of work above.
-2. **Teaching**: teach diligently and effectively; activities: follow the timetable and lesson times, learner-centred methods suited to ${subjects} (name a few that fit, e.g. practicals, demonstrations, group work), the main topics of the period from the schemes or the curriculum (with their codes); targets: every lesson on the timetable taught as planned, the lessons per class above, the topics covered.
+2. **Teaching**: teach diligently and effectively; activities: follow the timetable and lesson times, learner-centred methods suited to ${subjects} (name a few that fit, ${methodsFor(subjects)}), the main topics of the period from the schemes or the curriculum (with their codes); targets: every lesson on the timetable taught as planned, the lessons per class above, the topics covered.
 3. **Continuous assessment**: assess regularly to find each learner's level and supply interventions; activities: class exercises, homework, the Week 4, Week 8 and end-of-term tests, progress charts, analysis of results, remedial work; targets: the tests and homework above, a pass rate of ____% (grades 1–8).
 4. **Class management**: a conducive, orderly learning environment; activities: classroom rules, class monitors, a seating plan, gender balance, register of attendance; targets: rules formulated and displayed, monitors elected, registers kept daily.
 5. **Co-curricular activities**: only from CO-CURRICULAR WORK, with when they happen if the teacher said.
@@ -134,7 +150,7 @@ One row for each key result area, in this order:
 Cells hold short items separated by <br>, each starting with a verb. No paragraphs.
 
 ## Assumptions
-Bullets of what could stop the plan: illness, funerals, school and public holidays, meetings and workshops, extra duties, calendar events, lack of materials${/comput|ict|science|physic|chem|bio/i.test(subjects) ? ", power cuts or equipment faults" : ""}, leave.
+Bullets of what could stop the plan: illness, funerals, school and public holidays, meetings and workshops, extra duties, calendar events, lack of materials${/literature/i.test(subjects) ? " (including too few copies of the set texts)" : ""}${/comput|ict|science|physic|chem|bio/i.test(subjects) ? ", power cuts or equipment faults" : ""}${/agric/i.test(subjects) ? ", dry spells, livestock disease or late farm inputs" : ""}${/fashion|fabric/i.test(subjects) ? ", shortage of fabric, thread and notions, or sewing machines needing repair" : ""}, leave.
 
 ## Signatures
 A table: Role | Name | Signature | Date, with three rows: Job holder (${o.teacher || "________"}); Supervisor (Head of Department); Counter-signing officer (Head teacher). Leave Name (except the job holder's), Signature and Date as "________".`;

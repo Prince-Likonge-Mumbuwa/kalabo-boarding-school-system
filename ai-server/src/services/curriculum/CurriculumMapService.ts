@@ -5,7 +5,8 @@
  * the assessment topic checklist) and by the prompts (the exact competences,
  * activities and expected standards).
  *
- *   storage/curriculum-maps.json   every map, one per syllabus document
+ *   storage/curriculum-maps.json           every map, one per syllabus document
+ *   storage/curriculum-map-failures.json   syllabi whose map could not be read, and why
  *
  * A map starts as a "draft". Only "approved" maps reach teachers, so a reading
  * mistake is fixed in the console before anyone plans a lesson from it.
@@ -19,7 +20,7 @@ import { JsonStore } from "../../utils/JsonStore.js";
 import { labelKey } from "../rag/DocumentChunker.js";
 import type { PageItems } from "../rag/PDFProcessor.js";
 import { subjectKeysFor } from "../rag/subjectGroups.js";
-import { type MapTopic, parseSyllabus } from "./SyllabusParser.js";
+import { type Coverage, type MapTopic, parseSyllabus } from "./SyllabusParser.js";
 
 export type { MapCompetence, MapSubTopic, MapTopic } from "./SyllabusParser.js";
 
@@ -33,6 +34,8 @@ export interface CurriculumMap {
   topics: MapTopic[];
   /** What the reader was unsure about, for the reviewer. */
   warnings: string[];
+  /** The reader's check of its own work (SyllabusParser checkCoverage). Missing on maps read before November 2026. */
+  coverage?: Coverage;
   createdAt: string;
   updatedAt: string;
   approvedAt?: string;
@@ -50,8 +53,16 @@ export interface CurriculumMapSummary {
   subTopics: number;
   competences: number;
   warnings: number;
+  /** How completely it was read: competences, complete ones, and what to add by hand. */
+  coverage?: { competences: number; complete: number; printed: number; missed: number; gaps: number; unreadablePages: number };
   updatedAt: string;
   approvedAt?: string;
+}
+
+/** A syllabus whose map could not be read: shown in the library with a "Read topics" button. */
+export interface MapFailure {
+  message: string;
+  at: string;
 }
 
 /** "Form 3" / "Form 3A" → 3. Grades are not mapped: the CDC O-level syllabi number by Form. */
@@ -68,21 +79,56 @@ function summarize(map: CurriculumMap): CurriculumMapSummary {
     documentId: map.documentId,
     documentName: map.documentName,
     status: map.status,
-    forms: [...new Set(map.topics.map((t) => t.form))].sort((a, b) => a - b),
+    forms: formsOf(map.topics),
     topics: map.topics.length,
     subTopics: subs.length,
     competences: subs.reduce((n, s) => n + s.competences.length, 0),
     warnings: map.warnings.length,
+    coverage: map.coverage && {
+      competences: map.coverage.competences,
+      complete: map.coverage.complete,
+      printed: map.coverage.printed,
+      missed: map.coverage.missed.length,
+      gaps: map.coverage.gaps.length,
+      unreadablePages: map.coverage.unreadablePages.length,
+    },
     updatedAt: map.updatedAt,
     approvedAt: map.approvedAt,
   };
 }
 
+/** A topic is taught in its Form, or in every Form of its range ("3-4.1.1": Forms 3 and 4). */
+const coversForm = (t: MapTopic, form: number) => t.form <= form && form <= (t.toForm ?? t.form);
+/** Every Form a map's topics are taught in. */
+const formsOf = (topics: MapTopic[]) =>
+  [...new Set(topics.flatMap((t) => Array.from({ length: (t.toForm ?? t.form) - t.form + 1 }, (_, i) => t.form + i)))].sort((a, b) => a - b);
+
 export class CurriculumMapService {
   private store: JsonStore<CurriculumMap[]>;
+  private failed: JsonStore<Record<string, MapFailure>>;
 
   constructor(dataDir: string) {
     this.store = new JsonStore(path.join(dataDir, "curriculum-maps.json"), () => []);
+    this.failed = new JsonStore(path.join(dataDir, "curriculum-map-failures.json"), () => ({}));
+  }
+
+  /** Syllabi whose map could not be read, by document ID. */
+  async failures(): Promise<Record<string, MapFailure>> {
+    return structuredClone(await this.failed.read());
+  }
+
+  /** Remembers why a syllabus could not be read, so the library can say so (never silently). */
+  async recordFailure(documentId: string, message: string): Promise<void> {
+    await this.failed.update((all) => void (all[documentId] = { message, at: new Date().toISOString() }));
+  }
+
+  private async clearFailure(documentId: string): Promise<void> {
+    await this.failed.update((all) => void delete all[documentId]);
+  }
+
+  /** True when the document already has a map (draft or approved). */
+  async hasMapFor(documentId: string): Promise<boolean> {
+    return (await this.store.read()).some((m) => m.documentId === documentId);
   }
 
   async list(): Promise<CurriculumMapSummary[]> {
@@ -100,7 +146,8 @@ export class CurriculumMapService {
    * replaces its map and puts it back to draft, so it is checked once more.
    */
   async buildFromDocument(document: CurriculumDocument, pages: PageItems[]): Promise<CurriculumMap> {
-    const parsed = parseSyllabus(pages);
+    // The subject picks the right syllabus when one PDF holds two (Commerce and Principles of Accounts).
+    const parsed = parseSyllabus(pages, document.subject);
     if (parsed.topics.length === 0)
       throw new AppError(
         422,
@@ -118,12 +165,16 @@ export class CurriculumMapService {
         status: "draft",
         topics: parsed.topics,
         warnings: parsed.warnings,
+        coverage: parsed.coverage,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       };
       if (existing) maps.splice(maps.indexOf(existing), 1, map);
       else maps.push(map);
       return structuredClone(map);
+    }).then(async (map) => {
+      await this.clearFailure(document.id);
+      return map;
     });
   }
 
@@ -167,13 +218,14 @@ export class CurriculumMapService {
     await this.store.update((maps) => {
       for (let i = maps.length - 1; i >= 0; i--) if (maps[i].documentId === documentId) maps.splice(i, 1);
     });
+    await this.clearFailure(documentId);
   }
 
   /** Which subjects have an approved map, for each Form: lets the teacher forms know when to show dropdowns. */
   async approvedCoverage(): Promise<{ subject: string; forms: number[] }[]> {
     return (await this.store.read())
       .filter((m) => m.status === "approved")
-      .map((m) => ({ subject: m.subject, forms: [...new Set(m.topics.map((t) => t.form))].sort((a, b) => a - b) }));
+      .map((m) => ({ subject: m.subject, forms: formsOf(m.topics) }));
   }
 
   /**
@@ -185,11 +237,11 @@ export class CurriculumMapService {
   async topicsFor(subject: string, level: string): Promise<{ subject: string; documentName: string; topics: MapTopic[] } | null> {
     const form = formOf(level);
     if (form === null) return null;
-    const approved = (await this.store.read()).filter((m) => m.status === "approved" && m.topics.some((t) => t.form === form));
+    const approved = (await this.store.read()).filter((m) => m.status === "approved" && m.topics.some((t) => coversForm(t, form)));
     const own = approved.find((m) => labelKey(m.subject) === labelKey(subject));
     const keys = subjectKeysFor(subject);
     const map = own ?? approved.find((m) => keys.includes(labelKey(m.subject)));
     if (!map) return null;
-    return { subject: map.subject, documentName: map.documentName, topics: tidyTopics(structuredClone(map.topics.filter((t) => t.form === form))) };
+    return { subject: map.subject, documentName: map.documentName, topics: tidyTopics(structuredClone(map.topics.filter((t) => coversForm(t, form)))) };
   }
 }

@@ -51,18 +51,29 @@ import { toClientError } from "../middleware/errorHandler.js";
 import { hasAccess } from "../services/AccessService.js";
 import { followUpContext, followUpFor, followUpTitle, type FollowUpKind } from "../services/generation/followUp.js";
 import { resolveCurriculum } from "../services/curriculum/TeachingModuleService.js";
-import { EVALUATION_SYSTEM, GENERATORS, type EvaluationAnswers, type GeneratorKey, buildEvaluationMessage } from "../services/generation/prompts.js";
+import { EVALUATION_SYSTEM, GENERATORS, type EvaluationAnswers, type GeneratorKey, buildEvaluationMessage, cbcKindOf, trimNotesPart } from "../services/generation/prompts.js";
 import { parseSections } from "../services/generation/syllabusContext.js";
 import { WORK_PLAN_SYSTEM, buildWorkPlanMessage, termNumberOf } from "../services/generation/workPlan.js";
 import { GRID_SYSTEM, buildGridMessage } from "../services/generation/syllabusGrid.js";
 import { cleanDocument } from "../services/generation/cleanup.js";
-import { checkMarkingKey, isWorkedSubject, needsKeyCheck } from "../services/generation/keyCheck.js";
+import { checkMarkingKey, isWorkedSubject, needsKeyCheck, splitKey } from "../services/generation/keyCheck.js";
+import { auditMarks, fixMarks } from "../services/generation/marksCheck.js";
 import { addAnswerFigures, drawMissingFigures } from "../services/generation/answerFigures.js";
+import { completeKeyEntries, describeGaps, keyGaps } from "../services/generation/keyTasks.js";
+import { fixPaperTables, keyTables } from "../services/generation/valueTables.js";
+import { checkAccountsTables } from "../services/generation/accountsCheck.js";
+import { checkLanguagePaper, needsLanguageCheck } from "../services/generation/languageCheck.js";
+import { checkStudyPaper, needsStudyCheck } from "../services/generation/studyCheck.js";
+import { isAccountsSubject } from "../services/generation/eczStyle.js";
 import { REMEDIAL_SYSTEM, buildRemedialMessage, remedialTitle } from "../services/generation/remedialWork.js";
 import { loadGeoNames } from "../services/figures/geoNames.js";
-import { hasFigures, processFigures } from "../services/figures/process.js";
+import { hasFigures, normaliseFigureFences, processFigures } from "../services/figures/process.js";
+import { findCommonsPicture } from "../services/figures/commons.js";
+import { hasPhotos, resolvePhotos } from "../services/figures/webPictures.js";
+import type { GenerateRequest } from "../services/ai/NemotronProvider.js";
+import type { PreparedGeneration } from "../services/generation/GenerationService.js";
 import type { FigureDetails } from "../services/figures/FigureLibrary.js";
-import { EFILE_AI_SECTIONS, EFILE_SECTION_IDS, FEATURE_KEYS, type EFileDocument, type FeatureKey } from "../types.js";
+import { EFILE_AI_SECTIONS, EFILE_SECTION_IDS, FEATURE_KEYS, type EFileDocument, type FeatureKey, type Source } from "../types.js";
 import { AppError, isAbortError, logError } from "../utils/errors.js";
 
 const sessionSchema = z.object({ name: z.string().trim().max(120).optional() });
@@ -128,6 +139,11 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
     if (generating && current.dailyLimit > 0 && (await usage.generatedToday(teacher.uid)) >= current.dailyLimit)
       throw new AppError(429, `You have reached today's limit of ${current.dailyLimit} documents. Try again tomorrow.`, "daily_limit");
     return teacher;
+  };
+
+  /** Library pictures appear in assessments and in learner notes: either tool lets a teacher see them. */
+  const checkPictures = async (res: Response) => {
+    try { return await check(res, "assessment", false); } catch { return check(res, "learnerNotes", false); }
   };
 
   /**
@@ -209,38 +225,124 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
       const geo = feature === "assessment" && inputs.diagrams && inputs.diagrams !== "none" ? await loadGeoNames(config.geoDir) : null;
       // A remedial or continuation lesson is written from the earlier plan and its evaluation.
       const original = followUpKind ? await efile.get(teacher.uid, inputs.followUpOf!) : null;
-      const prepared = await generation.prepare(feature, inputs, controller.signal, {
-        library: picked.map((f) => ({ id: f.id, title: f.title, description: f.description, labels: f.labels.map((l) => ({ letter: l.letter, meaning: l.meaning ?? "" })) })),
-        historyPlaces: geo?.historyPlaces.map((p) => p.name) ?? [],
-      }, original ? followUpContext(original) : "");
-      if (original && followUpKind) prepared.title = followUpTitle(followUpKind, original.title);
-      send({ type: "meta", title: prepared.title, sources: prepared.sources, model: generation.writer.model });
-      if (prepared.notice) send({ type: "notice", message: prepared.notice });
-
-      let content = "";
-      prepared.request.job = feature;
       // Many teachers at once: tell this one their place in the queue.
       let lastAhead = -1;
-      prepared.request.onQueue = (ahead) => { if (ahead !== lastAhead) { lastAhead = ahead; send({ type: "queue", ahead }); } };
-      for await (const text of generation.stream(prepared.request)) {
-        if (controller.signal.aborted) break;
-        content += text;
-        send({ type: "text", text });
+      const onQueue = (ahead: number) => { if (ahead !== lastAhead) { lastAhead = ahead; send({ type: "queue", ahead }); } };
+      /** Streams one request to the browser and returns its text. */
+      const write = async (request: GenerateRequest): Promise<string> => {
+        request.job = feature;
+        request.onQueue = onQueue;
+        let out = "";
+        for await (const text of generation.stream(request)) {
+          if (controller.signal.aborted) break;
+          out += text;
+          send({ type: "text", text });
+        }
+        return out;
+      };
+
+      let prepared: PreparedGeneration;
+      let content = "";
+      // Learner notes on a whole topic: one part per sub-topic, then the closing part.
+      const plan = feature === "learnerNotes" ? await generation.notesPlan(inputs) : null;
+      if (plan) {
+        const total = plan.subTopics.length + 1;
+        const title = GENERATORS.learnerNotes.title(inputs);
+        const sources: Source[] = [];
+        let first: PreparedGeneration | null = null;
+        for (const [k, s] of plan.subTopics.entries()) {
+          send({ type: "status", message: `Writing part ${k + 1} of ${total}: ${s.code} ${s.name}…` });
+          const part = await generation.prepare("learnerNotes", {
+            ...inputs, subTopic: s.name, subTopicCode: s.code, notesPart: "body",
+            partNo: String(k + 1), partsTotal: String(total), topicOutcomes: k === 0 ? plan.outcomes : "",
+          }, controller.signal);
+          for (const src of part.sources)
+            if (!sources.some((x) => x.documentName === src.documentName && x.pageNumber === src.pageNumber)) sources.push({ ...src, index: sources.length + 1 });
+          first ??= part;
+          send({ type: "meta", title, sources, model: generation.writer.model });
+          if (part.notice && k === 0) send({ type: "notice", message: part.notice });
+          if (k > 0) { content += "\n\n"; send({ type: "text", text: "\n\n" }); }
+          content += trimNotesPart(await write(part.request)); // a part never keeps a Key Terms or Answers of its own
+          if (controller.signal.aborted) return;
+        }
+        send({ type: "status", message: `Writing part ${total} of ${total}: key terms, summary, practice exercise and answers…` });
+        content += "\n\n";
+        send({ type: "text", text: "\n\n" });
+        content += await write(generation.notesClosing(inputs, content, controller.signal));
+        prepared = { ...first!, title, sources };
+      } else {
+        prepared = await generation.prepare(feature, inputs, controller.signal, {
+          library: picked.map((f) => ({ id: f.id, title: f.title, description: f.description, labels: f.labels.map((l) => ({ letter: l.letter, meaning: l.meaning ?? "" })) })),
+          historyPlaces: geo?.historyPlaces.map((p) => p.name) ?? [],
+        }, original ? followUpContext(original) : "");
+        if (original && followUpKind) prepared.title = followUpTitle(followUpKind, original.title);
+        send({ type: "meta", title: prepared.title, sources: prepared.sources, model: generation.writer.model });
+        if (prepared.notice) send({ type: "notice", message: prepared.notice });
+        content = await write(prepared.request);
       }
       if (controller.signal.aborted) return; // stopped: nothing is saved or counted
 
       // The model's notes to itself and a first draft it started again from are left out.
-      const cleaned = cleanDocument(content);
+      // Figures fenced as ```json are renamed first, or the tidy-up below would drop them as stray code.
+      const cleaned = cleanDocument(feature === "assessment" || feature === "learnerNotes" ? normaliseFigureFences(content) : content);
       content = cleaned.content;
       if (!content) throw new AppError(502, "NVIDIA Nemotron returned an empty document. Try again.", "empty_answer");
       if (cleaned.restarted || cleaned.removed) send({ type: "status", message: "Tidying the document…" });
-      // Mathematics and Physics: the chief-examiner check re-solves every question and sets out the key as worked steps.
+      // Tables of values ("complete the table" for y = …): wrong values in the paper are blanked for the
+      // learner to work out, and something is always left to complete (valueTables.ts).
+      if (feature === "assessment" && isWorkedSubject(inputs.subject ?? "")) {
+        const tables = fixPaperTables(content);
+        if (tables.fixed.length) {
+          content = tables.content;
+          send({ type: "status", message: `Table of values corrected: ${tables.fixed.join("; ")}.` });
+        }
+      }
+      // Test papers: the marks must add up (parts, questions, sections, the paper) before the key is checked against them.
+      if (feature === "assessment" && !cbcKindOf(inputs)) {
+        const parts = splitKey(content);
+        const paper = parts ? parts.paper : content;
+        let plan = null;
+        try { plan = parseSections(inputs); } catch { plan = null; }
+        const report = auditMarks(paper, { total: Number(inputs.marks) || undefined, plan });
+        if (report.problems.length) {
+          send({ type: "status", message: "Checking that the marks add up…" });
+          const fixed = await fixMarks(generation.writer, paper, report, inputs, plan, controller.signal);
+          if (controller.signal.aborted) return;
+          if (fixed.fixed) content = parts ? [fixed.paper, parts.key, parts.rest].filter(Boolean).join("\n\n") : fixed.paper;
+          if (fixed.left.length) send({ type: "notice", message: `Check the marks before using this paper: ${fixed.left.join(" ")}` });
+          else send({ type: "status", message: "Marks corrected: every question and section adds up." });
+        }
+      }
+      // Every test: the chief-examiner check re-solves every question and rewrites the key (worked steps for Mathematics and Physics).
       if (needsKeyCheck(feature, inputs)) {
         send({ type: "status", message: "Checking every answer in the marking key…" });
         const checked = await checkMarkingKey(generation.writer, content, inputs, controller.signal);
         if (controller.signal.aborted) return;
         content = checked.content;
         send({ type: "status", message: checked.changed ? "Marking key checked and set out step by step." : "Marking key kept as written." });
+      }
+      // English Language and Literature in English: passages, transformations, multiple choice, summary
+      // and set-text quotations are measured by the server, the meaning of every transformation and the
+      // single right answer of every multiple-choice question are verified by an independent reading,
+      // and what is wrong is fixed and checked again (languageCheck.ts). What is left is told to the teacher.
+      if (needsLanguageCheck(feature, inputs)) {
+        send({ type: "status", message: "Checking every passage, question and answer against the ECZ standard…" });
+        const checked = await checkLanguagePaper(generation.writer, content, inputs, controller.signal, (message) => send({ type: "status", message }));
+        if (controller.signal.aborted) return;
+        content = checked.content;
+        if (checked.left.length) send({ type: "notice", message: `Check these before using this paper: ${checked.left.join(" ")}` });
+        else send({ type: "status", message: checked.fixed ? `Paper checked: ${checked.fixed} problem${checked.fixed === 1 ? "" : "s"} found and corrected.` : "Paper checked: no problems found." });
+      }
+      // History, Agricultural Science and Additional Mathematics: sources, figure letters, essay points,
+      // working and the ECZ form of the paper are measured by the server, fixed and checked again
+      // (studyCheck.ts). What is left is told to the teacher.
+      if (needsStudyCheck(feature, inputs)) {
+        send({ type: "status", message: "Checking the paper against the ECZ form for this subject…" });
+        const checked = await checkStudyPaper(generation.writer, content, inputs, controller.signal, (message) => send({ type: "status", message }));
+        if (controller.signal.aborted) return;
+        content = checked.content;
+        if (checked.left.length) send({ type: "notice", message: `Check these before using this paper: ${checked.left.join(" ")}` });
+        else send({ type: "status", message: checked.fixed ? `Paper checked: ${checked.fixed} problem${checked.fixed === 1 ? "" : "s"} found and corrected.` : "Paper checked: no problems found." });
       }
       // Mathematics and Physics: the answers to drawing questions (Venn diagrams, constructions and loci,
       // graphs) are drawn into the key by the server from the question's own numbers; anything it cannot
@@ -250,12 +352,70 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
         const drawn = addAnswerFigures(content);
         content = drawn.content;
         keep.push(...drawn.made);
+        // Every table of values the learner completes is written out in full in the key.
+        content = keyTables(content).content;
         if (drawn.unreadable.length) {
           send({ type: "status", message: "Drawing the answers to the drawing questions…" });
           const more = await drawMissingFigures(generation.writer, content, drawn.unreadable, inputs.subject, controller.signal);
           if (controller.signal.aborted) return;
           content = more.content;
         }
+      }
+      // Every subject: the key shows what each question asks the learner to produce (keyTasks.ts):
+      // a drawing for draw/construct/illustrate/shade, the full table for "complete the table", the
+      // value with its tolerance for "measure", every label for "label the parts". Drawings first
+      // (one short call that only draws), then one short call that completes the other entries;
+      // anything still missing is told to the teacher.
+      if (feature === "assessment") {
+        const subject = inputs.subject ?? "";
+        const drawings = keyGaps(content, subject).filter((g) => g.kind === "drawing").map((g) => g.question);
+        if (drawings.length) {
+          send({ type: "status", message: "Drawing the answers to the drawing questions…" });
+          const more = await drawMissingFigures(generation.writer, content, drawings, subject, controller.signal);
+          if (controller.signal.aborted) return;
+          content = more.content;
+        }
+        const gaps = keyGaps(content, subject);
+        if (gaps.length) {
+          send({ type: "status", message: "Completing the marking key for what each question asks learners to do…" });
+          const done = await completeKeyEntries(generation.writer, content, gaps, subject, controller.signal);
+          if (controller.signal.aborted) return;
+          content = done.content;
+          if (isWorkedSubject(subject)) content = keyTables(content).content; // a rewritten entry keeps the exact table
+        }
+        const still = keyGaps(content, subject);
+        if (still.length) send({ type: "notice", message: `Check the marking key before marking: it does not yet show ${describeGaps(still)}.` });
+      }
+      // Principles of Accounts: every ledger account, cash book, journal and trial balance is added up again
+      // by the server; wrong totals and balances are corrected, anything that cannot be is told to the teacher
+      // (accountsCheck.ts). In a test only the marking key is checked: a trial balance the learner must
+      // redraft is wrong on purpose.
+      if (isAccountsSubject(inputs.subject ?? "") && ["assessment", "learnerNotes", "lessonPlan"].includes(feature)) {
+        const parts = feature === "assessment" ? splitKey(content) : null;
+        if (feature !== "assessment" || parts) {
+          const checked = checkAccountsTables(parts ? parts.key : content);
+          content = parts ? [parts.paper, checked.content, parts.rest].filter(Boolean).join("\n\n") : checked.content;
+          if (checked.fixed.length) send({ type: "status", message: `Figures re-added: ${checked.fixed.length} total${checked.fixed.length === 1 ? "" : "s"} or balance${checked.fixed.length === 1 ? "" : "s"} corrected (${checked.fixed.slice(0, 3).join("; ")}${checked.fixed.length > 3 ? "; …" : ""}).` });
+          if (checked.problems.length) send({ type: "notice", message: `Check these figures before using this document: ${checked.problems.join("; ")}.` });
+        }
+      }
+      // Learner notes: pictures asked for online become library pictures with their credit (or are left out).
+      if (feature === "learnerNotes" && hasPhotos(content)) {
+        send({ type: "status", message: "Finding freely licensed pictures on Wikimedia Commons…" });
+        const owner = { uid: teacher.uid, name: (await access.touch(teacher, "")).name };
+        const pictures = await resolvePhotos(content, async ({ search, title }) => {
+          const got = await findCommonsPicture(search, controller.signal);
+          if (!got) return null;
+          const fig = await figures.addFromWeb(owner, got.png, { width: got.width, height: got.height },
+            { title, description: `${got.picture.fileTitle}. Found online for: ${search}`, subject: inputs.subject ?? "", level: inputs.level ?? "", topic: inputs.topic ?? "" },
+            { site: "Wikimedia Commons", url: got.picture.pageUrl, author: got.picture.author, license: got.picture.license, licenseUrl: got.picture.licenseUrl, credit: got.picture.credit });
+          return fig.id;
+        });
+        if (controller.signal.aborted) return;
+        content = pictures.content;
+        send({ type: "status", message: pictures.missing.length
+          ? `Added ${pictures.found} picture${pictures.found === 1 ? "" : "s"} from Wikimedia Commons; no free picture found for: ${pictures.missing.join("; ")}.`
+          : `Added ${pictures.found} picture${pictures.found === 1 ? "" : "s"} from Wikimedia Commons, with credits.` });
       }
       if ((feature === "assessment" || feature === "learnerNotes") && hasFigures(content)) {
         send({ type: "status", message: "Checking diagrams…" });
@@ -403,12 +563,12 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
   });
 
   router.get("/figures/:id", async (req, res) => {
-    const teacher = await check(res, "assessment", false);
+    const teacher = await checkPictures(res);
     res.json(await figures.get(teacher.uid, idSchema.parse(req.params.id)));
   });
 
   router.get("/figures/:id/image", async (req, res) => {
-    const teacher = await check(res, "assessment", false);
+    const teacher = await checkPictures(res);
     const image = await figures.image(teacher.uid, idSchema.parse(req.params.id));
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "private, max-age=3600");

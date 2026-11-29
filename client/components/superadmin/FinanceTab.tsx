@@ -4,7 +4,7 @@
 // hand. Money out: what was paid to the services the system runs on.
 // Nothing is deleted: a wrong entry is voided with a reason and stays listed.
 import { useState, type FormEvent } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, Download, Receipt, Scale, Wallet } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Download, Receipt, Scale, Trash2, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, EmptyState, Field, Pill, TextInput } from '@/components/ai/ui';
 import { KpiCard } from './fx';
@@ -147,7 +147,15 @@ export function FinanceTab({ finance }: { finance?: FinanceView }) {
                   </div>
                   <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
                     <span className={cn('text-sm font-semibold tabular-nums text-green-700', p.voided && 'text-gray-400 line-through')}>{zmw(p.amount)}</span>
-                    {!p.voided && <VoidControl busy={busy} onVoid={(reason) => void run(() => superAdminApi.voidFinanceEntry('payment', p.id, reason))} />}
+                    <span className="flex items-center gap-3">
+                      {!p.voided && <VoidControl busy={busy} onVoid={(reason) => void run(() => superAdminApi.voidFinanceEntry('payment', p.id, reason))} />}
+                      {/* TEMPORARY (testing): delete for good, for test accounts that never paid */}
+                      <button type="button" disabled={busy} title="Delete (temporary, for test entries)" aria-label={`Delete the payment by ${p.teacherName}`}
+                        onClick={() => { if (window.confirm(`Delete ${p.teacherName}'s ${zmw(p.amount)} for ${p.term} ${p.year} for good? Only for test entries: a real mistake should be voided.`)) void run(() => superAdminApi.deletePayment(p.id)); }}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-red-600 underline-offset-2 hover:underline disabled:opacity-40">
+                        <Trash2 size={12} /> Delete
+                      </button>
+                    </span>
                   </div>
                 </li>
               ))}

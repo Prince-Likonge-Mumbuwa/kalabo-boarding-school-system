@@ -125,7 +125,7 @@ export default function SuperAdminConsole() {
           </div>
         )}
         {section === 'overview' && <OverviewTab data={data} go={go} />}
-        {section === 'curriculum' && <CurriculumTab documents={data.documents} />}
+        {section === 'curriculum' && <CurriculumTab documents={data.documents} maps={data.maps ?? []} mapFailures={data.mapFailures ?? {}} />}
         {section === 'syllabus' && <SyllabusTab maps={data.maps ?? []} documents={data.documents} modules={data.modules ?? []} />}
         {section === 'features' && <FeaturesTab settings={data.settings} />}
         {section === 'access' && <AccessTab teachers={data.teachers} settings={data.settings} />}

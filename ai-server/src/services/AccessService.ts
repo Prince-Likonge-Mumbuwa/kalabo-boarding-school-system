@@ -48,11 +48,32 @@ export class AccessService {
     });
   }
 
+  /** Sets a teacher's access. Any change made here ends test mode: it is a real decision. */
   setAccess(uid: string, access: AccessState): Promise<TeacherRecord> {
     return this.store.update((teachers) => {
       const record = teachers.find((t) => t.uid === uid);
       if (!record) throw new AppError(404, "Teacher not found.", "not_found");
       record.access = access;
+      delete record.testMode;
+      return { ...record };
+    });
+  }
+
+  /**
+   * TEMPORARY (testing): test mode on grants access without a fee; off withdraws it.
+   * Remove with the test-mode route in routes/superadmin.ts when testing is over.
+   */
+  setTestMode(uid: string, on: boolean): Promise<TeacherRecord> {
+    return this.store.update((teachers) => {
+      const record = teachers.find((t) => t.uid === uid);
+      if (!record) throw new AppError(404, "Teacher not found.", "not_found");
+      if (on) {
+        record.access = "granted";
+        record.testMode = { since: new Date().toISOString() };
+      } else {
+        record.access = "revoked";
+        delete record.testMode;
+      }
       return { ...record };
     });
   }

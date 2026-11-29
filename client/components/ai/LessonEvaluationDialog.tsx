@@ -107,7 +107,7 @@ export function LessonEvaluationDialog({ document, open, onOpenChange, onSaved }
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!busy) onOpenChange(o); }}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto rounded-2xl p-0 sm:rounded-2xl">
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-2xl overflow-y-auto rounded-2xl p-0 sm:rounded-2xl">
         <DialogHeader className="sticky top-0 z-10 border-b border-gray-100 bg-white/95 px-6 pb-4 pt-6 text-left backdrop-blur">
           <DialogTitle className="flex items-center gap-2.5 text-lg">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100"><ClipboardCheck size={18} /></span>

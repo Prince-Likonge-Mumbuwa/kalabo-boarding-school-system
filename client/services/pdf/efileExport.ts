@@ -16,7 +16,7 @@ import {
 } from '@/types/ai';
 import type { SystemRecord } from '@/services/efileSystemTables';
 import { documentPdf, downloadPdf, teacherFilePdf, type PdfKit } from './efilePDF';
-import { documentPart, entryPart, fileSections } from './efileParts';
+import { assessmentPart, documentPart, entryPart, fileSections } from './efileParts';
 
 export { assessmentPart, documentPart, entryPart, fileSections, scanPart, systemPart } from './efileParts';
 
@@ -99,6 +99,13 @@ function loadKit(): Promise<PdfKit> {
 
 export async function downloadDocumentPdf(d: EFileDocument) {
   downloadPdf(await documentPdf(await loadKit(), documentPart(d)), d.title);
+}
+
+/** One part of a test as its own PDF: the question paper, or the marking key (with the specification grid). */
+export async function downloadAssessmentPdf(d: EFileDocument, part: 'questions' | 'key') {
+  const piece = assessmentPart(d, part);
+  if (!piece) throw new Error('This test has no marking key to download.');
+  downloadPdf(await documentPdf(await loadKit(), piece), piece.letterhead.title);
 }
 
 export async function downloadEntryPdf(e: EFileEntry, teacher: string) {

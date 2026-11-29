@@ -12,6 +12,19 @@ export interface LibraryPicture {
   height: number;
   /** x and y are fractions (0–1) of the picture's width and height. */
   labels: { letter: string; x: number; y: number; meaning?: string }[];
+  /** A picture found online: author, licence and source, printed under it (the licence asks for it). */
+  credit?: string;
+}
+
+/** Splits a credit into lines of at most `max` characters, at spaces. */
+function creditLines(credit: string, max = 96): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of credit.split(/\s+/)) {
+    if (line && (line + ' ' + word).length > max) { lines.push(line); line = word; } else line = line ? `${line} ${word}` : word;
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 3);
 }
 
 export function renderImage(spec: ImageSpec, pic: LibraryPicture): { svg: string; problems: string[] } {
@@ -23,6 +36,9 @@ export function renderImage(spec: ImageSpec, pic: LibraryPicture): { svg: string
     const x = l.x * W, y = l.y * H;
     return `<circle cx="${x}" cy="${y}" r="11" fill="#fff" stroke="${INK}" stroke-width="1.3"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-family="${esc(FONT)}" font-size="14" font-weight="bold" fill="${INK}">${esc(l.letter)}</text>`;
   }).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><image href="${esc(pic.dataUrl)}" xlink:href="${esc(pic.dataUrl)}" x="0" y="0" width="${W}" height="${H}"/>${marks}</svg>`;
+  const credit = pic.credit ? creditLines(pic.credit) : [];
+  const extra = credit.length ? 6 + credit.length * 12 : 0;
+  const creditSvg = credit.map((l, i) => `<text x="${W}" y="${H + 14 + i * 12}" text-anchor="end" font-family="${esc(FONT)}" font-size="9.5" fill="#555">${esc(l)}</text>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H + extra}" width="${W}" height="${H + extra}"><image href="${esc(pic.dataUrl)}" xlink:href="${esc(pic.dataUrl)}" x="0" y="0" width="${W}" height="${H}"/>${marks}${creditSvg}</svg>`;
   return { svg, problems };
 }

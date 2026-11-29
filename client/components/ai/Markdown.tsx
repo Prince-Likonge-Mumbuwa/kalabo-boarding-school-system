@@ -15,7 +15,7 @@
 import type { ReactNode } from 'react';
 import { Figure } from './figures/Figure';
 import { MathText } from './figures/MathText';
-import { parseFigure } from './figures/spec';
+import { fenceBareFigures, parseFigure } from './figures/spec';
 import { startsTeacherPage } from '@/lib/teacherPage';
 
 /**
@@ -57,7 +57,7 @@ const displayStart = /^\s*(\$\$|\\\[)/;
 const subPart = /\s+(?=\((?:i{1,3}|iv|vi{0,3}|ix|x)\)\s)/g;
 /**
  * Joins a paragraph's lines, keeping on a line of its own (as in ECZ papers
- * and marking keys): a sub-part "(a)", "(ii)", a "•" condition, an "Answer:" line, any line
+ * and marking keys): a sub-part "(a)", "(ii)", a multiple-choice option "A." / "(B)", a "•" condition, an "Answer:" line, any line
  * after a line break (two spaces at the end), and any line after one that ends with its
  * marks "[2]" or a mark code (M1, A1, B1).
  * KEEP IN STEP with joinLines in services/pdf/efilePDF.ts.
@@ -67,7 +67,7 @@ function joinLines(lines: string[]): string {
     if (!k) return line;
     const prev = lines[k - 1].trimEnd();
     // Also a line starting with a "•" condition, and any line after a Markdown line break (two spaces at the end).
-    const own = /^\s*(\((?:[a-h]|i{1,3}|iv|vi{0,3}|ix|x)\)|Answer\b|Answers\b|•)/i.test(line) || /(\]|\b[MAB]\d|\bft|\bcao)\s*$/i.test(prev) || / {2}$/.test(lines[k - 1]);
+    const own = /^\s*(\((?:[a-h]|i{1,3}|iv|vi{0,3}|ix|x)\)|Answer\b|Answers\b|•)/i.test(line) || /^\s*(?:\(?[A-E]\)|[A-E]\.)\s/.test(line) || /(\]|\b[MAB]\d|\bft|\bcao)\s*$/i.test(prev) || / {2}$/.test(lines[k - 1]);
     return `${out}${own ? ' <br>' : ''} ${line}`;
   }, '');
 }
@@ -133,7 +133,8 @@ function WorkingBlock({ lines, k }: { lines: string[]; k: string }) {
 }
 
 export function Markdown({ source }: { source: string }) {
-  const lines = source.replace(/\r\n/g, '\n').split('\n');
+  // A figure written as bare JSON (no fence) is drawn all the same.
+  const lines = fenceBareFigures(source.replace(/\r\n/g, '\n')).split('\n');
   const blocks: ReactNode[] = [];
   let figures = 0;
   let i = 0;

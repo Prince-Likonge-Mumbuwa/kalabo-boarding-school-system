@@ -36,6 +36,8 @@ export interface LibraryFigure {
   shared: boolean;
   createdAt: string;
   updatedAt: string;
+  /** A picture found online (learner notes): where it is from and the credit printed under it. */
+  source?: { site: "Wikimedia Commons"; url: string; author: string; license: string; licenseUrl?: string; credit: string };
 }
 
 export type FigureDetails = Pick<LibraryFigure, "title" | "description" | "subject" | "level" | "topic" | "tags" | "labels" | "shared">;
@@ -96,6 +98,26 @@ export class FigureLibrary {
     };
     await fs.mkdir(this.dir, { recursive: true });
     await fs.writeFile(this.imagePath(figure), data);
+    await this.store.update((s) => { s.figures.push(figure); });
+    return figure;
+  }
+
+  /**
+   * Saves a picture found online (already a PNG) with its source and credit,
+   * private to the teacher. The same file found again is reused, not saved twice.
+   */
+  async addFromWeb(owner: { uid: string; name: string }, png: Buffer, size: { width: number; height: number },
+    details: Pick<LibraryFigure, "title" | "description" | "subject" | "level" | "topic">, source: NonNullable<LibraryFigure["source"]>): Promise<LibraryFigure> {
+    const known = (await this.store.read()).figures.find((f) => f.ownerUid === owner.uid && f.source?.url === source.url);
+    if (known) return known;
+    const now = new Date().toISOString();
+    const figure: LibraryFigure = {
+      id: randomUUID(), ownerUid: owner.uid, ownerName: owner.name, ...details,
+      tags: ["online", "wikimedia-commons"], labels: [], shared: false,
+      width: size.width, height: size.height, createdAt: now, updatedAt: now, source,
+    };
+    await fs.mkdir(this.dir, { recursive: true });
+    await fs.writeFile(this.imagePath(figure), png);
     await this.store.update((s) => { s.figures.push(figure); });
     return figure;
   }

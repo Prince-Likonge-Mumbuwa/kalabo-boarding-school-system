@@ -12,7 +12,8 @@
     "create-superadmin": "tsx scripts/create-superadmin.ts",
     "check-deepinfra": "tsx scripts/check-deepinfra.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "read-module": "tsx scripts/read-module.ts"
+    "read-module": "tsx scripts/read-module.ts",
+    "check-syllabi": "tsx scripts/check-syllabi.ts"
   },
   "dependencies": {
     "chromadb": "^3.5.0",

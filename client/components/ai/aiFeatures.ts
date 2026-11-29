@@ -55,6 +55,8 @@ export interface AiFeatureInfo {
   icon: LucideIcon;
   tone: Tone;
   fields: AiField[];
+  /** The form also offers the teacher's classes as they will be next year (Form 2A -> Form 3A), to prepare before the year changes. */
+  planAhead?: boolean;
 }
 
 const tones = {
@@ -79,7 +81,7 @@ export const isCbcKind = (kind: string | undefined) => CBC_KINDS.includes(kind ?
 
 export const AI_FEATURES: AiFeatureInfo[] = [
   {
-    key: 'lessonPlan', slug: 'lesson-plan', label: 'Lesson Plan', shelf: 'Lesson plans', icon: BookOpenCheck, tone: tones.blue,
+    key: 'lessonPlan', planAhead: true, slug: 'lesson-plan', label: 'Lesson Plan', shelf: 'Lesson plans', icon: BookOpenCheck, tone: tones.blue,
     description: 'One lesson in the Ministry’s CBC lesson plan format, built on the teaching module’s activities.',
     outputs: ['Goal, rationale & environment', 'Lesson progression table', 'Evaluation after the lesson'],
     fields: [
@@ -93,7 +95,7 @@ export const AI_FEATURES: AiFeatureInfo[] = [
     ],
   },
   {
-    key: 'schemeOfWork', slug: 'scheme-of-work', label: 'Scheme of Work', shelf: 'Schemes of work', icon: CalendarDays, tone: tones.indigo,
+    key: 'schemeOfWork', planAhead: true, slug: 'scheme-of-work', label: 'Scheme of Work', shelf: 'Schemes of work', icon: CalendarDays, tone: tones.indigo,
     description: 'A full term laid out week by week, with the teaching module’s activities.',
     outputs: ['Competences & activities by week', 'Methods and materials', 'Landscape, test weeks marked'],
     fields: [
@@ -103,7 +105,7 @@ export const AI_FEATURES: AiFeatureInfo[] = [
     ],
   },
   {
-    key: 'assessment', slug: 'assessment', label: 'Assessment', shelf: 'Assessments', icon: FileQuestion, tone: tones.amber,
+    key: 'assessment', planAhead: true, slug: 'assessment', label: 'Assessment', shelf: 'Assessments', icon: FileQuestion, tone: tones.amber,
     description: 'A test paper with marking key and specification grid, or a CBC scenario task with a rubric.',
     outputs: ['Questions tied to competences', 'Marking key or rubric', 'Specification grid'],
     fields: [
@@ -146,7 +148,7 @@ export const AI_FEATURES: AiFeatureInfo[] = [
     ],
   },
   {
-    key: 'learnerNotes', slug: 'learner-notes', label: 'Learner Notes', shelf: 'Learner notes', icon: NotebookPen, tone: tones.rose,
+    key: 'learnerNotes', planAhead: true, slug: 'learner-notes', label: 'Learner Notes', shelf: 'Learner notes', icon: NotebookPen, tone: tones.rose,
     description: 'Class notes for learners on one sub-topic or a whole topic, from the syllabus and teaching module.',
     outputs: ['Explanations, examples & diagrams', 'Key terms and summary', 'Practice exercise, answers on a separate page'],
     fields: [
