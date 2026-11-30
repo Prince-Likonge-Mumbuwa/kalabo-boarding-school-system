@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 export default {
   darkMode: ["class"],
@@ -111,5 +112,15 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // Screen-size words describe width; these describe the device.
+    //   touch:    a finger is the main pointer (phones, tablets): make tap targets 44px (Apple HIG, WCAG 2.5.5)
+    //   short:    little height (a phone held sideways): don't pin toolbars, they would cover the page
+    // Used by the AI Tools pages (RESPONSIVE_UI_STUDY.md).
+    plugin(({ addVariant }) => {
+      addVariant("touch", "@media (pointer: coarse)");
+      addVariant("short", "@media (max-height: 500px)");
+    }),
+  ],
 } satisfies Config;

@@ -163,7 +163,7 @@ export function LessonImport({ className, subject, weekEnding, value, onFill, di
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-gray-500">{picked.length} lesson{picked.length === 1 ? '' : 's'} ticked{value.trim() ? ' · replaces what is in the box below' : ''}</p>
-            <Button type="button" size="sm" variant="outline" disabled={disabled || busy || picked.length === 0} onClick={() => void fill()} className="h-9 rounded-xl">
+            <Button type="button" size="sm" variant="outline" disabled={disabled || busy || picked.length === 0} onClick={() => void fill()} className="h-9 touch:h-11 rounded-xl">
               {busy ? <Loader2 size={15} className="mr-2 animate-spin" /> : <Sparkles size={15} className="mr-2" />} Fill in from these lessons
             </Button>
           </div>

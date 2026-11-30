@@ -46,7 +46,7 @@ import { AiGate } from '@/components/ai/AiGate';
 import { featureByKey } from '@/components/ai/aiFeatures';
 import { DOC_CSS } from '@/components/ai/DocumentPaper';
 import { Markdown } from '@/components/ai/Markdown';
-import { Card, EmptyState, Field, PageHeader, Select, Skeleton, TextArea, TextInput } from '@/components/ai/ui';
+import { Card, EmptyState, Field, PageHeader, Select, Skeleton, TextArea, TextInput, BOTTOM_SHEET } from '@/components/ai/ui';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -78,7 +78,7 @@ const pdfModule = () => import('@/services/pdf/efileExport');
 function PdfButton({ label, busy, onClick, variant = 'outline', className }: { label: string; busy: boolean; onClick: () => void; variant?: 'outline' | 'default'; className?: string }) {
   return (
     <Button type="button" size="sm" variant={variant} onClick={onClick} disabled={busy}
-      className={cn('h-9 rounded-xl', variant === 'default' && 'bg-blue-600 font-semibold hover:bg-blue-700', className)}>
+      className={cn('h-9 touch:h-11 rounded-xl', variant === 'default' && 'bg-blue-600 font-semibold hover:bg-blue-700', className)}>
       {busy ? <Loader2 size={16} className="mr-2 animate-spin" /> : <Download size={16} className="mr-2" />}{label}
     </Button>
   );
@@ -367,7 +367,7 @@ function WorkPlanWriter({ documents, period, profile }: { documents: EFileSummar
                 <li key={keyOf(l)} className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-3 py-2 text-sm">
                   <span className="min-w-0"><span className="block font-medium text-gray-900">{l.subject}, {l.className}</span><span className="block text-xs text-gray-500">{l.periodsPerWeek ? `${l.periodsPerWeek} periods on the timetable` : 'Not on the timetable yet: enter the lessons'}</span></span>
                   <label className="flex items-center gap-2 text-xs text-gray-600">
-                    <TextInput type="number" min={0} max={20} className="h-9 w-16 rounded-lg text-center" value={lessonsOf(l)} onChange={(e) => setLessons((x) => ({ ...x, [keyOf(l)]: Math.max(0, Math.min(20, Number(e.target.value) || 0)) }))} disabled={busy} aria-label={`Lessons a week, ${l.subject} ${l.className}`} />
+                    <TextInput type="number" min={0} max={20} className="h-9 touch:h-11 w-16 rounded-lg text-center" inputMode="numeric" value={lessonsOf(l)} onChange={(e) => setLessons((x) => ({ ...x, [keyOf(l)]: Math.max(0, Math.min(20, Number(e.target.value) || 0)) }))} disabled={busy} aria-label={`Lessons a week, ${l.subject} ${l.className}`} />
                     lessons / week
                   </label>
                 </li>
@@ -628,8 +628,8 @@ function Entries({ info, entries, teacher, heading }: { info: EFileSectionInfo; 
                   <p className="mt-1 line-clamp-1 text-sm text-gray-600">{preview(e.content)}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-1.5">
-                  <Button size="sm" variant="ghost" className="h-9 rounded-xl" onClick={() => setViewing(e)}><Eye size={16} className="mr-1.5" /> View</Button>
-                  <Button size="sm" variant="ghost" className="h-9 rounded-xl" onClick={() => setEditing(e)}><Pencil size={16} className="mr-1.5" /> Edit</Button>
+                  <Button size="sm" variant="ghost" className="h-9 touch:h-11 rounded-xl" onClick={() => setViewing(e)}><Eye size={16} className="mr-1.5" /> View</Button>
+                  <Button size="sm" variant="ghost" className="h-9 touch:h-11 rounded-xl" onClick={() => setEditing(e)}><Pencil size={16} className="mr-1.5" /> Edit</Button>
                   <PdfButton label="PDF" busy={pdf.busy === e.id} onClick={() => pdf.run(e.id, async () => (await pdfModule()).downloadEntryPdf(e, teacher))} />
                   <Button size="sm" variant="ghost" onClick={() => remove(e).catch((err) => window.alert((err as Error).message))} className="h-9 rounded-xl text-red-700 hover:bg-red-50 hover:text-red-800" aria-label={`Delete ${e.title}`}><Trash2 size={16} /></Button>
                 </div>
@@ -641,7 +641,7 @@ function Entries({ info, entries, teacher, heading }: { info: EFileSectionInfo; 
       {editing && <EntryDialog info={info} entry={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {viewing && (
         <Dialog open onOpenChange={(o) => { if (!o) setViewing(null); }}>
-          <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-3xl overflow-y-auto rounded-2xl p-4 sm:p-6">
+          <DialogContent className={cn("max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-3xl overflow-y-auto rounded-2xl p-4 sm:p-6", BOTTOM_SHEET)}>
             <DialogHeader><DialogTitle>{viewing.title}</DialogTitle><DialogDescription>{viewing.date ? fmtDate(viewing.date) : info.title}</DialogDescription></DialogHeader>
             <Paper source={viewing.content} />
           </DialogContent>
@@ -682,7 +682,7 @@ function EntryDialog({ info, entry, onClose }: { info: EFileSectionInfo; entry: 
   };
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
-      <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-3xl overflow-y-auto rounded-2xl p-4 sm:p-6">
+      <DialogContent className={cn("max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-3xl overflow-y-auto rounded-2xl p-4 sm:p-6", BOTTOM_SHEET)}>
         <DialogHeader>
           <DialogTitle>{entry ? `Edit ${name}` : `Add ${name}`}</DialogTitle>
           <DialogDescription>{info.label}: {info.title}. Fill in the table: keep the | between columns; add rows by copying a line.</DialogDescription>
@@ -695,7 +695,7 @@ function EntryDialog({ info, entry, onClose }: { info: EFileSectionInfo; entry: 
           <div className="inline-flex gap-1 rounded-xl bg-gray-100 p-1" role="tablist">
             {(['write', 'preview'] as const).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                className={cn('h-8 rounded-lg px-3 text-sm font-medium', tab === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600')}>
+                className={cn('h-8 touch:h-11 rounded-lg px-3 text-sm font-medium', tab === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600')}>
                 {t === 'write' ? 'Write' : 'Preview'}
               </button>
             ))}
@@ -837,7 +837,7 @@ function OwnPapers({ scans }: { scans: EFileScan[] }) {
     <>
       <div className="flex items-center justify-between gap-3 pt-2">
         <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Your own question papers</h3>
-        <Button type="button" variant="outline" onClick={() => setAdding(true)} className="h-9 rounded-xl"><Camera size={16} className="mr-2" /> Scan a paper</Button>
+        <Button type="button" variant="outline" onClick={() => setAdding(true)} className="h-9 touch:h-11 rounded-xl"><Camera size={16} className="mr-2" /> Scan a paper</Button>
       </div>
       {scans.length > 0 && (
         <ul className="grid gap-3 sm:grid-cols-2">
@@ -862,7 +862,7 @@ export default function EFile() {
   return (
     <DashboardLayout activeTab="ai-tools">
       <div className="mx-auto max-w-7xl">
-        <Link to="/dashboard/teacher/ai" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900">
+        <Link to="/dashboard/teacher/ai" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 relative touch:after:absolute touch:after:-inset-x-2 touch:after:-inset-y-3 touch:after:content-['']">
           <ArrowLeft size={16} /> AI Tools
         </Link>
         <PageHeader

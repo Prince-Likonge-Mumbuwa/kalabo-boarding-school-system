@@ -10,6 +10,7 @@
 import type { MapSubTopic, MapTopic } from "../curriculum/CurriculumMapService.js";
 import { AppError } from "../../utils/errors.js";
 import type { GeneratorKey, Inputs } from "./prompts.js";
+import { englishTermTopics, isEnglish } from "./englishGuide.js";
 
 export interface SyllabusContext {
   /** The block placed in the prompt. */
@@ -20,7 +21,7 @@ export interface SyllabusContext {
   topicCodes: string[];
   /** The topics the document is about (for matching teaching-module guides). */
   topics: MapTopic[];
-  /** The scheme of work's topics were picked by term from the teaching module. */
+  /** The scheme of work's topics were picked for this term (by the teaching module, or the English term split). */
   termPicked?: number;
 }
 
@@ -29,6 +30,8 @@ export interface CurriculumSource {
   documentName: string;
   topics: MapTopic[];
   source?: "syllabus" | "module";
+  /** Printed page = PDF page - pageOffset (see CurriculumMap.pageOffset). */
+  pageOffset?: number;
   /** Topic code -> term (1-3), when a teaching module says. */
   terms?: Record<string, number>;
 }
@@ -62,18 +65,29 @@ function findSubTopic(topics: MapTopic[], inputs: Inputs): { topic: MapTopic; su
 
 const bullets = (items: string[], indent = "    ") => items.map((a) => `${indent}- ${a}`).join("\n");
 
-function describeSubTopic(sub: MapSubTopic, detail: "full" | "standards" | "outline"): string {
+/**
+ * How much of each competence goes in the prompt:
+ *   full      activities and standards (one lesson's or one test's topics);
+ *   scheme    activities, standards and the syllabus page (a scheme of work
+ *             needs all three: its Learning Activities and References columns);
+ *   standards standards only; outline: names and competences only.
+ */
+type Detail = "full" | "scheme" | "standards" | "outline";
+
+function describeSubTopic(sub: MapSubTopic, detail: Detail, pageOffset = 0): string {
   const lines = [`  ${sub.code} ${sub.name}`];
   for (const c of sub.competences) {
-    lines.push(`   Specific competence ${c.code}: ${c.text}`);
-    if (detail === "full" && c.activities.length) lines.push("   Learning activities:", bullets(c.activities));
+    // The printed page number, which is what teachers cite ("Form 2 – Pg. 58").
+    const page = detail === "scheme" && c.page > pageOffset ? ` (syllabus page ${c.page - pageOffset})` : "";
+    lines.push(`   Specific competence ${c.code}: ${c.text}${page}`);
+    if ((detail === "full" || detail === "scheme") && c.activities.length) lines.push("   Learning activities:", bullets(c.activities));
     if (detail !== "outline" && c.standards.length) lines.push("   Expected standard(s):", bullets(c.standards));
   }
   return lines.join("\n");
 }
 
-function describeTopics(topics: MapTopic[], detail: "full" | "standards" | "outline"): string {
-  return topics.map((t) => [`TOPIC ${t.code} ${t.name}`, ...t.subTopics.map((s) => describeSubTopic(s, detail))].join("\n")).join("\n\n");
+function describeTopics(topics: MapTopic[], detail: Detail, pageOffset = 0): string {
+  return topics.map((t) => [`TOPIC ${t.code} ${t.name}`, ...t.subTopics.map((s) => describeSubTopic(s, detail, pageOffset))].join("\n")).join("\n\n");
 }
 
 const header = (map: CurriculumSource) =>
@@ -136,10 +150,13 @@ export function buildSyllabusContext(
     const chosen = pickTopics(map.topics, inputs);
     // Nothing ticked: the term's own topics, when the teaching module says which term each is taught in.
     const term = termNumber(inputs.term);
-    const ofTerm = !chosen.length && term && map.terms ? map.topics.filter((t) => map.terms![t.code] === term) : [];
+    let ofTerm = !chosen.length && term && map.terms ? map.topics.filter((t) => map.terms![t.code] === term) : [];
+    // English has no teaching module to say which term each topic is in, but its five
+    // components run side by side all year: give this term its share of each (englishGuide.ts).
+    if (!chosen.length && !ofTerm.length && term && isEnglish(inputs.subject)) ofTerm = englishTermTopics(map.topics, term);
     const topics = chosen.length ? chosen : ofTerm.length ? ofTerm : map.topics;
     return {
-      block: `${header(map)}\n${describeTopics(topics, "standards")}`,
+      block: `${header(map)}\n${describeTopics(topics, "scheme", map.pageOffset)}`,
       searchHint: topics.map((t) => t.name).join(", "),
       topicCodes: (chosen.length ? chosen : ofTerm).map((t) => t.code),
       topics,

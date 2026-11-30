@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { ArrowLeft, Camera, Check, ImagePlus, Loader2, Pencil, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Field, TextArea, TextInput } from '@/components/ai/ui';
+import { Field, TextArea, TextInput, BOTTOM_SHEET } from '@/components/ai/ui';
 import { teacherAi } from '@/services/aiApi';
 import type { FigureDetails, FigureLabel, LibraryFigure } from '@/types/ai';
 import { cn } from '@/lib/utils';
@@ -296,7 +296,7 @@ export function FigureLibraryDialog({ open, onOpenChange, subject, level, select
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-3xl overflow-y-auto rounded-2xl p-0 sm:rounded-2xl">
+      <DialogContent className={cn("max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-3xl overflow-y-auto rounded-2xl p-0 sm:rounded-2xl", BOTTOM_SHEET)}>
         <DialogHeader className="sticky top-0 z-10 border-b border-gray-100 bg-white/95 px-6 pb-4 pt-6 text-left backdrop-blur">
           <DialogTitle className="text-lg">Diagram library{subject ? ` · ${subject}` : ''}</DialogTitle>
           <DialogDescription className="text-sm text-gray-600">
@@ -352,7 +352,7 @@ export function FigurePicker({ value, onChange, subject, level, disabled, label 
             <button type="button" disabled={disabled} aria-label="Remove" onClick={() => onChange(ids.filter((x) => x !== id).join(','))} className="rounded-full p-0.5 text-gray-500 hover:bg-gray-200 hover:text-gray-800"><X size={13} /></button>
           </span>
         ))}
-        <Button type="button" size="sm" variant="outline" disabled={disabled || !subject} onClick={() => setOpen(true)} className="h-8 rounded-full">
+        <Button type="button" size="sm" variant="outline" disabled={disabled || !subject} onClick={() => setOpen(true)} className="h-8 touch:h-11 rounded-full">
           <ImagePlus size={14} className="mr-1.5" /> {ids.length ? 'Change' : 'Choose or upload'}
         </Button>
       </div>

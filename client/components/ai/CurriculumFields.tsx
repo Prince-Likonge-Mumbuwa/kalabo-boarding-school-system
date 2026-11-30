@@ -174,9 +174,9 @@ export function sectionsProblem(sections: Section[]): string {
 
 function Stepper({ value, onChange, min, max, label, disabled }: { value: number; onChange: (n: number) => void; min: number; max: number; label: string; disabled: boolean }) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n) || min));
-  const button = 'flex h-10 w-9 items-center justify-center text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-40';
+  const button = 'flex h-10 w-9 touch:h-11 touch:w-11 items-center justify-center text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-40';
   return (
-    <div className="flex h-10 items-stretch overflow-hidden rounded-xl border border-gray-300 bg-white">
+    <div className="flex h-10 touch:h-11 items-stretch overflow-hidden rounded-xl border border-gray-300 bg-white">
       <button type="button" aria-label={`Fewer ${label}`} disabled={disabled || value <= min} onClick={() => onChange(clamp(value - 1))} className={button}><Minus size={14} /></button>
       <input aria-label={label} inputMode="numeric" disabled={disabled} value={value} onChange={(e) => onChange(clamp(Number(e.target.value.replace(/\D/g, ''))))}
         className="w-12 min-w-0 border-x border-gray-200 text-center text-sm font-semibold tabular-nums text-gray-900 focus:outline-none" />
@@ -197,7 +197,7 @@ export function SectionsBuilder({ values, set, disabled }: { values: Values; set
       <div className="mb-3 flex flex-wrap gap-1.5">
         {PRESETS.map((p) => (
           <button key={p.label} type="button" onClick={() => write(p.sections)}
-            className="h-8 rounded-full border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 transition hover:border-blue-400 hover:text-blue-700">{p.label}</button>
+            className="h-8 touch:h-11 rounded-full border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 transition hover:border-blue-400 hover:text-blue-700">{p.label}</button>
         ))}
       </div>
       <ol className="space-y-2.5">
@@ -211,7 +211,7 @@ export function SectionsBuilder({ values, set, disabled }: { values: Values; set
                 </Select>
               </div>
               <button type="button" aria-label={`Remove section ${String.fromCharCode(65 + i)}`} disabled={sections.length === 1} onClick={() => write(sections.filter((_, j) => j !== i))}
-                className="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg text-gray-400 sm:w-10 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30"><Trash2 size={16} /></button>
+                className="flex h-10 w-9 touch:h-11 touch:w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 sm:w-10 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30"><Trash2 size={16} /></button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -277,7 +277,7 @@ export function ActivityChecklist({ guide, values, set, disabled }: { guide?: Mo
 // ── Lesson n of N ───────────────────────────────────────────────────────────
 
 export function LessonOfField({ values, set, disabled, hint }: { values: Values; set: SetValues; disabled: boolean; hint?: string }) {
-  const box = 'h-10 w-16 rounded-xl border border-gray-300 bg-white px-2 text-center text-sm font-semibold tabular-nums text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/15';
+  const box = 'h-10 touch:h-11 w-16 rounded-xl border border-gray-300 bg-white px-2 text-center text-sm font-semibold tabular-nums text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/15';
   const clean = (v: string) => v.replace(/\D/g, '').slice(0, 2);
   return (
     <Field label="Lesson in this sub-topic" htmlFor="ai-lesson-number" hint={hint}>

@@ -18,7 +18,7 @@
 // SVG reliably). Notes marked data-screen-only (what the AI server found when
 // it checked a figure) never print and never go into Word.
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, Copy, FileDown, Printer } from 'lucide-react';
+import { Check, Copy, FileDown, LayoutList, Printer, Table2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DOC_TYPE_LABELS, type GeneratorKey, type Source } from '@/types/ai';
 import { BRAND_NAVY, BRAND_SKY, SCHOOL_LOGO_URL, SCHOOL_MOTTO, SCHOOL_NAME } from './brand';
@@ -137,6 +137,39 @@ ${PENCIL_CSS}
   .doc-meta td{display:block;width:auto;border:0;background:#fff}
   .doc-table-wide{min-width:560px}
 }
+/* ── Narrow screens (phones; the sheet beside the form on a laptop) ─────────
+   Screen only: print and the Word file always get the real table.
+   The sheet is a size container, so these follow the SHEET's width, not the
+   screen's (container queries). Wide tables (4+ columns) become one card per
+   row, each cell labelled with its column heading (data-label, see Markdown.tsx);
+   "Table" view (.doc-as-table) keeps the table and scrolls it sideways, with the
+   first column pinned and shadows at the edges that show there is more. */
+@media screen{
+  .doc-paper{container:doc/inline-size}
+  .doc-view-wrap{container:docwrap/inline-size}
+  .doc-view-switch{display:none}
+  @container docwrap (max-width:679px){.doc-view-switch{display:flex}}
+  .doc-paper :where(.doc-title,.doc-h1,.doc-h2,.doc-h3){text-wrap:balance}
+  .doc-paper :where(.doc-p,li){text-wrap:pretty}
+  .doc-table-wrap{overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+    background:linear-gradient(to right,#fff 30%,rgba(255,255,255,0)),linear-gradient(to left,#fff 30%,rgba(255,255,255,0)) 100% 0,
+      radial-gradient(farthest-side at 0 50%,rgba(15,23,42,.16),rgba(15,23,42,0)),radial-gradient(farthest-side at 100% 50%,rgba(15,23,42,.16),rgba(15,23,42,0)) 100% 0;
+    background-repeat:no-repeat;background-size:40px 100%,40px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
+  @container doc (max-width:599px){
+    .doc-as-table .doc-table-xwide{min-width:1400px}
+    .doc-as-table .doc-table-wide :is(th,td):first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 #e2e8f0}
+    .doc-as-table .doc-table-wide th:first-child{background:#f1f5f9}
+    .doc-paper:not(.doc-as-table) .doc-table-wrap{background:none;overflow:visible}
+    .doc-paper:not(.doc-as-table) .doc-table-wide{min-width:0;border:0;font-size:13px}
+    .doc-paper:not(.doc-as-table) .doc-table-wide :is(tbody,tr,td){display:block}
+    .doc-paper:not(.doc-as-table) .doc-table-wide thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .doc-paper:not(.doc-as-table) .doc-table-wide tr{border:1px solid #e2e8f0;border-radius:12px;margin:0 0 12px;overflow:hidden;background:#fff;break-inside:avoid}
+    .doc-paper:not(.doc-as-table) .doc-table-wide td{border:0;border-top:1px solid #f1f5f9;padding:8px 12px}
+    .doc-paper:not(.doc-as-table) .doc-table-wide td:first-child{border-top:0;background:#f1f5f9;font-weight:600;color:#0f172a}
+    .doc-paper:not(.doc-as-table) .doc-table-wide td:empty{display:none}
+    .doc-paper:not(.doc-as-table) .doc-table-wide td[data-label]::before{content:attr(data-label);display:block;margin-bottom:1px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+  }
+}
 @media print{
   @page{size:A4;margin:14mm 14mm 16mm}
   body{margin:0}
@@ -158,7 +191,7 @@ function MetaCell({ label, children }: { label: string; children?: ReactNode }) 
 }
 
 /** The sheet itself: letterhead, details and body (what prints and goes into Word). */
-function Sheet({ header, content, writing, caret }: { header: DocHeader; content: string; writing: boolean; caret?: string }) {
+function Sheet({ header, content, writing, caret, asTable }: { header: DocHeader; content: string; writing: boolean; caret?: string; asTable?: boolean }) {
   const kind = header.kind ?? featureByKey(header.feature).label;
   const learners = header.learners
     ? <>{header.learners} <span className="muted">(B {header.boys ?? '–'} · G {header.girls ?? '–'})</span></>
@@ -167,7 +200,7 @@ function Sheet({ header, content, writing, caret }: { header: DocHeader; content
   // The model's notes to itself and a draft it started again are never shown (cleanStream.ts).
   const shown = useMemo(() => cleanDocument(content).content, [content]);
   return (
-    <div className={writing ? 'doc-paper doc-writing' : 'doc-paper'}>
+    <div className={['doc-paper', writing && 'doc-writing', asTable && 'doc-as-table'].filter(Boolean).join(' ')}>
       <table className="doc-letterhead" role="presentation">
         <tbody>
           <tr>
@@ -218,7 +251,7 @@ export function SourcesPanel({ sources, className }: { sources: Source[]; classN
   if (sources.length === 0) return null;
   return (
     <details className={`mx-auto w-full rounded-2xl border border-gray-200 bg-white/70 px-4 py-3 text-sm text-gray-700 ${className ?? ''}`}>
-      <summary className="cursor-pointer select-none font-medium text-gray-800">
+      <summary className="cursor-pointer select-none font-medium text-gray-800 touch:py-2.5">
         Curriculum sources used ({sources.length}) <span className="font-normal text-gray-500">· shown here only, not printed</span>
       </summary>
       <ol className="mt-2 space-y-1.5 pl-1">
@@ -414,17 +447,44 @@ export const DocumentPaper = forwardRef<DocumentPaperHandle, DocumentPaperProps>
     word: () => downloadWord(sheet.current!.firstElementChild as HTMLElement, header.title, isLandscape(header.feature)),
   }), [header.title, header.feature]);
   const width = isLandscape(header.feature) ? 'max-w-[1200px]' : 'max-w-[860px]';
+  // Phones: wide tables show as cards (one per row) unless the teacher picks the table as printed.
+  const [asTable, setAsTable] = useState(false);
+  const wide = useMemo(() => hasWideTable(content), [content]);
   return (
-    <div className="space-y-3">
-      <div className={`mx-auto w-full ${width} rounded-2xl bg-white px-4 py-6 shadow-[0_1px_3px_rgba(16,24,40,0.06),0_12px_32px_-12px_rgba(16,24,40,0.18)] ring-1 ring-gray-200 sm:px-10 sm:py-10`}>
+    <div className="doc-view-wrap space-y-3">
+      {wide && <TableViewSwitch asTable={asTable} onChange={setAsTable} className={width} />}
+      <div className={`mx-auto w-full ${width} rounded-2xl bg-white px-3.5 py-5 shadow-[0_1px_3px_rgba(16,24,40,0.06),0_12px_32px_-12px_rgba(16,24,40,0.18)] ring-1 ring-gray-200 sm:px-10 sm:py-10`}>
         <style>{DOC_CSS}</style>
         {writing && <style>{STREAM_CSS}</style>}
-        <div ref={sheet}><Sheet header={header} content={content} writing={writing} caret={caret} /></div>
+        <div ref={sheet}><Sheet header={header} content={content} writing={writing} caret={caret} asTable={asTable} /></div>
       </div>
       {!writing && <SourcesPanel sources={sources} className={width} />}
     </div>
   );
 });
+
+/** A table with 4 or more columns (a row with at least 5 "|"): the scheme of work, a lesson progression, a grid. */
+export const hasWideTable = (markdown: string) => /^\s*\|(?:[^|\n]*\|){4,}\s*$/m.test(markdown);
+
+/**
+ * Shown only while the sheet is narrow (under about 600px of text, DOC_CSS:
+ * a phone, or a tablet beside the menu): show wide tables as cards, one per
+ * row, or as the table that prints (scrolls sideways). Screen only.
+ */
+function TableViewSwitch({ asTable, onChange, className }: { asTable: boolean; onChange: (v: boolean) => void; className?: string }) {
+  const option = (on: boolean, value: boolean, icon: ReactNode, label: string) => (
+    <button type="button" aria-pressed={on} onClick={() => onChange(value)}
+      className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${on ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-200' : 'text-gray-600'}`}>
+      {icon}{label}
+    </button>
+  );
+  return (
+    <div role="group" aria-label="How to show the tables" className={`doc-view-switch mx-auto w-full gap-1 rounded-xl bg-gray-100 p-1 ${className ?? ''}`}>
+      {option(!asTable, false, <LayoutList size={16} aria-hidden />, 'Cards')}
+      {option(asTable, true, <Table2 size={16} aria-hidden />, 'Table as printed')}
+    </div>
+  );
+}
 
 /** Print / PDF, Word and Copy buttons for a DocumentPaper. `what` names the document in the buttons' spoken labels ("question paper"). */
 export function DocumentActions({ paper, content, disabled, className, what }: {
@@ -445,13 +505,13 @@ export function DocumentActions({ paper, content, disabled, className, what }: {
   };
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className ?? ''}`}>
-      <Button size="sm" disabled={disabled || busy !== null} onClick={() => run('print')} aria-label={what ? `Print or save the ${what} as PDF` : undefined} className="h-9 rounded-xl bg-blue-600 hover:bg-blue-700">
+      <Button size="sm" disabled={disabled || busy !== null} onClick={() => run('print')} aria-label={what ? `Print or save the ${what} as PDF` : undefined} className="h-9 touch:h-11 max-sm:flex-1 max-sm:px-2 rounded-xl bg-blue-600 hover:bg-blue-700">
         <Printer size={16} className="mr-2" /> {busy === 'print' ? 'Preparing…' : <><span className="sm:hidden">Print</span><span className="hidden sm:inline">Print / PDF</span></>}
       </Button>
-      <Button size="sm" variant="outline" disabled={disabled || busy !== null} onClick={() => run('word')} aria-label={what ? `Download the ${what} for Word` : undefined} className="h-9 rounded-xl">
+      <Button size="sm" variant="outline" disabled={disabled || busy !== null} onClick={() => run('word')} aria-label={what ? `Download the ${what} for Word` : undefined} className="h-9 touch:h-11 max-sm:flex-1 max-sm:px-2 rounded-xl">
         <FileDown size={16} className="mr-2" /> {busy === 'word' ? 'Preparing…' : 'Word'}
       </Button>
-      <Button size="sm" variant="ghost" disabled={disabled} onClick={copy} aria-label="Copy the text" className="h-9 rounded-xl px-2.5 text-gray-700 sm:px-3">
+      <Button size="sm" variant="ghost" disabled={disabled} onClick={copy} aria-label="Copy the text" className="h-9 touch:h-11 touch:min-w-11 rounded-xl px-2.5 text-gray-700 sm:px-3">
         {copied ? <Check size={16} className="text-emerald-600 sm:mr-2" /> : <Copy size={16} className="sm:mr-2" />}<span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
       </Button>
     </div>

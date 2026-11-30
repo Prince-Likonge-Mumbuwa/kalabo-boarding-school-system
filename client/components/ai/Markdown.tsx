@@ -200,11 +200,15 @@ export function Markdown({ source }: { source: string }) {
       const hasHeader = rows.length > 1 && isDivider(rows[1]);
       const head = hasHeader ? cells(rows[0]) : null;
       const body = (hasHeader ? rows.slice(2) : rows).filter((r) => !isDivider(r)).map(cells);
-      // Wide tables (4+ columns) keep a readable width on phones and scroll sideways.
+      // Wide tables (4+ columns): on a narrow screen each row becomes a card, every cell
+      // labelled with its column heading (data-label, shown by DOC_CSS); in table view they
+      // scroll sideways. Very wide ones (7+, like a scheme of work) get more room to scroll.
       const columns = Math.max(head?.length ?? 0, ...body.map((r) => r.length));
+      const labels = head?.map((h) => h.replace(/\*\*|__|<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim()) ?? [];
+      const kind = columns >= 7 ? 'doc-table doc-table-wide doc-table-xwide' : columns >= 4 ? 'doc-table doc-table-wide' : 'doc-table';
       blocks.push(
         <div key={key} className="doc-table-wrap">
-          <table className={columns >= 4 ? 'doc-table doc-table-wide' : 'doc-table'}>
+          <table className={kind}>
             {head && (
               <thead>
                 <tr>{head.map((c, j) => <th key={j}>{inline(c, `${key}h${j}`)}</th>)}</tr>
@@ -212,7 +216,7 @@ export function Markdown({ source }: { source: string }) {
             )}
             <tbody>
               {body.map((row, r) => (
-                <tr key={r}>{row.map((c, j) => <td key={j}>{inline(c, `${key}r${r}c${j}`)}</td>)}</tr>
+                <tr key={r}>{row.map((c, j) => <td key={j} data-label={labels[j] || undefined}>{inline(c, `${key}r${r}c${j}`)}</td>)}</tr>
               ))}
             </tbody>
           </table>

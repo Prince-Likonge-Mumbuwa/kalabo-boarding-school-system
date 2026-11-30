@@ -28,7 +28,8 @@ const JOB_DEFAULTS: Record<Job, { effort: Effort; maxTokens: number; fast: boole
   assessment: { effort: "low", maxTokens: 14000, fast: false },
   keyCheck: { effort: "full", maxTokens: 14000, fast: false },
   lessonPlan: { effort: "off", maxTokens: 6000, fast: false },
-  schemeOfWork: { effort: "off", maxTokens: 9000, fast: false },
+  // An English scheme has a row per lesson (about 50 rows): room for the whole term.
+  schemeOfWork: { effort: "off", maxTokens: 16000, fast: false },
   recordOfWork: { effort: "off", maxTokens: 4000, fast: true },
   // A whole topic is several sub-topics of notes: room for a long document, no thinking needed.
   learnerNotes: { effort: "off", maxTokens: 16000, fast: false },

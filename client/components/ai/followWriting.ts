@@ -3,7 +3,16 @@
 //
 // The page does not scroll as a whole: the app frame (DashboardLayout) scrolls
 // its <main> panel. So the hook finds whichever box really scrolls (the
-// nearest scrollable parent, or the window) and moves that one.
+// nearest parent set to scroll, or the window) and moves that one.
+// It is chosen by its CSS (overflow-y: auto), not by whether it is already
+// too full: when writing starts the document is short, <main> has nothing to
+// scroll yet, and choosing "the window" then (as before November 30, 2026)
+// meant every later scroll went to the window, which never moves, so on a
+// laptop the writing ran off the bottom of the screen.
+//
+// While writing, the document gets some empty space underneath (ROOM), like a
+// chat app, so the newest line can sit 70% of the way down the screen instead
+// of pressed against the bottom edge. It goes when the writing ends.
 //
 // While following, every frame it eases the writing point (the glowing pen,
 // .doc-caret-line, or the newest block) to about two thirds of the way down
@@ -15,14 +24,21 @@
 // (`resume`).
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
-/** The nearest parent that scrolls up and down (the app's <main> panel), or the page itself. */
+/**
+ * The nearest parent set to scroll up and down (the app's <main> panel), or
+ * the page itself. Chosen by its style, even while it has nothing to scroll yet.
+ */
 export function scrollParent(el: HTMLElement | null): HTMLElement {
   for (let p = el?.parentElement; p; p = p.parentElement) {
+    if (p === document.body || p === document.documentElement) break;
     const { overflowY } = getComputedStyle(p);
-    if ((overflowY === 'auto' || overflowY === 'scroll') && p.scrollHeight > p.clientHeight + 4) return p;
+    if ((overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') && p.clientHeight > 0) return p;
   }
   return (document.scrollingElement as HTMLElement) ?? document.documentElement;
 }
+
+/** Empty space kept under the document while it is being written. */
+const ROOM = '45vh';
 
 /** The point where text is being written: the pen, else the last thing on the page. */
 function writingPoint(root: HTMLElement): HTMLElement | null {
@@ -41,6 +57,8 @@ export function useFollowWriting(active: boolean, root: RefObject<HTMLElement>) 
   useEffect(() => {
     if (!active) return;
     set(true);
+    const host = root.current;
+    if (host) host.style.paddingBottom = ROOM;
     let frame = 0;
     let box: HTMLElement | null = null;
     let touchY: number | null = null;
@@ -81,6 +99,9 @@ export function useFollowWriting(active: boolean, root: RefObject<HTMLElement>) 
       ours.current = performance.now();
       if (isPage(box)) window.scrollBy(0, step); else box.scrollTop += step;
     };
+    // Look again for the box that scrolls when the layout changes (rotating a phone, opening the menu).
+    const reset = () => { box = null; };
+    window.addEventListener('resize', reset);
     frame = requestAnimationFrame(tick);
 
     // The teacher scrolling up stops following; scrolling back down to the writing starts it again.
@@ -117,6 +138,8 @@ export function useFollowWriting(active: boolean, root: RefObject<HTMLElement>) 
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     return () => {
       cancelAnimationFrame(frame);
+      if (host) host.style.paddingBottom = '';
+      window.removeEventListener('resize', reset);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
