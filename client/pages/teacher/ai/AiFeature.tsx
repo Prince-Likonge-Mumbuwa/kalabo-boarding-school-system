@@ -76,7 +76,7 @@ function ToolField({ field, value, onChange, disabled }: { field: AiField; value
   else if (field.kind === 'select') control = <Select {...common}>{field.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select>;
   else if (field.kind === 'term') control = <Select {...common}>{termOptions().map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select>;
   else if (field.kind === 'date') control = <TextInput {...common} type="date" />;
-  else control = <TextInput {...common} type={field.kind === 'number' ? 'number' : 'text'} min={field.kind === 'number' ? 1 : undefined} max={field.kind === 'number' ? 300 : undefined} maxLength={200} placeholder={field.placeholder} />;
+  else control = <TextInput {...common} type={field.kind === 'number' ? 'number' : 'text'} inputMode={field.kind === 'number' ? 'numeric' : undefined} enterKeyHint="next" min={field.kind === 'number' ? 1 : undefined} max={field.kind === 'number' ? 300 : undefined} maxLength={200} placeholder={field.placeholder} />;
   return <Field label={field.label} htmlFor={id} hint={field.hint} className={field.wide ? 'sm:col-span-2 lg:col-span-1 xl:col-span-2' : ''}>{control}</Field>;
 }
 
@@ -271,13 +271,13 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
               <span className="block truncate text-gray-500 sm:inline sm:before:content-['_·_']">{[sentInputs.kind, sentInputs.topic || sentInputs.topics, sentInputs.marks && `${sentInputs.marks} marks`].filter(Boolean).join(' · ')}</span>
             )}
           </p>
-          <Button type="button" size="sm" variant="outline" disabled={writing} onClick={() => setFormOpen(true)} className="h-9 rounded-xl">
+          <Button type="button" size="sm" variant="outline" disabled={writing} onClick={() => setFormOpen(true)} className="h-9 touch:h-11 rounded-xl">
             <Pencil size={15} className="mr-2" /> Change details
           </Button>
         </div>
       )}
       {/* Form */}
-      {formOpen && <form onSubmit={generate} className="space-y-5 lg:sticky lg:top-6">
+      {formOpen && <form onSubmit={generate} className="space-y-5 lg:sticky lg:top-6 short:static">
         <Card>
           <CardTitle step={1} title="Class and subject" hint="Your classes and subjects from the school timetable." />
           {loadingClasses ? (
@@ -416,22 +416,22 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
               </div>
             )}
             {/* Stays at the top while reading a long document: the progress while writing, which document, and its downloads. */}
-            <div className="sticky top-0 z-20 -mx-1 space-y-3 rounded-2xl border border-gray-200 bg-white/95 px-3 py-2.5 shadow-[0_6px_16px_-12px_rgba(16,24,40,0.35)] backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:mx-0 sm:px-4 sm:py-3">
+            <div className="sticky top-0 z-20 short:static -mx-1 space-y-3 rounded-2xl border border-gray-200 bg-white/95 px-3 py-2.5 shadow-[0_6px_16px_-12px_rgba(16,24,40,0.35)] backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:mx-0 sm:px-4 sm:py-3">
               {writing && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <div className="min-w-0 flex-1"><GenerationSteps feature={feature.key as GeneratorKey} phase={busy ? phase : 'writing'} content={shown} status={busy ? status : ''} /></div>
                   {/* Saved already, still being shown: let the teacher jump to the finished document. */}
-                  {shown && <Button type="button" size="sm" variant="ghost" onClick={skipToEnd} className="h-8 rounded-lg px-2.5 text-xs text-gray-600"><FastForward size={14} className="mr-1.5" /> Skip to the end</Button>}
+                  {shown && <Button type="button" size="sm" variant="ghost" onClick={skipToEnd} className="h-8 touch:h-11 rounded-lg px-2.5 text-xs text-gray-600"><FastForward size={14} className="mr-1.5" /> Skip to the end</Button>}
                 </div>
               )}
               {turning && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200">Question paper finished. Now the marking key…</p>}
               {/* The tabs and the buttons sit side by side when there is room, else the buttons go underneath as a group. */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {parts && <div className="min-w-0 max-w-xl flex-[1_1_260px]"><PaperTabs value={viewPart} onChange={pickPart} keyLabel={keyName(parts.key)} keyReady={hasKey} writing={writingPart} /></div>}
-                <div className={cn('flex shrink-0 flex-wrap items-center gap-2', !parts && 'ml-auto')}>
+                <div className={cn('flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:gap-1.5', !parts && 'ml-auto')}>
                   <DocumentActions paper={paper} content={viewContent} disabled={writing || !content} className="contents"
                     what={parts ? (viewPart === 'key' ? keyName(parts.key).toLowerCase() : 'question paper') : undefined} />
-                  {!writing && <Button size="sm" variant="ghost" onClick={reset} aria-label="Start a new document" className="h-9 rounded-xl px-2.5 text-gray-700 sm:px-3"><RotateCcw size={16} className="sm:mr-2" /><span className="hidden sm:inline">New</span></Button>}
+                  {!writing && <Button size="sm" variant="ghost" onClick={reset} aria-label="Start a new document" className="h-9 touch:h-11 touch:min-w-11 rounded-xl px-2.5 text-gray-700 sm:px-3"><RotateCcw size={16} className="sm:mr-2" /><span className="hidden sm:inline">New</span></Button>}
                 </div>
               </div>
               {parts && !writing && content && (
@@ -472,7 +472,7 @@ export default function AiFeature() {
   return (
     <DashboardLayout activeTab="ai-tools">
       <div className="mx-auto max-w-7xl">
-        <Link to="/dashboard/teacher/ai" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900">
+        <Link to="/dashboard/teacher/ai" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 relative touch:after:absolute touch:after:-inset-x-2 touch:after:-inset-y-3 touch:after:content-['']">
           <ArrowLeft size={16} /> AI Tools
         </Link>
         <div className="flex items-start gap-4">

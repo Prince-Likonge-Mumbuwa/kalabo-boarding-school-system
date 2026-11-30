@@ -325,6 +325,8 @@ export interface ResolvedCurriculum {
   documentName: string;
   topics: MapTopic[];
   source: "syllabus" | "module";
+  /** Printed page = PDF page - pageOffset (approved syllabus maps only). */
+  pageOffset?: number;
   /** Topic code -> term (1-3), when the module says. */
   terms?: Record<string, number>;
 }

@@ -101,7 +101,8 @@ export const AI_FEATURES: AiFeatureInfo[] = [
     fields: [
       { name: 'term', label: 'Term', kind: 'term' },
       { name: 'weeks', label: 'Teaching weeks', kind: 'number', defaultValue: '13', hint: 'Including test weeks.' },
-      { name: 'topics', label: 'Topics this term', kind: 'topics', optional: true, hint: 'Leave all unticked to use the term’s topics from the teaching module (or the syllabus from its first topic).' },
+      { name: 'testWeeks', label: 'Test weeks', kind: 'text', defaultValue: '4, 8', optional: true, hint: 'Mid-term test or formative assessment weeks, e.g. "4, 8" or "6". The last week is always the end-of-term assessment.' },
+      { name: 'topics', label: 'Topics this term', kind: 'topics', optional: true, hint: 'Leave all unticked to use the term’s topics from the teaching module (English: the term’s share of each component; other subjects without a module: the syllabus from its first topic).' },
     ],
   },
   {

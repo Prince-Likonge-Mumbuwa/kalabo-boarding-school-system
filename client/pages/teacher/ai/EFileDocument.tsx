@@ -95,17 +95,17 @@ function Document({ id, back }: { id: string; back: string }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link to={`/dashboard/teacher/ai/${tool.slug}`} className="inline-flex h-9 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-sm font-medium text-gray-800 hover:bg-gray-50"><Plus size={16} /> Another</Link>
-          <Button size="sm" variant="ghost" onClick={remove} className="h-9 rounded-xl text-red-700 hover:bg-red-50 hover:text-red-800"><Trash2 size={16} className="mr-2" /> Delete</Button>
+          <Link to={`/dashboard/teacher/ai/${tool.slug}`} className="inline-flex h-9 touch:h-11 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-sm font-medium text-gray-800 hover:bg-gray-50"><Plus size={16} /> Another</Link>
+          <Button size="sm" variant="ghost" onClick={remove} className="h-9 touch:h-11 rounded-xl text-red-700 hover:bg-red-50 hover:text-red-800"><Trash2 size={16} className="mr-2" /> Delete</Button>
         </div>
       </div>
       {/* Pinned while reading: which document, and its downloads. */}
       <div ref={tabsRef} aria-hidden className="h-0 scroll-mt-2" />
-      <div className="sticky top-0 z-20 -mx-1 space-y-2 rounded-2xl border border-gray-200 bg-white/95 px-3 py-3 shadow-[0_6px_16px_-12px_rgba(16,24,40,0.35)] backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:mx-0 sm:px-4">
+      <div className="sticky top-0 z-20 short:static -mx-1 space-y-2 rounded-2xl border border-gray-200 bg-white/95 px-3 py-3 shadow-[0_6px_16px_-12px_rgba(16,24,40,0.35)] backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:mx-0 sm:px-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {split && <div className="min-w-0 max-w-xl flex-[1_1_260px]"><PaperTabs value={viewPart} onChange={(p) => { setPart(p); requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ block: 'start' })); }} keyLabel={keyName(split.key)} keyReady /></div>}
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button size="sm" onClick={downloadPdf} disabled={pdfBusy} aria-label={what ? `Download the ${what} as PDF` : 'Download as PDF'} className="h-9 rounded-xl bg-blue-600 font-semibold hover:bg-blue-700">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:gap-1.5">
+            <Button size="sm" onClick={downloadPdf} disabled={pdfBusy} aria-label={what ? `Download the ${what} as PDF` : 'Download as PDF'} className="h-9 touch:h-11 max-sm:flex-1 max-sm:px-2 rounded-xl bg-blue-600 font-semibold hover:bg-blue-700">
               {pdfBusy ? <Loader2 size={16} className="mr-2 animate-spin" /> : <Download size={16} className="mr-2" />} PDF
             </Button>
             <DocumentActions paper={paper} content={content} what={what} className="contents" />
@@ -153,7 +153,7 @@ export default function EFileDocument() {
         {/* Opened from a page in the app: step back in history (as the phone's Back button
             would), so Back and Forward stay in order; otherwise go to the address. */}
         <Link to={back} onClick={(e) => { if (from.back && (window.history.state?.idx ?? 0) > 0) { e.preventDefault(); navigate(-1); } }}
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900">
+          className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 relative touch:after:absolute touch:after:-inset-x-2 touch:after:-inset-y-3 touch:after:content-['']">
           <ArrowLeft size={16} /> Back to {label}
         </Link>
         {/* Reading saved documents needs access, not the eFile switch (see AiGate). */}

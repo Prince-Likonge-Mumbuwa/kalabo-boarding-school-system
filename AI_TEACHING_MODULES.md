@@ -108,12 +108,38 @@ in the plan, so it prints and downloads with it. The eFile shows
 
 ## 7. Schemes of work
 
-Columns: Week | Topic / Sub-topic | Specific Competence | Learning Activities |
-Expected Standard | Teaching Methods | Teaching and Learning Materials |
-References | Remarks, and nothing else. It prints and downloads for Word in
-landscape (A4 across). If no topics are ticked, the
-term's topics come from the module (Term 1: 2.1–2.4, Term 2: 2.5–2.8,
-Term 3: 2.9–2.11), and the module's activities are spread over the weeks.
+Most subjects: one row per week, with the columns Week | Topic / Sub-topic |
+Specific Competence | Learning Activities | Expected Standard | Teaching
+Methods | Teaching and Learning Materials | References | Remarks.
+
+English Language: one row per LESSON, four a week, in the Languages
+Department's own layout: Wk | Topic | Sub-topic | Specific Competences |
+Learning Activities | Expected Standards | T/L Materials | Assessment /
+Strategies | References. The weeks follow a two-week cycle (Week A: Listening
+and Speaking, Comprehension, Composition, Structure; Week B: Listening and
+Speaking, Structure, Structure, Summary). Materials and strategies are chosen
+per component (`englishGuide.ts`, RULES.schemeOfWork).
+
+Every scheme:
+- takes the learning activities from the approved syllabus and cites its
+  printed page ("English Syllabus Forms 1–4 (O Level), Form 2 – Pg. 58").
+  The syllabus map stores PDF pages; `pageOffset` on the map (13 for English)
+  turns them into printed pages;
+- marks the test weeks from the form's **Test weeks** box (default "4, 8";
+  the Languages Department uses "6") and the last week as the end-of-term
+  assessment;
+- ends with a line for the HOD's comment;
+- prints and downloads for Word in landscape (A4 across).
+
+If no topics are ticked, the term's topics come from the module (Term 1:
+2.1–2.4, Term 2: 2.5–2.8, Term 3: 2.9–2.11), and the module's activities are
+spread over the weeks. English has no module, so each component's sub-topics
+are shared out across the year: half in Term 1, 30% in Term 2, 20% in Term 3
+(`TERM_SHARES` in `englishGuide.ts`); Comprehension comes every term.
+
+The work plan and the lesson grid read the scheme through
+`schemeOutline.ts` (week, topic and sub-topic only), so a long English
+scheme still fits in their prompts.
 
 ## 8. Records of work
 

@@ -101,7 +101,7 @@ function Hub({ session }: { session: TeacherAiSession }) {
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 id="recent-heading" className="text-lg font-semibold text-gray-900">Recent documents</h2>
           {session.features.eFile?.enabled && (
-            <Link to="/dashboard/teacher/ai/efile" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-800">
+            <Link to="/dashboard/teacher/ai/efile" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-800 relative touch:after:absolute touch:after:-inset-x-2 touch:after:-inset-y-3 touch:after:content-['']">
               <FolderOpen size={16} /> Open eFile
             </Link>
           )}

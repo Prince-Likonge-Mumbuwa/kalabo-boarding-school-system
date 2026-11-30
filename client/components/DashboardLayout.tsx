@@ -161,7 +161,8 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="md:hidden p-2 hover:bg-gray-800 rounded-lg transition-colors"
+            aria-label="Close menu"
+            className="md:hidden p-2 touch:p-3 hover:bg-gray-800 rounded-lg transition-colors"
           >
             <X size={20} />
           </button>
@@ -238,7 +239,7 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
             onClick={() => setSidebarOpen(!sidebarOpen)}
             aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={sidebarOpen}
-            className="md:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            className="md:hidden p-2 touch:p-2.5 hover:bg-gray-100 rounded-lg transition-colors"
           >
             {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
           </button>

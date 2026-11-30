@@ -11,9 +11,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Camera, ImagePlus, Loader2, Save, Sparkles, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Field, Select, TextInput } from '@/components/ai/ui';
+import { Field, Select, TextInput, BOTTOM_SHEET } from '@/components/ai/ui';
 import { teacherAi } from '@/services/aiApi';
 import { SCRIPT_SLOTS, type EFileMeta, type EFileScan, type ScriptSlot } from '@/types/ai';
 
@@ -138,7 +139,7 @@ export function ScanDialog({ kind, assessments, initial, onClose }: {
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
-      <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-2xl overflow-y-auto rounded-2xl p-4 sm:p-6">
+      <DialogContent className={cn("max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-2xl overflow-y-auto rounded-2xl p-4 sm:p-6", BOTTOM_SHEET)}>
         <DialogHeader>
           <DialogTitle>{kind === 'script' ? 'Add a marked script' : 'Add your own question paper'}</DialogTitle>
           <DialogDescription>
@@ -158,7 +159,7 @@ export function ScanDialog({ kind, assessments, initial, onClose }: {
               <div className="inline-flex gap-1 rounded-xl bg-gray-100 p-1" role="radiogroup" aria-label="Which script">
                 {SCRIPT_SLOTS.map((s) => (
                   <button key={s.slot} type="button" role="radio" aria-checked={slot === s.slot} onClick={() => setSlot(s.slot)}
-                    className={`h-8 rounded-lg px-3 text-sm font-medium ${slot === s.slot ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'}`}>{s.label}</button>
+                    className={`h-8 touch:h-11 rounded-lg px-3 text-sm font-medium ${slot === s.slot ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'}`}>{s.label}</button>
                 ))}
               </div>
               {suggestion && (

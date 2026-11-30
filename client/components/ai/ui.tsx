@@ -14,10 +14,10 @@ export function PageHeader({ eyebrow, title, description, actions, icon }: {
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-blue-600">{eyebrow}</div>}
-        <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+        <h1 className="flex items-center gap-3 text-balance text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
           {icon}{title}
         </h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm text-gray-600 sm:text-base">{description}</p>}
+        {description && <p className="mt-1.5 max-w-2xl text-pretty text-sm text-gray-600 sm:text-base">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -39,7 +39,7 @@ export function CardTitle({ step, title, hint, right }: { step?: number; title: 
         <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">{step}</span>
       )}
       <div className="min-w-0 flex-1">
-        <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+        <h2 className="text-balance text-base font-semibold text-gray-900">{title}</h2>
         {hint && <p className="mt-0.5 text-sm text-gray-500">{hint}</p>}
       </div>
       {right}
@@ -72,6 +72,20 @@ export const TextInput = ({ className, ...props }: InputHTMLAttributes<HTMLInput
 );
 export const TextArea = ({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) => (
   <textarea {...props} className={cn(control, 'min-h-[8rem] py-3 leading-relaxed', className)} />
+);
+
+/**
+ * Add to a DialogContent's className: on phones (under 640px) the dialog is a
+ * bottom sheet, full width, anchored to the bottom edge where the thumb is,
+ * sliding up; from 640px up it stays
+ * a centred dialog. On touch screens its close (×) button gets a 44px target.
+ */
+export const BOTTOM_SHEET = cn(
+  'max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0',
+  'max-sm:rounded-b-none max-sm:rounded-t-3xl max-sm:overscroll-contain',
+  'max-sm:data-[state=open]:slide-in-from-left-0 max-sm:data-[state=open]:slide-in-from-top-0 max-sm:data-[state=open]:slide-in-from-bottom-full max-sm:data-[state=open]:zoom-in-100',
+  'max-sm:data-[state=closed]:slide-out-to-left-0 max-sm:data-[state=closed]:slide-out-to-top-0 max-sm:data-[state=closed]:slide-out-to-bottom-full max-sm:data-[state=closed]:zoom-out-100',
+  'touch:[&>button:last-child]:flex touch:[&>button:last-child]:h-11 touch:[&>button:last-child]:w-11 touch:[&>button:last-child]:items-center touch:[&>button:last-child]:justify-center touch:[&>button:last-child]:right-2 touch:[&>button:last-child]:top-2 touch:[&>button:last-child]:rounded-full touch:[&>button:last-child]:z-20',
 );
 
 /** Small coloured label. */
@@ -127,7 +141,7 @@ export function ChipGroup<T extends string>({ options, value, onToggle, label, d
         const on = value.includes(o.value);
         return (
           <button key={o.value} type="button" aria-pressed={on} disabled={disabled || o.disabled} title={o.hint} onClick={() => onToggle(o.value)}
-            className={cn('h-9 rounded-full border px-3.5 text-sm font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50',
+            className={cn('h-9 touch:h-11 rounded-full border px-3.5 text-sm font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50',
               on ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50')}>
             {o.label}
           </button>

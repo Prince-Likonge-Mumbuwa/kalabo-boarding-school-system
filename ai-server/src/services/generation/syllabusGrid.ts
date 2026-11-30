@@ -18,6 +18,8 @@
  */
 import type { EFileDocument } from "../../types.js";
 import type { ResolvedCurriculum } from "../curriculum/TeachingModuleService.js";
+import { englishTermTopics, isEnglish } from "./englishGuide.js";
+import { schemeOutline } from "./schemeOutline.js";
 
 export const GRID_SYSTEM = `You are an experienced Zambian secondary school teacher writing the Syllabus Analysis Grid for your Teacher's File, in plain professional British English.
 
@@ -35,7 +37,9 @@ const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0
 
 function curriculumBlock(c: ResolvedCurriculum | null, term: number | null): { text: string; termOnly: boolean } {
   if (!c || !c.topics.length) return { text: "(No official curriculum is loaded for this class yet.)", termOnly: false };
-  const ofTerm = term && c.terms ? c.topics.filter((t) => c.terms![t.code] === term) : [];
+  let ofTerm = term && c.terms ? c.topics.filter((t) => c.terms![t.code] === term) : [];
+  // English: the same term share as its scheme of work (englishGuide.ts), so the two agree.
+  if (!ofTerm.length && term && isEnglish(c.subject)) ofTerm = englishTermTopics(c.topics, term);
   const topics = ofTerm.length ? ofTerm : c.topics;
   const lines = topics.flatMap((t) => [
     `TOPIC ${t.code} ${t.name}${c.terms?.[t.code] ? ` (Term ${c.terms[t.code]})` : ""}`,
@@ -65,7 +69,7 @@ ${block.text}
 ${o.scheme ? `
 THE TEACHER'S SCHEME OF WORK for this class and term (follow its week-by-week order so the grid and the scheme agree):
 """
-${clip(o.scheme.content.trim(), MAX_SCHEME_CHARS)}
+${clip(schemeOutline(o.scheme.content.trim()), MAX_SCHEME_CHARS)}
 """
 ` : ""}
 Use exactly this layout:

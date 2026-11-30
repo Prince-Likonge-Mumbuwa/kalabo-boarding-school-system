@@ -36,6 +36,12 @@ export interface CurriculumMap {
   warnings: string[];
   /** The reader's check of its own work (SyllabusParser checkCoverage). Missing on maps read before November 2026. */
   coverage?: Coverage;
+  /**
+   * Printed page = PDF page - pageOffset. The reader stores PDF page numbers
+   * (page 71 of the file), but teachers cite the number printed at the foot of
+   * the page (58), which is lower by the cover and front pages. Set by hand.
+   */
+  pageOffset?: number;
   createdAt: string;
   updatedAt: string;
   approvedAt?: string;
@@ -234,7 +240,7 @@ export class CurriculumMapService {
    * (an ICT teacher can use a Computer Studies syllabus). Never a mix of two
    * syllabi, which would put two different topic numberings in one dropdown.
    */
-  async topicsFor(subject: string, level: string): Promise<{ subject: string; documentName: string; topics: MapTopic[] } | null> {
+  async topicsFor(subject: string, level: string): Promise<{ subject: string; documentName: string; pageOffset?: number; topics: MapTopic[] } | null> {
     const form = formOf(level);
     if (form === null) return null;
     const approved = (await this.store.read()).filter((m) => m.status === "approved" && m.topics.some((t) => coversForm(t, form)));
@@ -242,6 +248,6 @@ export class CurriculumMapService {
     const keys = subjectKeysFor(subject);
     const map = own ?? approved.find((m) => keys.includes(labelKey(m.subject)));
     if (!map) return null;
-    return { subject: map.subject, documentName: map.documentName, topics: tidyTopics(structuredClone(map.topics.filter((t) => coversForm(t, form)))) };
+    return { subject: map.subject, documentName: map.documentName, pageOffset: map.pageOffset, topics: tidyTopics(structuredClone(map.topics.filter((t) => coversForm(t, form)))) };
   }
 }

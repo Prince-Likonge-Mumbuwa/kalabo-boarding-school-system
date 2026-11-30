@@ -15,7 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, ClipboardCheck, Loader2, Sparkles } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ChipGroup, TextArea } from '@/components/ai/ui';
+import { ChipGroup, TextArea, BOTTOM_SHEET } from '@/components/ai/ui';
 import { teacherAi } from '@/services/aiApi';
 import { efileSection, followUpFor, type EFileDocument, type LessonEvaluationAnswers } from '@/types/ai';
 import { cn } from '@/lib/utils';
@@ -107,7 +107,7 @@ export function LessonEvaluationDialog({ document, open, onOpenChange, onSaved }
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!busy) onOpenChange(o); }}>
-      <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-2xl overflow-y-auto rounded-2xl p-0 sm:rounded-2xl">
+      <DialogContent className={cn("max-h-[92vh] w-[calc(100vw-1.5rem)] supports-[height:100dvh]:max-h-[92dvh] max-w-2xl overflow-y-auto rounded-2xl p-0 sm:rounded-2xl", BOTTOM_SHEET)}>
         <DialogHeader className="sticky top-0 z-10 border-b border-gray-100 bg-white/95 px-6 pb-4 pt-6 text-left backdrop-blur">
           <DialogTitle className="flex items-center gap-2.5 text-lg">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100"><ClipboardCheck size={18} /></span>
@@ -176,7 +176,7 @@ export function LessonEvaluationDialog({ document, open, onOpenChange, onSaved }
           {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-inset ring-red-200">{error}</p>}
         </div>
 
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 bg-white/95 px-6 py-4 backdrop-blur">
+        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 bg-white/95 px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur max-sm:px-4">
           {step === 2 && (
             <Button variant="ghost" onClick={() => setStep(1)} disabled={!!busy} className="mr-auto h-11 rounded-xl"><ArrowLeft size={16} className="mr-2" /> Change answers</Button>
           )}

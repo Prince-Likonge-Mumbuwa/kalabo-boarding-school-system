@@ -258,8 +258,23 @@ const RULES: Record<string, string> = {
 - In ECZ form: for Structure, 5–10 transformations ("Complete sentence B …", with B's opening words) or vocabulary items; for Composition, ONE writing task with the word range (250–350 words for Forms 3–4; 150–250 for Forms 1–2) or a plan to complete; for Comprehension or Summary, a short passage you write yourself (300–450 words, numbered paragraphs) with questions or a summary task with a word limit and opening words.
 - End with "**Answers (for the teacher):**": every completed sentence (with acceptable alternatives), or the content points and marking criteria for a writing task.`,
   schemeOfWork: `ENGLISH LANGUAGE SCHEME OF WORK:
-- 6 periods a week, as the syllabus suggests: Listening and Speaking 1 period every week; Structure 1 period every week; Comprehension 2, Composition 2 and Summary 2 periods FORTNIGHTLY (two double periods and two single periods a week on the timetable). So each week has one Listening and Speaking lesson, one Structure lesson, and two of the three double components, alternating so each double component comes every second week.
-- Take the sub-topics in syllabus order within each component, and pair them where they help each other (a reported speech Structure lesson in the week of minutes writing; descriptive writing with figurative language).
+- ONE ROW PER LESSON, four lessons a week (6 periods: two single periods and two double periods), in a two-week cycle:
+  - Week A (odd teaching weeks): Listening and Speaking (single), Comprehension (double), Composition (double), Structure (single).
+  - Week B (even teaching weeks): Listening and Speaking (single), Structure (single), Structure (double), Summary (double).
+  So Listening and Speaking and Structure come every week, Structure twice in Week B, and Comprehension, Composition and Summary once a fortnight. After an assessment week, carry on with the cycle where it stopped.
+- Take each component's sub-topics in syllabus order. A sub-topic may take two or more lessons: then each lesson does the next activities of that sub-topic (first lesson: discussing and identifying; next lesson: constructing, writing or role-playing), with the same code, competence and standard. Pair components where they help each other (a reported speech Structure lesson in the week of minutes writing; descriptive writing with figurative language).
+- Teaching and Learning Materials, by component (choose 2–4 that suit the activity):
+  - Listening and Speaking: dialogue cards, flip charts, sentence strips, role-play materials, audio/visual recordings, online tools.
+  - Comprehension: passages, audio/visual and audio books, a class reader, charts of new vocabulary, highlighters.
+  - Composition: model compositions, flip charts, flash cards, graphic organisers, picture cards.
+  - Structure: flip charts, flash cards, sentence strips, picture cards, real objects, timelines.
+  - Summary: model summaries, charts/posters, graphic organisers.
+- Assessment / Strategies: 3–6 that fit the lesson, mixing how it is taught and how learning is checked, not the same list every row:
+  - Listening and Speaking: role play, dialogue practice, pair work, simulation, oral presentation, peer review.
+  - Comprehension: question and answer, group discussion, quiz, paper-based assessment.
+  - Composition: exposition, group work, drafting and peer review, written assignment.
+  - Structure: exposition, pair work, sentence construction exercise, quiz, assignment.
+  - Summary: group work, task-based activity, paper-based assessment, peer review.
 - Forms 3 and 4: practise the ECZ papers' tasks regularly (composition types, directed writing from notes, transformations, comprehension, summary within a word limit) and plan one timed practice paper each term.`,
   assessment: `ENGLISH LANGUAGE TESTS:
 - Follow HOW ECZ SETS ENGLISH LANGUAGE above and the section layout in the ECZ style. Write every passage YOURSELF (original, 600–800 words for comprehension, 450–650 words for summary, numbered paragraphs, a factual or social topic set in Zambia or Africa); never copy a published text.
@@ -274,6 +289,43 @@ const RULES: Record<string, string> = {
 - Add a "Watch out" box for the entry's MISTAKES and an "In the exam" box from its EXAM line, without naming years.`,
   recordOfWork: "",
 };
+
+/**
+ * The topics an English scheme of work covers in one term, when nothing is ticked.
+ *
+ * The English syllabus does not say which term a topic belongs to, and its five
+ * components (the second digit of a code: 2.1 Listening and Speaking, 2.2
+ * Comprehension, 2.3 Composition, 2.4 Structure, 2.5 Summary) are taught side
+ * by side all year. So each component's sub-topics, in syllabus order, are
+ * shared out across the three terms by TERM_SHARES; Term 1 gets half
+ * (as in the Languages Department's own Form 2 scheme), Term 3 the least
+ * because of end-of-year examinations. Comprehension is reading skill
+ * practised all year, so every term gets all of its sub-topics.
+ * A teacher who ticks topics on the form overrides this.
+ */
+export const TERM_SHARES = [0.5, 0.3, 0.2] as const;
+const ALL_YEAR = new Set([2]); // components repeated every term: Comprehension
+
+export function englishTermTopics<T extends { code: string; subTopics: { code: string }[] }>(topics: T[], term: number): T[] {
+  if (term < 1 || term > 3) return [];
+  // The sub-topics of each component, in order.
+  const byComponent = new Map<number, string[]>();
+  for (const t of topics) {
+    const c = componentOf(t.code + ".");
+    if (!c) continue;
+    for (const s of t.subTopics) byComponent.set(c, [...(byComponent.get(c) ?? []), s.code]);
+  }
+  // This term's slice of each component: from the end of the previous terms' shares to the end of this one's.
+  const keep = new Set<string>();
+  for (const [component, codes] of byComponent) {
+    if (ALL_YEAR.has(component)) { codes.forEach((c) => keep.add(c)); continue; }
+    const upTo = (n: number) => Math.min(codes.length, Math.ceil(codes.length * TERM_SHARES.slice(0, n).reduce((a, b) => a + b, 0) - 1e-9));
+    codes.slice(upTo(term - 1), upTo(term)).forEach((c) => keep.add(c));
+  }
+  return topics
+    .map((t) => ({ ...t, subTopics: t.subTopics.filter((s) => keep.has(s.code)) }))
+    .filter((t) => t.subTopics.length > 0);
+}
 
 export const isEnglish = (subject?: string) => /\benglish\b/i.test(subject ?? "") && !/literature/i.test(subject ?? "");
 

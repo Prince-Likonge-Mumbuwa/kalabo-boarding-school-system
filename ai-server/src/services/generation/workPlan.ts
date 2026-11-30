@@ -18,6 +18,7 @@
  */
 import type { EFileDocument } from "../../types.js";
 import type { ResolvedCurriculum } from "../curriculum/TeachingModuleService.js";
+import { schemeOutline } from "./schemeOutline.js";
 
 /** Teaching methods to suggest for the subjects in a work plan. */
 const methodsFor = (subjects: string) => {
@@ -107,7 +108,7 @@ export function buildWorkPlanMessage(o: WorkPlanInput): string {
   const t = workPlanTargets(o);
   const classList = o.classes.map((c) => `${c.subject} ${c.className}`).join(", ");
   const subjects = [...new Set(o.classes.map((c) => c.subject))].join(" and ");
-  const schemes = o.schemes.map((d) => `=== ${d.inputs.subject}, ${d.inputs.className || d.inputs.level}, ${d.inputs.term} ===\n${clip(d.content.trim(), MAX_SCHEME_CHARS)}`).join("\n\n");
+  const schemes = o.schemes.map((d) => `=== ${d.inputs.subject}, ${d.inputs.className || d.inputs.level}, ${d.inputs.term} ===\n${clip(schemeOutline(d.content.trim()), MAX_SCHEME_CHARS)}`).join("\n\n");
   const curriculum = o.classes.map((c) => `=== ${c.subject}, ${c.className} ===\n${topicsOf(c.curriculum, o.term)}`).join("\n\n");
   return `Write the Individual Work Plan of ${o.teacher || "the teacher"} for ${o.periodLabel}.
 
