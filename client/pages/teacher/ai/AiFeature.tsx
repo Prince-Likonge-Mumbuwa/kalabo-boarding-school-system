@@ -343,14 +343,14 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
                   if (subjectOk && curriculum.isLoading) return <Skeleton key={field.name} className="h-[4.5rem] sm:col-span-2 lg:col-span-1 xl:col-span-2" />;
                   // A new sub-topic has other activities: the ticks are cleared.
                   return map ? (
-                    <TopicPicker key={field.name} topics={map.topics} values={values} set={(p) => setMany({ ...p, activities: '' })} disabled={busy}
+                    <TopicPicker key={field.name} topics={map.topics} earlier={map.earlier} values={values} set={(p) => setMany({ ...p, activities: '' })} disabled={busy}
                       wholeTopic={feature.fields.some((f) => f.kind === 'subTopic' && f.optional)} />
                   ) : typed;
                 case 'subTopic':
                   return map || (subjectOk && curriculum.isLoading) ? null : typed;
                 case 'topics':
                   if (subjectOk && curriculum.isLoading) return <Skeleton key={field.name} className="h-32 sm:col-span-2 lg:col-span-1 xl:col-span-2" />;
-                  if (map) return <TopicChecklist key={field.name} topics={map.topics} terms={map.terms} values={values} set={setMany} disabled={busy} label={field.label} hint={field.hint} />;
+                  if (map) return <TopicChecklist key={field.name} topics={map.topics} earlier={map.earlier} terms={map.terms} values={values} set={setMany} disabled={busy} label={field.label} hint={field.hint} />;
                   return field.optional ? null : typed;
                 case 'sections':
                   return cbc ? null : <SectionsBuilder key={field.name} values={values} set={setMany} disabled={busy} />;

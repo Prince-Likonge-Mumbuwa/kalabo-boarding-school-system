@@ -10,9 +10,12 @@
 // meant every later scroll went to the window, which never moves, so on a
 // laptop the writing ran off the bottom of the screen.
 //
-// While writing, the document gets some empty space underneath (ROOM), like a
-// chat app, so the newest line can sit 70% of the way down the screen instead
-// of pressed against the bottom edge. It goes when the writing ends.
+// No empty space is added under the document (1 December 2026). Until then it
+// got 45% of a screen of blank space underneath while writing, so the newest
+// line could sit higher up; teachers saw it as a big white gap under the paper
+// that then vanished with a jump when the writing ended. Now the page just
+// scrolls as far as the document goes: the newest line stays in view at the
+// bottom of the screen near the end, and nothing moves when the writing stops.
 //
 // While following, every frame it eases the writing point (the glowing pen,
 // .doc-caret-line, or the newest block) to about two thirds of the way down
@@ -37,9 +40,6 @@ export function scrollParent(el: HTMLElement | null): HTMLElement {
   return (document.scrollingElement as HTMLElement) ?? document.documentElement;
 }
 
-/** Empty space kept under the document while it is being written. */
-const ROOM = '45vh';
-
 /** The point where text is being written: the pen, else the last thing on the page. */
 function writingPoint(root: HTMLElement): HTMLElement | null {
   return root.querySelector<HTMLElement>('.doc-caret-line')
@@ -57,8 +57,6 @@ export function useFollowWriting(active: boolean, root: RefObject<HTMLElement>) 
   useEffect(() => {
     if (!active) return;
     set(true);
-    const host = root.current;
-    if (host) host.style.paddingBottom = ROOM;
     let frame = 0;
     let box: HTMLElement | null = null;
     let touchY: number | null = null;
@@ -138,7 +136,6 @@ export function useFollowWriting(active: boolean, root: RefObject<HTMLElement>) 
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     return () => {
       cancelAnimationFrame(frame);
-      if (host) host.style.paddingBottom = '';
       window.removeEventListener('resize', reset);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);

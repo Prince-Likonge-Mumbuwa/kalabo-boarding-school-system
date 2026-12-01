@@ -327,6 +327,8 @@ export interface ResolvedCurriculum {
   source: "syllabus" | "module";
   /** Printed page = PDF page - pageOffset (approved syllabus maps only). */
   pageOffset?: number;
+  /** Topics of earlier Forms / Grades of the same syllabus, for work carried over from last year. */
+  earlier?: MapTopic[];
   /** Topic code -> term (1-3), when the module says. */
   terms?: Record<string, number>;
 }
@@ -335,9 +337,11 @@ export async function resolveCurriculum(maps: CurriculumMapService, modules: Tea
   const map = await maps.topicsFor(subject, level);
   const ownMap = map && labelKey(map.subject) === labelKey(subject);
   if (ownMap) return { ...map, source: "syllabus" };
+  // Earlier Forms' topics (carry-over) always come from the syllabus map: modules cover one Form each.
+  const earlier = map?.earlier ?? [];
   const ownModule = await modules.asCurriculum(subject, level, true);
-  if (ownModule) return { ...ownModule, source: "module" };
+  if (ownModule) return { ...ownModule, source: "module", earlier };
   if (map) return { ...map, source: "syllabus" };
   const groupModule = await modules.asCurriculum(subject, level, false);
-  return groupModule ? { ...groupModule, source: "module" } : null;
+  return groupModule ? { ...groupModule, source: "module", earlier } : null;
 }

@@ -41,6 +41,10 @@ export interface MapCompetence {
   activities: string[];
   standards: string[];
   page: number;
+  /** 2013 outcomes-based Grade 10–12 syllabi only: the Knowledge, Skills and Values columns. */
+  knowledge?: string[];
+  skills?: string[];
+  values?: string[];
 }
 
 export interface MapSubTopic {
@@ -102,6 +106,8 @@ export interface ClassCurriculum {
   subject: string;
   documentName: string;
   topics: MapTopic[];
+  /** The same syllabus's topics of earlier Forms / Grades, for work carried over from last year. */
+  earlier?: MapTopic[];
   source?: 'syllabus' | 'module';
   /** Topic code -> term (1-3), when a teaching module says which term it is taught in. */
   terms?: Record<string, number>;

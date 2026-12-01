@@ -22,6 +22,7 @@
  */
 import { subjectNamesFor } from "../rag/subjectGroups.js";
 import type { PageItems, TextItem } from "../rag/PDFProcessor.js";
+import { isOutcomeSyllabus, parseOutcomeSyllabus } from "./OutcomeSyllabusParser.js";
 
 export interface MapCompetence {
   code: string; // 1.1.1.1
@@ -29,6 +30,14 @@ export interface MapCompetence {
   activities: string[];
   standards: string[];
   page: number;
+  /**
+   * Outcomes-based syllabi only (the 2013 Grade 10–12 books, OutcomeSyllabusParser.ts):
+   * the KNOWLEDGE, SKILLS and VALUES columns beside the specific outcome. Those
+   * books print no learning activities or expected standards.
+   */
+  knowledge?: string[];
+  skills?: string[];
+  values?: string[];
 }
 
 export interface MapSubTopic {
@@ -602,6 +611,17 @@ function fit(subject: string, part: Part, result: ParsedSyllabus): number {
  * subject label) is read, and a warning names the others.
  */
 export function parseSyllabus(pages: PageItems[], subject = ""): ParsedSyllabus {
+  const result = parseCompetenceSyllabus(pages, subject);
+  // The 2013 outcomes-based books (THEME | TOPIC | SPECIFIC OUTCOMES | KNOWLEDGE | SKILLS | VALUES)
+  // have no competence table: read them with their own reader. Competence syllabi never get here.
+  if (result.topics.length === 0 && isOutcomeSyllabus(pages)) {
+    const outcomes = parseOutcomeSyllabus(pages, subject);
+    if (outcomes.topics.length) return outcomes;
+  }
+  return result;
+}
+
+function parseCompetenceSyllabus(pages: PageItems[], subject: string): ParsedSyllabus {
   const parts = splitParts(pages);
   if (parts.length === 1) return parseOne(pages);
   const read = parts.map((part) => ({ part, result: parseOne(part.pages) })).filter((r) => r.result.topics.length > 0);
@@ -775,7 +795,17 @@ function parseOne(pages: PageItems[]): ParsedSyllabus {
     // Sub-topics
     const subAnchors: Array<{ y: number; sub: MapSubTopic; rest: string }> = [];
     for (const line of lines.get("subTopic")!) {
-      const m = line.text.match(SUB_CODE);
+      let m = line.text.match(SUB_CODE);
+      // A sub-topic printed with its first competence's number (Food and Nutrition 2024 prints
+      // sub-topic 3.1.2 as "3.1.2.1 Food Hygiene"): read as that sub-topic when it has no name yet.
+      if (!m) {
+        const long = line.text.match(COMP_CODE);
+        const sub = long ? parentOf(long[1]) : "";
+        if (long && long[2] && !ZERO_TAIL.test(line.text) && !subTopics.get(sub)?.name) {
+          warnings.push(`Sub-topic ${sub} is printed with a competence number ("${long[1]} ${long[2]}", page ${page.pageNumber}); it was read as sub-topic ${sub}. Check it.`);
+          m = [line.text, sub, long[2]] as unknown as RegExpMatchArray;
+        }
+      }
       if (!m || ZERO_TAIL.test(line.text)) continue;
       let code = m[1];
       // Misprinted codes (Physics 2024 prints Renewable Energy's 4.4.1 as "4.2.1",
@@ -814,7 +844,7 @@ function parseOne(pages: PageItems[]): ParsedSyllabus {
       uncoded = before.filter((l) => l.y >= newTopicY - 3).map((l) => l.text);
       if (lastSubTopic) lastSubTopic.name = joinAll([lastSubTopic.name, ...carried.map((l) => l.text)]);
       for (const [anchor, own] of parts) {
-        const rest = own.filter((l) => !SUB_CODE.test(l.text)).map((l) => l.text);
+        const rest = own.filter((l) => !SUB_CODE.test(l.text) && l.y !== anchor.y).map((l) => l.text);
         anchor.sub.name = joinAll([anchor.sub.name, anchor.rest, ...rest]);
         lastSubTopic = anchor.sub;
       }
