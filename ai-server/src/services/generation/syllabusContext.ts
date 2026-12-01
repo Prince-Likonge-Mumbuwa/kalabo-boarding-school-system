@@ -34,7 +34,27 @@ export interface CurriculumSource {
   pageOffset?: number;
   /** Topic code -> term (1-3), when a teaching module says. */
   terms?: Record<string, number>;
+  /**
+   * Topics of earlier Forms / Grades (carry-over): work the class did not finish
+   * last year, which the teacher may plan, teach and test this year.
+   */
+  earlier?: MapTopic[];
 }
+
+/** "Form 2" / "Grade 10": the year a topic belongs to (2013 syllabi number topics by Grade). */
+export const yearName = (form: number) => (form >= 8 ? `Grade ${form}` : `Form ${form}`);
+
+/** Every topic the form can choose: earlier years' first (carry-over), then this year's. */
+const allTopics = (map: CurriculumSource) => [...(map.earlier ?? []), ...map.topics];
+const isCarried = (map: CurriculumSource, t: MapTopic) => (map.earlier ?? []).some((e) => e.code === t.code);
+
+/** Said once in a block that holds carried-over topics. */
+const carryNote = (feature: GeneratorKey) =>
+  feature === "schemeOfWork"
+    ? "\nTopics marked CARRIED OVER are earlier-year work this class did not cover last year. Plan them FIRST in the term (in the order given), with enough weeks to finish them, then this year's topics. Keep their syllabus codes and say in the topic cell that they are carried over (e.g. \"2.3 Meal Planning (carried over from Form 2)\")."
+    : feature === "assessment"
+      ? "\nTopics marked CARRIED OVER are earlier-year work the class has now been taught: set questions on them like the other topics, at the level of the year they belong to."
+      : "\nThis topic is CARRIED OVER from an earlier year: the class did not cover it then. Teach it at that year's level, linking it to what the learners know now.";
 
 /** "Term 2 2026", "Term 2, 2026" -> 2. */
 export function termNumber(term: string | undefined): number | null {
@@ -79,21 +99,39 @@ function describeSubTopic(sub: MapSubTopic, detail: Detail, pageOffset = 0): str
   for (const c of sub.competences) {
     // The printed page number, which is what teachers cite ("Form 2 – Pg. 58").
     const page = detail === "scheme" && c.page > pageOffset ? ` (syllabus page ${c.page - pageOffset})` : "";
-    lines.push(`   Specific competence ${c.code}: ${c.text}${page}`);
+    // The 2013 Grade 10–12 syllabi state specific OUTCOMES with knowledge, skills and values
+    // (OutcomeSyllabusParser.ts); they print no learning activities or expected standards.
+    const outcomes = !!(c.knowledge?.length || c.skills?.length || c.values?.length);
+    lines.push(`   ${outcomes ? "Specific outcome" : "Specific competence"} ${c.code}: ${c.text}${page}`);
     if ((detail === "full" || detail === "scheme") && c.activities.length) lines.push("   Learning activities:", bullets(c.activities));
     if (detail !== "outline" && c.standards.length) lines.push("   Expected standard(s):", bullets(c.standards));
+    if (outcomes && detail !== "outline") {
+      if (c.knowledge?.length) lines.push("   Knowledge (content to teach):", bullets(c.knowledge));
+      if ((detail === "full" || detail === "scheme") && c.skills?.length) lines.push("   Skills:", bullets(c.skills));
+      if ((detail === "full" || detail === "scheme") && c.values?.length) lines.push("   Values:", bullets(c.values));
+    }
   }
   return lines.join("\n");
 }
 
-function describeTopics(topics: MapTopic[], detail: Detail, pageOffset = 0): string {
-  return topics.map((t) => [`TOPIC ${t.code} ${t.name}`, ...t.subTopics.map((s) => describeSubTopic(s, detail, pageOffset))].join("\n")).join("\n\n");
+function describeTopics(topics: MapTopic[], detail: Detail, pageOffset = 0, carried: (t: MapTopic) => boolean = () => false): string {
+  return topics.map((t) => [topicLine(t, carried(t)), ...t.subTopics.map((s) => describeSubTopic(s, detail, pageOffset))].join("\n")).join("\n\n");
 }
 
+const topicLine = (t: MapTopic, carried: boolean) => `TOPIC ${t.code} ${t.name}${carried ? ` (CARRIED OVER from ${yearName(t.form)})` : ""}`;
+
+/** A map read from a 2013 outcomes-based syllabus (knowledge / skills / values instead of activities / standards). */
+const isOutcomeMap = (topics: MapTopic[]) =>
+  topics.some((t) => t.subTopics.some((s) => s.competences.some((c) => c.knowledge?.length || c.skills?.length)));
+
+const OUTCOME_NOTE =
+  "\n(This is an outcomes-based syllabus: it gives specific outcomes with the knowledge, skills and values for each, and prints no learning activities or expected standards. Where the document needs them, write learner activities from the outcome, its knowledge and its skills, and expected standards from the outcome itself. Refer to the outcomes as \"specific outcomes\".)";
+
 const header = (map: CurriculumSource) =>
-  map.source === "module"
+  (map.source === "module"
     ? `OFFICIAL SYLLABUS (topics, sub-topics, specific competences and expected standards as numbered in the Ministry's teaching module "${map.documentName}"; copy names, codes and competences exactly):`
-    : `OFFICIAL SYLLABUS (approved curriculum map, from "${map.documentName}"; copy names, codes and competences exactly):`;
+    : `OFFICIAL SYLLABUS (approved curriculum map, from "${map.documentName}"; copy names, codes and competences exactly):`) +
+  (isOutcomeMap(map.topics) ? OUTCOME_NOTE : "");
 
 export function buildSyllabusContext(
   feature: GeneratorKey,
@@ -103,10 +141,11 @@ export function buildSyllabusContext(
   if (!map || map.topics.length === 0) return null;
 
   if (feature === "lessonPlan") {
-    const found = findSubTopic(map.topics, inputs);
+    const found = findSubTopic(allTopics(map), inputs);
     if (!found) return null;
+    const carried = isCarried(map, found.topic);
     return {
-      block: `${header(map)}\nTOPIC ${found.topic.code} ${found.topic.name}\n${describeSubTopic(found.sub, "full")}`,
+      block: `${header(map)}${carried ? carryNote(feature) : ""}\n${topicLine(found.topic, carried)}\n${describeSubTopic(found.sub, "full")}`,
       searchHint: found.sub.competences.map((c) => c.text).join(". "),
       topicCodes: [found.topic.code],
       topics: [{ ...found.topic, subTopics: [found.sub] }],
@@ -116,19 +155,21 @@ export function buildSyllabusContext(
   // Learner notes: one sub-topic (a section), or with no sub-topic chosen the whole topic (a chapter).
   if (feature === "learnerNotes") {
     if (inputs.subTopic || inputs.subTopicCode) {
-      const found = findSubTopic(map.topics, inputs);
+      const found = findSubTopic(allTopics(map), inputs);
       if (!found) return null;
+      const carried = isCarried(map, found.topic);
       return {
-        block: `${header(map)}\nTOPIC ${found.topic.code} ${found.topic.name}\n${describeSubTopic(found.sub, "full")}`,
+        block: `${header(map)}${carried ? carryNote(feature) : ""}\n${topicLine(found.topic, carried)}\n${describeSubTopic(found.sub, "full")}`,
         searchHint: found.sub.competences.map((c) => c.text).join(". "),
         topicCodes: [found.topic.code],
         topics: [{ ...found.topic, subTopics: [found.sub] }],
       };
     }
-    const topic = map.topics.find((t) => t.code === inputs.topic || (inputs.topic && norm(t.name) === norm(inputs.topic)));
+    const topic = allTopics(map).find((t) => t.code === inputs.topic || (inputs.topic && norm(t.name) === norm(inputs.topic)));
     if (!topic) return null;
+    const carried = isCarried(map, topic);
     return {
-      block: `${header(map)}\n${describeTopics([topic], "full")}`,
+      block: `${header(map)}${carried ? carryNote(feature) : ""}\n${describeTopics([topic], "full", 0, () => carried)}`,
       searchHint: topic.subTopics.map((s) => s.name).join(", "),
       topicCodes: [topic.code],
       topics: [topic],
@@ -136,10 +177,11 @@ export function buildSyllabusContext(
   }
 
   if (feature === "assessment") {
-    const chosen = pickTopics(map.topics, inputs);
+    const chosen = pickTopics(allTopics(map), inputs);
     if (chosen.length === 0) return null;
+    const carried = (t: MapTopic) => isCarried(map, t);
     return {
-      block: `${header(map)}\n${describeTopics(chosen, "full")}`,
+      block: `${header(map)}${chosen.some(carried) ? carryNote(feature) : ""}\n${describeTopics(chosen, "full", 0, carried)}`,
       searchHint: chosen.map((t) => t.subTopics.map((s) => s.name).join(", ")).join("; "),
       topicCodes: chosen.map((t) => t.code),
       topics: chosen,
@@ -147,18 +189,23 @@ export function buildSyllabusContext(
   }
 
   if (feature === "schemeOfWork") {
-    const chosen = pickTopics(map.topics, inputs);
+    // Carried-over topics (earlier years) come first: they are planned at the start of the term.
+    const picked = pickTopics(allTopics(map), inputs);
+    const carried = (t: MapTopic) => isCarried(map, t);
+    const leftOver = picked.filter(carried);
+    // This year's topics ticked; when only left-over work is ticked, this year's default topics follow it.
+    const chosen = picked.filter((t) => !carried(t));
     // Nothing ticked: the term's own topics, when the teaching module says which term each is taught in.
     const term = termNumber(inputs.term);
     let ofTerm = !chosen.length && term && map.terms ? map.topics.filter((t) => map.terms![t.code] === term) : [];
     // English has no teaching module to say which term each topic is in, but its five
     // components run side by side all year: give this term its share of each (englishGuide.ts).
     if (!chosen.length && !ofTerm.length && term && isEnglish(inputs.subject)) ofTerm = englishTermTopics(map.topics, term);
-    const topics = chosen.length ? chosen : ofTerm.length ? ofTerm : map.topics;
+    const topics = [...leftOver, ...(chosen.length ? chosen : ofTerm.length ? ofTerm : map.topics)];
     return {
-      block: `${header(map)}\n${describeTopics(topics, "scheme", map.pageOffset)}`,
+      block: `${header(map)}${leftOver.length ? carryNote(feature) : ""}\n${describeTopics(topics, "scheme", map.pageOffset, carried)}`,
       searchHint: topics.map((t) => t.name).join(", "),
-      topicCodes: (chosen.length ? chosen : ofTerm).map((t) => t.code),
+      topicCodes: [...leftOver, ...(chosen.length ? chosen : ofTerm)].map((t) => t.code),
       topics,
       termPicked: ofTerm.length ? term! : undefined,
     };

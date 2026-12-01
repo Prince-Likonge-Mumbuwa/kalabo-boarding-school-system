@@ -13,6 +13,8 @@ export const SUBJECT_GROUPS: string[][] = [
   ["ICT", "Computer Studies", "Computer Science"],
   // one subject, written several ways in school timetables and on uploads
   ["Principles of Accounts", "Accounts", "POA", "Accounting", "Book-keeping"],
+  // the Grade 10–12 Home Economics book's own section is "Home Management"
+  ["Home Economics", "Home Management"],
 ];
 
 /** Every subject key that counts as `subject` (itself plus its group), for the ChromaDB filter. */

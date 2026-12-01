@@ -68,6 +68,10 @@ const competenceSchema = z.object({
   activities: z.array(line).max(60),
   standards: z.array(line).max(30),
   page: z.number().int().min(0).max(5000).default(0),
+  // 2013 outcomes-based syllabi (OutcomeSyllabusParser.ts): kept when the reviewer saves
+  knowledge: z.array(line).max(60).optional(),
+  skills: z.array(line).max(60).optional(),
+  values: z.array(line).max(60).optional(),
 });
 const subTopicSchema = z.object({
   code: z.string().trim().regex(/^\d{1,2}(\.\d{1,2}){2}$/, "sub-topic codes look like 1.1.1"),
@@ -77,7 +81,7 @@ const subTopicSchema = z.object({
 const topicSchema = z.object({
   code: z.string().trim().regex(/^\d{1,2}\.\d{1,2}$/, "topic codes look like 1.1"),
   name: z.string().trim().min(1, "every topic needs a name").max(300),
-  form: z.number().int().min(1).max(6),
+  form: z.number().int().min(1).max(12), // Forms 1–4, or Grades 8–12 (2013 syllabi number topics by Grade)
   subTopics: z.array(subTopicSchema).max(60),
 });
 const mapTopicsSchema = z.object({ topics: z.array(topicSchema).max(200) });

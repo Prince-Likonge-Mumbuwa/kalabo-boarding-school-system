@@ -71,10 +71,16 @@ export interface MapFailure {
   at: string;
 }
 
-/** "Form 3" / "Form 3A" → 3. Grades are not mapped: the CDC O-level syllabi number by Form. */
+/**
+ * "Form 3" / "Form 3A" → 3; "Grade 11" / "Grade 11B" → 11. The CDC O-level
+ * syllabi number their topics by Form (1.1, 2.1 …); the 2013 Grade 10–12
+ * syllabi by Grade (10.1, 11.1 …), so a Grade's number is its topics' first number.
+ */
 export function formOf(level: string): number | null {
-  const m = level.match(/^\s*form\s*(\d)/i);
-  return m ? Number(m[1]) : null;
+  const form = level.match(/^\s*form\s*(\d)/i);
+  if (form) return Number(form[1]);
+  const grade = level.match(/^\s*grade\s*(1[0-2]|[89])(?!\d)/i);
+  return grade ? Number(grade[1]) : null;
 }
 
 function summarize(map: CurriculumMap): CurriculumMapSummary {
@@ -157,7 +163,7 @@ export class CurriculumMapService {
     if (parsed.topics.length === 0)
       throw new AppError(
         422,
-        "No syllabus table was found in this PDF. Curriculum maps are read from CDC syllabi with the columns Topic, Sub-topic, Specific competences, Learning activities and Expected standards.",
+        "No syllabus table was found in this PDF. Curriculum maps are read from CDC syllabi with the columns Topic, Sub-topic, Specific competences, Learning activities and Expected standards (2023 syllabi), or Theme, Topic, Specific outcomes, Knowledge, Skills and Values (2013 Grade 10–12 syllabi).",
         "no_syllabus_table",
       );
     const now = new Date().toISOString();
@@ -240,7 +246,11 @@ export class CurriculumMapService {
    * (an ICT teacher can use a Computer Studies syllabus). Never a mix of two
    * syllabi, which would put two different topic numberings in one dropdown.
    */
-  async topicsFor(subject: string, level: string): Promise<{ subject: string; documentName: string; pageOffset?: number; topics: MapTopic[] } | null> {
+  async topicsFor(subject: string, level: string): Promise<{
+    subject: string; documentName: string; pageOffset?: number; topics: MapTopic[];
+    /** The same syllabus's topics of EARLIER Forms / Grades: work left over from last year (carry-over). */
+    earlier: MapTopic[];
+  } | null> {
     const form = formOf(level);
     if (form === null) return null;
     const approved = (await this.store.read()).filter((m) => m.status === "approved" && m.topics.some((t) => coversForm(t, form)));
@@ -248,6 +258,13 @@ export class CurriculumMapService {
     const keys = subjectKeysFor(subject);
     const map = own ?? approved.find((m) => keys.includes(labelKey(m.subject)));
     if (!map) return null;
-    return { subject: map.subject, documentName: map.documentName, pageOffset: map.pageOffset, topics: tidyTopics(structuredClone(map.topics.filter((t) => coversForm(t, form)))) };
+    return {
+      subject: map.subject,
+      documentName: map.documentName,
+      pageOffset: map.pageOffset,
+      topics: tidyTopics(structuredClone(map.topics.filter((t) => coversForm(t, form)))),
+      // A teacher who did not finish last year's work teaches it (and tests it) this year.
+      earlier: tidyTopics(structuredClone(map.topics.filter((t) => (t.toForm ?? t.form) < form))),
+    };
   }
 }

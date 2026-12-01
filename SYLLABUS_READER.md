@@ -29,6 +29,12 @@ failing silently.
 - **Hospitality Management:** 63 of 70 competences. Some of its pages can only
   be read by OCR, and the map's warnings name what to add by hand.
 
+**Also reads (1 December 2026):** the 2013 outcomes-based Grade 10–12 syllabi
+(THEME | TOPIC | SPECIFIC OUTCOMES | KNOWLEDGE | SKILLS | VALUES), with their own
+reader, `OutcomeSyllabusParser.ts`: Home Economics 10–12 (Home Management 99
+outcomes; Food and Nutrition and Fashion and Fabrics when the upload is labelled
+with those subjects). See `CARRY_OVER_AND_2013_SYLLABI.md`.
+
 **Also reads:** the A-Level Computer Science syllabus (357 competences since 28 November: two codes printed "5.3.1. 2." are now read).
 
 ## What the reader copes with now
@@ -56,6 +62,7 @@ failing silently.
 | A header broken into "SPECIFIC" and "OMPETENCES" (28 Nov) | Art and Design | Dropped like the other header pieces |
 | A competence printed with a sub-topic's code (28 Nov) | Civic Education (Child Abuse 3.4.1's competence printed "3.4.2"; also 3.4.4, 3.4.6, 3.5.3, 3.5.5, 3.5.8, 3.6.3, 3.6.4, 3.8.2) | A sub-topic-length code in the competence column, beside or below a sub-topic of the same topic with a lower code, is read as that sub-topic's next competence, with a warning; the printed code is not counted as a missing sub-topic. Civic Education now reads 96 competences instead of 86 |
 | A competence printed with another topic's code (28 Nov) | Religious Education (Wealth 3.5.1's printed "3.4.3.2"), Civic Education (Electoral Systems 2.2.3's competence printed "2.3.1.1"), Hospitality (3.3.1's printed "3.31.1.1"), French (2.1.2's printed "2.2.1.2") | Given to the sub-topic beside it when that sub-topic has none yet. A later topic's code always moves; an earlier topic's code moves only when its own sub-topic already has another competence (Religious Education prints Wealth 3.5.1's first competence "3.4.3.2"), so an earlier sub-topic's only competence level with the next row stays (Fashion and Fabrics 3.1.1.1). Hospitality's phantom topic "3.31" is gone |
+| A sub-topic printed with its competence's number (1 Dec) | Food and Nutrition ("3.1.2.1 Food Hygiene"), Hospitality ("2.3.2.1 Cleaning areas …") | Read as that sub-topic when it has no name yet, with a warning |
 | A stray letter after a name, a last letter cut off (28 Nov) | Civic Education ("Zambia's Political Development  i", "Entrepreneuria l Activities") | Dropped or joined; no other syllabus's names change |
 
 ## The reader checks its own work

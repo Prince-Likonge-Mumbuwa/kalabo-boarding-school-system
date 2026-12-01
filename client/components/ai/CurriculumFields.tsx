@@ -4,6 +4,11 @@
 //   TopicPicker      Topic and Sub-topic dropdowns (lesson plan), with the
 //                    sub-topic's specific competence shown underneath
 //   TopicChecklist   tick the topics a test or a term covers
+//
+// Both offer the earlier Forms' / Grades' topics of the same syllabus as
+// "carry-over" (December 2026): work a class did not finish last year, which
+// the teacher plans, teaches and tests this year. They stay folded away until
+// the teacher asks for them, and are marked "carried over" in the documents.
 //   SectionsBuilder  the assessment's sections: question type, number of
 //                    questions and marks for each, adding up to the total
 //   ActivityChecklist the CDC teaching module's learning activities for the
@@ -14,7 +19,8 @@
 // Each one writes plain text values into the form (topic, subTopic,
 // subTopicCode, topics, topicCodes, sections, marks), the same boxes the AI
 // server reads (ai-server/src/services/generation/syllabusContext.ts).
-import { Check, Minus, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Check, ChevronDown, History, Minus, Plus, Trash2 } from 'lucide-react';
 import { Field, Select } from '@/components/ai/ui';
 import type { MapTopic, ModuleGuideSummary } from '@/types/ai';
 import { cn } from '@/lib/utils';
@@ -24,24 +30,102 @@ type SetValues = (patch: Values) => void;
 /** Full width in the form's grid (topic names are long). */
 const WIDE = 'sm:col-span-2 lg:col-span-1 xl:col-span-2';
 
+// ── Carry-over helpers ──────────────────────────────────────────────────────
+
+/** "Form 2" / "Grade 10": 2013 syllabi number their topics by Grade (10.1, 11.1 …). */
+export const yearName = (form: number) => (form >= 8 ? `Grade ${form}` : `Form ${form}`);
+
+/** Earlier topics grouped by year, the latest year first (last year's leftovers are the usual ones). */
+function byYear(earlier: MapTopic[]): [number, MapTopic[]][] {
+  const years = [...new Set(earlier.map((t) => t.form))].sort((a, b) => b - a);
+  return years.map((y) => [y, earlier.filter((t) => t.form === y)]);
+}
+
+/** "Form 2" or "Forms 1–2": the years the carry-over topics come from. */
+function yearsLabel(earlier: MapTopic[]): string {
+  const years = [...new Set(earlier.map((t) => t.form))].sort((a, b) => a - b);
+  if (years.length === 1) return yearName(years[0]);
+  const word = years[0] >= 8 ? 'Grades' : 'Forms';
+  return `${word} ${years[0]}–${years[years.length - 1]}`;
+}
+
+/**
+ * A topic's name for a dropdown. The 2013 Grade 10–12 books repeat a theme name
+ * for several numbers ("10.1 Home and Community", "10.3 Home and Community"), so
+ * a repeated name also shows its sub-topics.
+ */
+function topicLabel(t: MapTopic, all: MapTopic[]): string {
+  const repeated = !!t.name && all.some((o) => o !== t && o.name === t.name);
+  if (!repeated) return `${t.code} ${t.name}`;
+  const subs = t.subTopics.map((s) => s.name).filter(Boolean).join(', ');
+  return `${t.code} ${t.name}: ${subs.length > 60 ? `${subs.slice(0, 57)}…` : subs}`;
+}
+
+function CarryOverToggle({ open, onClick, earlier, chosen, disabled }: { open: boolean; onClick: () => void; earlier: MapTopic[]; chosen: number; disabled: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-expanded={open}
+      className="inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-amber-800 hover:text-amber-900 disabled:opacity-50 relative touch:after:absolute touch:after:-inset-2 touch:after:content-['']">
+      <History size={14} />
+      {open ? `Hide ${yearsLabel(earlier)} topics` : `Add work left over from ${yearsLabel(earlier)}`}
+      {chosen > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[11px] tabular-nums text-amber-900">{chosen}</span>}
+      <ChevronDown size={14} className={cn('transition-transform', open && 'rotate-180')} />
+    </button>
+  );
+}
+
+const CarriedTag = ({ form }: { form: number }) => (
+  <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">Carried over · {yearName(form)}</span>
+);
+
 // ── Topic + sub-topic ───────────────────────────────────────────────────────
 
-/** `wholeTopic`: the sub-topic may be left as "Whole topic" (learner notes for a chapter). */
-export function TopicPicker({ topics, values, set, disabled, wholeTopic = false }: { topics: MapTopic[]; values: Values; set: SetValues; disabled: boolean; wholeTopic?: boolean }) {
-  const topic = topics.find((t) => t.name === values.topic) ?? topics.find((t) => !t.name && t.code === values.topic);
+/**
+ * `wholeTopic`: the sub-topic may be left as "Whole topic" (learner notes for a chapter).
+ * `earlier`: topics of earlier Forms / Grades, offered for work carried over from last year.
+ */
+export function TopicPicker({ topics, earlier = [], values, set, disabled, wholeTopic = false }: { topics: MapTopic[]; earlier?: MapTopic[]; values: Values; set: SetValues; disabled: boolean; wholeTopic?: boolean }) {
+  const pool = [...topics, ...earlier];
+  // The topic chosen in the dropdown (names can repeat, so its code is kept here too).
+  const [pickedCode, setPickedCode] = useState('');
+  const topic =
+    (values.subTopicCode ? pool.find((t) => t.subTopics.some((s) => s.code === values.subTopicCode)) : undefined)
+    ?? pool.find((t) => t.code === pickedCode && (t.name || t.code) === values.topic)
+    ?? pool.find((t) => t.name && t.name === values.topic)
+    ?? pool.find((t) => !t.name && t.code === values.topic);
   const sub = topic?.subTopics.find((s) => s.code === values.subTopicCode);
+  const carried = !!topic && earlier.some((t) => t.code === topic.code);
+  const [showEarlier, setShowEarlier] = useState(false);
+  const earlierOpen = showEarlier || carried;
   return (
     <>
       <Field label="Topic" htmlFor="ai-topic" className={WIDE}>
         <Select id="ai-topic" required disabled={disabled} value={topic?.code ?? ''}
           onChange={(e) => {
-            const t = topics.find((x) => x.code === e.target.value);
+            const t = pool.find((x) => x.code === e.target.value);
             const only = t?.subTopics.length === 1 && !wholeTopic ? t.subTopics[0] : undefined;
+            setPickedCode(t?.code ?? '');
             set({ topic: t?.name || t?.code || '', subTopic: only ? only.name || only.code : '', subTopicCode: only?.code ?? '' });
           }}>
           <option value="" disabled>Choose a topic</option>
-          {topics.map((t) => <option key={t.code} value={t.code}>{t.code} {t.name}</option>)}
+          {earlierOpen && earlier.length > 0 ? (
+            <>
+              <optgroup label={topics[0] ? `${yearName(topics[0].form)} (this year)` : 'This year'}>
+                {topics.map((t) => <option key={t.code} value={t.code}>{topicLabel(t, topics)}</option>)}
+              </optgroup>
+              {byYear(earlier).map(([year, list]) => (
+                <optgroup key={year} label={`Left over from ${yearName(year)}`}>
+                  {list.map((t) => <option key={t.code} value={t.code}>{topicLabel(t, list)}</option>)}
+                </optgroup>
+              ))}
+            </>
+          ) : topics.map((t) => <option key={t.code} value={t.code}>{topicLabel(t, topics)}</option>)}
         </Select>
+        {earlier.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            {!carried && <CarryOverToggle open={earlierOpen} onClick={() => setShowEarlier((x) => !x)} earlier={earlier} chosen={0} disabled={disabled} />}
+            {carried && topic && <p className="text-xs text-amber-800"><CarriedTag form={topic.form} /> <span className="ml-1">The lesson is written at {yearName(topic.form)} level.</span></p>}
+          </div>
+        )}
       </Field>
       <Field label="Sub-topic" htmlFor="ai-subtopic" className={WIDE}>
         <Select id="ai-subtopic" required={!wholeTopic} disabled={disabled || !topic} value={sub?.code ?? ''}
@@ -62,6 +146,7 @@ export function TopicPicker({ topics, values, set, disabled, wholeTopic = false 
             <div key={c.code}>
               <p className="text-gray-900"><span className="mr-1.5 text-xs font-semibold tabular-nums text-gray-500">{c.code}</span>{c.text}</p>
               {c.standards[0] && <p className="mt-0.5 text-xs text-gray-600">Expected standard: {c.standards.join('; ')}</p>}
+              {!c.standards[0] && c.knowledge?.[0] && <p className="mt-0.5 text-xs text-gray-600">Knowledge: {c.knowledge.join('; ')}</p>}
             </div>
           ))}
         </div>
@@ -72,55 +157,92 @@ export function TopicPicker({ topics, values, set, disabled, wholeTopic = false 
 
 // ── Topic checklist ─────────────────────────────────────────────────────────
 
-/** Codes kept in topicCodes ("1.1,1.3"); names in topics ("Hardware; Software") for the title and the eFile. */
-export function TopicChecklist({ topics, values, set, disabled, label, hint, terms }: {
-  topics: MapTopic[]; values: Values; set: SetValues; disabled: boolean; label: string; hint?: string;
+/** One ticked row of the checklist. */
+function TopicRow({ t, on, toggle, terms, carried }: { t: MapTopic; on: boolean; toggle: (code: string) => void; terms?: Record<string, number>; carried?: boolean }) {
+  return (
+    <li>
+      <label className={cn('flex cursor-pointer items-start gap-3 px-3.5 py-2.5 transition', on ? (carried ? 'bg-amber-50/70' : 'bg-blue-50/60') : 'hover:bg-gray-50')}>
+        <input type="checkbox" checked={on} onChange={() => toggle(t.code)} className="sr-only" />
+        <span aria-hidden className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition',
+          on ? (carried ? 'border-amber-600 bg-amber-600 text-white' : 'border-blue-600 bg-blue-600 text-white') : 'border-gray-300 bg-white')}>{on && <Check size={14} strokeWidth={3} />}</span>
+        <span className="min-w-0 text-sm">
+          <span className="font-medium text-gray-900"><span className="mr-1.5 tabular-nums text-gray-500">{t.code}</span>{t.name}</span>
+          {terms?.[t.code] && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">Term {terms[t.code]}</span>}
+          {carried && on && <CarriedTag form={t.form} />}
+          <span className="mt-0.5 block text-xs text-gray-500">{t.subTopics.map((s) => s.name).join(' · ')}</span>
+        </span>
+      </label>
+    </li>
+  );
+}
+
+/**
+ * Codes kept in topicCodes ("1.1,1.3"); names in topics ("Hardware; Software") for the title and the eFile.
+ * `earlier`: topics of earlier Forms / Grades, for work carried over from last year (listed first when ticked).
+ */
+export function TopicChecklist({ topics, earlier = [], values, set, disabled, label, hint, terms }: {
+  topics: MapTopic[]; earlier?: MapTopic[]; values: Values; set: SetValues; disabled: boolean; label: string; hint?: string;
   /** Topic code -> term, from the teaching module: shows each topic's term and a "Term n topics" shortcut. */
   terms?: Record<string, number>;
 }) {
   const chosen = (values.topicCodes ?? '').split(',').filter(Boolean);
+  // Carried-over topics first (they are taught first), then this year's, each in syllabus order.
   const write = (codes: string[]) => {
-    const picked = topics.filter((t) => codes.includes(t.code)); // keeps syllabus order
+    const picked = [...earlier, ...topics].filter((t) => codes.includes(t.code));
     set({ topicCodes: picked.map((t) => t.code).join(','), topics: picked.map((t) => t.name).join('; ') });
   };
   const toggle = (code: string) => write(chosen.includes(code) ? chosen.filter((c) => c !== code) : [...chosen, code]);
-  const all = chosen.length === topics.length;
+  const isEarlier = (code: string) => earlier.some((t) => t.code === code);
+  const carriedChosen = chosen.filter(isEarlier);
+  const mine = chosen.filter((c) => !isEarlier(c));
+  // "Select all" and the term shortcuts work on this year's topics and keep the carried-over ticks.
+  const all = mine.length === topics.length;
   const termNumbers = [...new Set(Object.values(terms ?? {}))].sort();
+  const [showEarlier, setShowEarlier] = useState(false);
+  const earlierOpen = showEarlier || carriedChosen.length > 0;
+  const count = `${mine.length} of ${topics.length} topics chosen${carriedChosen.length ? `, plus ${carriedChosen.length} carried over` : ''}`;
   return (
     <fieldset className="min-w-0 sm:col-span-2 lg:col-span-1 xl:col-span-2" disabled={disabled}>
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <legend className="text-sm font-medium text-gray-800">{label}</legend>
         <span className="flex flex-wrap gap-3">
           {termNumbers.map((n) => (
-            <button key={n} type="button" onClick={() => write(topics.filter((t) => terms![t.code] === n).map((t) => t.code))} className="text-xs font-semibold text-blue-700 hover:text-blue-800">
+            <button key={n} type="button" onClick={() => write([...carriedChosen, ...topics.filter((t) => terms![t.code] === n).map((t) => t.code)])} className="text-xs font-semibold text-blue-700 hover:text-blue-800">
               Term {n} topics
             </button>
           ))}
-          <button type="button" onClick={() => write(all ? [] : topics.map((t) => t.code))} className="text-xs font-semibold text-blue-700 hover:text-blue-800">
+          <button type="button" onClick={() => write(all ? carriedChosen : [...carriedChosen, ...topics.map((t) => t.code)])} className="text-xs font-semibold text-blue-700 hover:text-blue-800">
             {all ? 'Clear' : 'Select all'}
           </button>
         </span>
       </div>
       <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
-        {topics.map((t) => {
-          const on = chosen.includes(t.code);
-          return (
-            <li key={t.code}>
-              <label className={cn('flex cursor-pointer items-start gap-3 px-3.5 py-2.5 transition', on ? 'bg-blue-50/60' : 'hover:bg-gray-50')}>
-                <input type="checkbox" checked={on} onChange={() => toggle(t.code)} className="sr-only" />
-                <span aria-hidden className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition',
-                  on ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white')}>{on && <Check size={14} strokeWidth={3} />}</span>
-                <span className="min-w-0 text-sm">
-                  <span className="font-medium text-gray-900"><span className="mr-1.5 tabular-nums text-gray-500">{t.code}</span>{t.name}</span>
-                  {terms?.[t.code] && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">Term {terms[t.code]}</span>}
-                  <span className="mt-0.5 block text-xs text-gray-500">{t.subTopics.map((s) => s.name).join(' · ')}</span>
-                </span>
-              </label>
-            </li>
-          );
-        })}
+        {topics.map((t) => <TopicRow key={t.code} t={t} on={chosen.includes(t.code)} toggle={toggle} terms={terms} />)}
       </ul>
-      <p className="mt-1.5 text-xs text-gray-500">{hint ?? `${chosen.length} of ${topics.length} topics chosen`}</p>
+      <p className="mt-1.5 text-xs text-gray-500">{hint ? (carriedChosen.length ? `${hint} · ${carriedChosen.length} carried over` : hint) : count}</p>
+      {earlier.length > 0 && (
+        <div className="mt-3">
+          {/* The toggle stays while anything carried over is ticked, so it can't be hidden by mistake. */}
+          {carriedChosen.length === 0 ? (
+            <CarryOverToggle open={earlierOpen} onClick={() => setShowEarlier((x) => !x)} earlier={earlier} chosen={0} disabled={disabled} />
+          ) : (
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800"><History size={14} /> Work carried over from {yearsLabel(earlier)}</p>
+          )}
+          {earlierOpen && (
+            <div className="mt-2 space-y-3 rounded-xl bg-amber-50/40 p-2.5 ring-1 ring-inset ring-amber-100">
+              <p className="px-1 text-xs text-amber-900">Tick topics the class did not cover last year. They are planned or tested at their own year’s level and marked “carried over” on the document.</p>
+              {byYear(earlier).map(([year, list]) => (
+                <div key={year}>
+                  <p className="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-amber-800">{yearName(year)}</p>
+                  <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
+                    {list.map((t) => <TopicRow key={t.code} t={t} on={chosen.includes(t.code)} toggle={toggle} carried />)}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </fieldset>
   );
 }
