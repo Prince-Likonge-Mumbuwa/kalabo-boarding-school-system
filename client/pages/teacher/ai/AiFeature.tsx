@@ -260,10 +260,13 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
   const subjectOptions = (chosenClass?.subjects ?? []).map((s) => ({ value: s.subject, label: s.hasMaterial ? s.subject : `${s.subject} · no curriculum`, disabled: !s.hasMaterial, hint: s.hasMaterial ? undefined : 'No curriculum material for this subject and level yet' }));
 
   return (
-    <div className={cn('mt-6 grid items-start gap-6', formOpen ? 'lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]' : 'mx-auto max-w-5xl')}>
+    // One column on phones, sized to the screen (minmax(0,1fr)): without it the column grew to its widest
+    // content (the one-line summary of a long topic list), so on a 320 px phone the toolbar, tabs and
+    // document were 650 px wide and cut off at the right (fixed 1 December 2026).
+    <div className={cn('mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6', formOpen ? 'lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]' : 'mx-auto max-w-5xl')}>
       {/* What is being written, in one line, while the form is folded away */}
       {!formOpen && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gray-200 bg-white px-4 py-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gray-200 bg-white px-4 py-3">
           <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', feature.tone.icon)}><feature.icon size={18} /></span>
           <p className="min-w-0 flex-1 text-sm text-gray-700">
             <span className="font-semibold text-gray-900">{[sentInputs.className, sentInputs.subject].filter(Boolean).join(' · ')}</span>
@@ -277,7 +280,7 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
         </div>
       )}
       {/* Form */}
-      {formOpen && <form onSubmit={generate} className="space-y-5 lg:sticky lg:top-6 short:static">
+      {formOpen && <form onSubmit={generate} className="min-w-0 space-y-5 lg:sticky lg:top-6 short:static">
         <Card>
           <CardTitle step={1} title="Class and subject" hint="Your classes and subjects from the school timetable." />
           {loadingClasses ? (
@@ -419,7 +422,8 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
             <div className="sticky top-0 z-20 short:static -mx-1 space-y-3 rounded-2xl border border-gray-200 bg-white/95 px-3 py-2.5 shadow-[0_6px_16px_-12px_rgba(16,24,40,0.35)] backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:mx-0 sm:px-4 sm:py-3">
               {writing && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <div className="min-w-0 flex-1"><GenerationSteps feature={feature.key as GeneratorKey} phase={busy ? phase : 'writing'} content={shown} status={busy ? status : ''} /></div>
+                  {/* At least 15.5rem for the steps: on a narrow phone "Skip to the end" moves to the next line instead of squeezing them. */}
+                  <div className="min-w-[min(100%,15.5rem)] flex-1"><GenerationSteps feature={feature.key as GeneratorKey} phase={busy ? phase : 'writing'} content={shown} status={busy ? status : ''} /></div>
                   {/* Saved already, still being shown: let the teacher jump to the finished document. */}
                   {shown && <Button type="button" size="sm" variant="ghost" onClick={skipToEnd} className="h-8 touch:h-11 rounded-lg px-2.5 text-xs text-gray-600"><FastForward size={14} className="mr-1.5" /> Skip to the end</Button>}
                 </div>

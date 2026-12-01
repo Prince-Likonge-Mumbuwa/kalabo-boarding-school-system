@@ -26,7 +26,7 @@ import { type ModuleGuide, type TeachingModuleService, resolveCurriculum } from 
 import { labelKey } from "../rag/DocumentChunker.js";
 import type { RetrievalFocus, RetrievalService } from "../rag/RetrievalService.js";
 import { assessmentModuleBlock, chosenActivities, lessonModuleBlock, moduleReference, notesModuleBlock, schemeModuleBlock } from "./moduleContext.js";
-import { buildSyllabusContext, parseSections } from "./syllabusContext.js";
+import { buildSyllabusContext, mapGaps, parseSections } from "./syllabusContext.js";
 import type { FigureExtras } from "./figures.js";
 import { GENERATORS, type GeneratorKey, type Inputs, SYSTEM_PROMPT, buildUserMessage, cbcKindOf, notesClosingMessage } from "./prompts.js";
 
@@ -144,6 +144,18 @@ export class GenerationService {
       notice = "The curriculum search was not available, so this document was written from the syllabus and teaching module only. Check it carefully, or generate it again later.";
       return [];
     });
+    // An approved map with holes (read before the reader could read this part): the
+    // document is still complete (the AI writes those cells from the excerpts), but say
+    // so, so the administrator re-reads the map (Library -> Syllabi -> Read again).
+    const gaps = syllabus ? mapGaps(syllabus.topics) : null;
+    if (gaps && (gaps.subTopics.length || gaps.activities.length) && feature !== "recordOfWork") {
+      const what = [
+        gaps.subTopics.length && `${gaps.subTopics.length} sub-topic(s) with no competences (${gaps.subTopics.slice(0, 6).join(", ")}${gaps.subTopics.length > 6 ? " …" : ""})`,
+        gaps.activities.length && `${gaps.activities.length} competence(s) with no learning activities (${gaps.activities.slice(0, 6).join(", ")}${gaps.activities.length > 6 ? " …" : ""})`,
+      ].filter(Boolean).join(" and ");
+      const gapNotice = `The approved ${numbering} syllabus map for ${inputs.level} is incomplete: ${what}. Those parts were written from the curriculum documents, so check them. Ask the system administrator to open the Library and click "Read again" on this syllabus.`;
+      notice = notice ? `${notice} ${gapNotice}` : gapNotice;
+    }
     if (chunks.length === 0 && !syllabus && !module?.block)
       throw new AppError(422, `There is no curriculum material for ${inputs.subject}, ${inputs.level} yet. Ask the system administrator to add the syllabus.`, "no_material");
     return {

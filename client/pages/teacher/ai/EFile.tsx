@@ -158,7 +158,7 @@ function TeacherFile() {
       {pdf.error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-inset ring-red-200">{pdf.error}</p>}
       <PeriodBar period={period} periods={system.periods} onChange={setPeriod} />
 
-      <div className="grid gap-5 lg:grid-cols-[270px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[270px_minmax(0,1fr)]">
         {/* Sections: a list on wide screens, a menu on phones */}
         <nav aria-label="Sections of the Teacher's File">
           <Select aria-label="Section" className="lg:hidden" value={view} onChange={(e) => go(e.target.value as View)}>
@@ -203,11 +203,11 @@ function TeacherFile() {
             {info && <PdfButton label={info.source === 'group' ? `${info.label} PDF` : 'Section PDF'} busy={pdf.busy === `section:${info.id}`} onClick={() => downloadFile([info.id])} className="shrink-0" />}
           </div>
           {docs.isLoading || meta.isLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2">{[0, 1, 2, 3].map((i) => <Card key={i}><Skeleton className="h-10 w-10" /><Skeleton className="mt-4 h-4 w-4/5" /><Skeleton className="mt-2 h-3 w-1/2" /></Card>)}</div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{[0, 1, 2, 3].map((i) => <Card key={i}><Skeleton className="h-10 w-10" /><Skeleton className="mt-4 h-4 w-4/5" /><Skeleton className="mt-2 h-3 w-1/2" /></Card>)}</div>
           ) : !info ? (
             <ProfileForm profile={file.profile} />
           ) : info.source === 'group' ? (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {EFILE_SECTIONS.filter((x) => x.sub).map((x) => (
                 <li key={x.id}>
                   <button type="button" onClick={() => go(x.id)} className="flex h-full w-full flex-col rounded-2xl border border-gray-200 bg-white p-4 text-left transition hover:border-gray-300 hover:shadow-md">
@@ -347,7 +347,7 @@ function WorkPlanWriter({ documents, period, profile }: { documents: EFileSummar
   return (
     <WriterCard title="Write my Individual Work Plan">
       <p className="mt-0.5 text-sm text-gray-600">In the Ministry format: job purpose, then each key result area (planning, teaching, continuous assessment, class management, co-curricular activities, professional development) with its principal accountability, schedule of activities and targets, the assumptions and the signatures. The targets are counted from your timetable and the school calendar.</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Work plan period">
           <Select value={span} onChange={(e) => setSpan(e.target.value as 'term' | 'year')} disabled={busy}>
             <option value="term">{periodLabel(period)} ({weeks} weeks)</option>
@@ -471,7 +471,7 @@ function ProfileForm({ profile }: { profile: Record<string, string> }) {
   };
   return (
     <Card>
-      <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <form className="grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         {PROFILE_FIELDS.map((f) => (
           <Field key={f.name} label={f.label} htmlFor={`pf-${f.name}`} className={f.wide ? 'sm:col-span-2' : undefined}>
             <TextInput id={`pf-${f.name}`} value={values[f.name] ?? ''} placeholder={f.placeholder} maxLength={400}
@@ -557,7 +557,7 @@ function AiDocuments({ info, documents }: { info: EFileSectionInfo; documents: E
       {shown.length === 0 ? (
         <Card padded={false}><EmptyState icon={<FileSearch size={22} />} title="No matching documents">Try another search or filter.</EmptyState></Card>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {shown.map((d) => {
             const Icon = tool.icon;
             return (
@@ -786,7 +786,7 @@ function Scripts({ documents, file, marks }: { documents: EFileSummary[]; file: 
           return (
             <li key={key} className="rounded-2xl border border-gray-200 bg-white p-4">
               <h3 className="font-semibold text-gray-900">{c.title}</h3>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {SCRIPT_SLOTS.map(({ slot, label }) => {
                   const s = scripts.find((x) => scriptKey(x) === key && x.slot === slot);
                   const hint = c.suggest?.[slot];
@@ -840,7 +840,7 @@ function OwnPapers({ scans }: { scans: EFileScan[] }) {
         <Button type="button" variant="outline" onClick={() => setAdding(true)} className="h-9 touch:h-11 rounded-xl"><Camera size={16} className="mr-2" /> Scan a paper</Button>
       </div>
       {scans.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {scans.map((s) => (
             <li key={s.id} className="flex gap-3 rounded-2xl border border-gray-200 bg-white p-3">
               <ScanThumb id={s.id} page={1} alt={s.title} className="h-24 w-[4.5rem] shrink-0 rounded-md border border-gray-200 object-cover" />

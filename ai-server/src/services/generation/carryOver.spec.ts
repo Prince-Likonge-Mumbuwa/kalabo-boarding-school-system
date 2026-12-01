@@ -76,3 +76,22 @@ describe("outcomes-based (2013) syllabi", () => {
     expect(formOf("Form One")).toBeNull();
   });
 });
+
+describe("maps with gaps (read before the reader could read them)", () => {
+  const holey = {
+    documentName: "Mathematics syllabus",
+    topics: [
+      { code: "3.3", name: "Symmetry", form: 3, subTopics: [{ code: "3.3.1", name: "Symmetry of 2 Dimensional Shapes", competences: [] }] },
+      { code: "3.4", name: "Construction", form: 3, subTopics: [{ code: "3.4.1", name: "Geometrical Constructions", competences: [{ code: "3.4.1.1", text: "Apply geometric construction", activities: [], standards: ["Applied correctly"], page: 32 }] }] },
+    ] as MapTopic[],
+  };
+  it("tells the AI to write the missing cells instead of leaving them blank", () => {
+    const ctx = buildSyllabusContext("schemeOfWork", { subject: "Mathematics", level: "Form 3", term: "Term 1 2027", topicCodes: "3.3,3.4" }, holey)!;
+    expect(ctx.block).toContain("NO specific competence, learning activities or expected standard for this sub-topic");
+    expect(ctx.block).toContain("none in the approved map: write 2-4");
+  });
+  it("finds the gaps for the teacher's notice", async () => {
+    const { mapGaps } = await import("./syllabusContext.js");
+    expect(mapGaps(holey.topics)).toEqual({ subTopics: ["3.3.1"], activities: ["3.4.1.1"] });
+  });
+});

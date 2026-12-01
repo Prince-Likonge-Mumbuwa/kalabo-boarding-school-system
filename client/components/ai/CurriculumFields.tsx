@@ -61,20 +61,26 @@ function topicLabel(t: MapTopic, all: MapTopic[]): string {
   return `${t.code} ${t.name}: ${subs.length > 60 ? `${subs.slice(0, 57)}…` : subs}`;
 }
 
-function CarryOverToggle({ open, onClick, earlier, chosen, disabled }: { open: boolean; onClick: () => void; earlier: MapTopic[]; chosen: number; disabled: boolean }) {
+/**
+ * Opens and closes the earlier years' topics. One fixed-height button in every state, so ticking
+ * the first carried-over topic does not move the list under the teacher's finger. While anything
+ * carried over is ticked it stays open (`locked`), so ticked work cannot be hidden by mistake.
+ */
+function CarryOverToggle({ open, locked = false, onClick, earlier, chosen, disabled }: { open: boolean; locked?: boolean; onClick: () => void; earlier: MapTopic[]; chosen: number; disabled: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-expanded={open}
-      className="inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold text-amber-800 hover:text-amber-900 disabled:opacity-50 relative touch:after:absolute touch:after:-inset-2 touch:after:content-['']">
-      <History size={14} />
-      {open ? `Hide ${yearsLabel(earlier)} topics` : `Add work left over from ${yearsLabel(earlier)}`}
-      {chosen > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[11px] tabular-nums text-amber-900">{chosen}</span>}
-      <ChevronDown size={14} className={cn('transition-transform', open && 'rotate-180')} />
+    <button type="button" onClick={locked ? undefined : onClick} disabled={disabled} aria-expanded={open} aria-disabled={locked || undefined}
+      className={cn("relative inline-flex h-5 items-center gap-1.5 rounded-lg text-xs font-semibold leading-none text-amber-800 disabled:opacity-50 touch:after:absolute touch:after:-inset-3 touch:after:content-['']",
+        locked ? 'cursor-default' : 'hover:text-amber-900')}>
+      <History size={14} className="shrink-0" />
+      <span className="truncate">{locked ? `Work carried over from ${yearsLabel(earlier)}` : open ? `Hide ${yearsLabel(earlier)} topics` : `Add work left over from ${yearsLabel(earlier)}`}</span>
+      {chosen > 0 && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] leading-none tabular-nums text-amber-900">{chosen}</span>}
+      {!locked && <ChevronDown size={14} className={cn('shrink-0 transition-transform', open && 'rotate-180')} />}
     </button>
   );
 }
 
 const CarriedTag = ({ form }: { form: number }) => (
-  <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">Carried over · {yearName(form)}</span>
+  <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 align-middle text-[11px] font-semibold leading-4 text-amber-800 ring-1 ring-inset ring-amber-200">Carried over · {yearName(form)}</span>
 );
 
 // ── Topic + sub-topic ───────────────────────────────────────────────────────
@@ -161,9 +167,9 @@ export function TopicPicker({ topics, earlier = [], values, set, disabled, whole
 function TopicRow({ t, on, toggle, terms, carried }: { t: MapTopic; on: boolean; toggle: (code: string) => void; terms?: Record<string, number>; carried?: boolean }) {
   return (
     <li>
-      <label className={cn('flex cursor-pointer items-start gap-3 px-3.5 py-2.5 transition', on ? (carried ? 'bg-amber-50/70' : 'bg-blue-50/60') : 'hover:bg-gray-50')}>
-        <input type="checkbox" checked={on} onChange={() => toggle(t.code)} className="sr-only" />
-        <span aria-hidden className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition',
+      <label className={cn('relative flex cursor-pointer items-start gap-3 px-3.5 py-2.5 transition', on ? (carried ? 'bg-amber-50/70' : 'bg-blue-50/60') : 'hover:bg-gray-50')}>
+        <input type="checkbox" checked={on} onChange={() => toggle(t.code)} className="peer sr-only" />
+        <span aria-hidden className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-1',
           on ? (carried ? 'border-amber-600 bg-amber-600 text-white' : 'border-blue-600 bg-blue-600 text-white') : 'border-gray-300 bg-white')}>{on && <Check size={14} strokeWidth={3} />}</span>
         <span className="min-w-0 text-sm">
           <span className="font-medium text-gray-900"><span className="mr-1.5 tabular-nums text-gray-500">{t.code}</span>{t.name}</span>
@@ -222,12 +228,7 @@ export function TopicChecklist({ topics, earlier = [], values, set, disabled, la
       <p className="mt-1.5 text-xs text-gray-500">{hint ? (carriedChosen.length ? `${hint} · ${carriedChosen.length} carried over` : hint) : count}</p>
       {earlier.length > 0 && (
         <div className="mt-3">
-          {/* The toggle stays while anything carried over is ticked, so it can't be hidden by mistake. */}
-          {carriedChosen.length === 0 ? (
-            <CarryOverToggle open={earlierOpen} onClick={() => setShowEarlier((x) => !x)} earlier={earlier} chosen={0} disabled={disabled} />
-          ) : (
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800"><History size={14} /> Work carried over from {yearsLabel(earlier)}</p>
-          )}
+          <CarryOverToggle open={earlierOpen} locked={carriedChosen.length > 0} onClick={() => setShowEarlier((x) => !x)} earlier={earlier} chosen={carriedChosen.length} disabled={disabled} />
           {earlierOpen && (
             <div className="mt-2 space-y-3 rounded-xl bg-amber-50/40 p-2.5 ring-1 ring-inset ring-amber-100">
               <p className="px-1 text-xs text-amber-900">Tick topics the class did not cover last year. They are planned or tested at their own year’s level and marked “carried over” on the document.</p>
@@ -297,12 +298,14 @@ export function sectionsProblem(sections: Section[]): string {
 function Stepper({ value, onChange, min, max, label, disabled }: { value: number; onChange: (n: number) => void; min: number; max: number; label: string; disabled: boolean }) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n) || min));
   const button = 'flex h-10 w-9 touch:h-11 touch:w-11 items-center justify-center text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-40';
+  // Fills its column and shrinks with it (the number box gives way, the buttons keep their size), so two
+  // steppers side by side fit a 320 px phone even with the larger touch buttons.
   return (
-    <div className="flex h-10 touch:h-11 items-stretch overflow-hidden rounded-xl border border-gray-300 bg-white">
-      <button type="button" aria-label={`Fewer ${label}`} disabled={disabled || value <= min} onClick={() => onChange(clamp(value - 1))} className={button}><Minus size={14} /></button>
+    <div className="flex h-10 touch:h-11 w-full min-w-0 items-stretch overflow-hidden rounded-xl border border-gray-300 bg-white">
+      <button type="button" aria-label={`Fewer ${label}`} disabled={disabled || value <= min} onClick={() => onChange(clamp(value - 1))} className={cn(button, 'shrink-0')}><Minus size={14} /></button>
       <input aria-label={label} inputMode="numeric" disabled={disabled} value={value} onChange={(e) => onChange(clamp(Number(e.target.value.replace(/\D/g, ''))))}
-        className="w-12 min-w-0 border-x border-gray-200 text-center text-sm font-semibold tabular-nums text-gray-900 focus:outline-none" />
-      <button type="button" aria-label={`More ${label}`} disabled={disabled || value >= max} onClick={() => onChange(clamp(value + 1))} className={button}><Plus size={14} /></button>
+        className="w-0 min-w-[2rem] flex-1 border-x border-gray-200 text-center text-base sm:text-sm font-semibold tabular-nums text-gray-900 focus:outline-none" />
+      <button type="button" aria-label={`More ${label}`} disabled={disabled || value >= max} onClick={() => onChange(clamp(value + 1))} className={cn(button, 'shrink-0')}><Plus size={14} /></button>
     </div>
   );
 }
@@ -325,23 +328,28 @@ export function SectionsBuilder({ values, set, disabled }: { values: Values; set
       <ol className="space-y-2.5">
         {sections.map((s, i) => (
           <li key={i} className="rounded-xl border border-gray-200 bg-white p-2.5 sm:p-3">
-            <div className="mb-2.5 flex items-center gap-1.5 sm:gap-2">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-xs font-bold text-amber-700 ring-1 ring-inset ring-amber-200">{String.fromCharCode(65 + i)}</span>
-              <div className="min-w-0 flex-1">
-                <Select aria-label={`Section ${String.fromCharCode(65 + i)} question type`} value={s.type} onChange={(e) => change(i, { type: e.target.value as QuestionType })} className="h-10">
-                  {QUESTION_TYPES.map((q) => <option key={q.value} value={q.value}>{q.label}</option>)}
-                </Select>
-              </div>
+            {/* "Section A" and its delete button on one line, the question type on its own full-width line:
+                on a 320 px phone the type box beside them was squeezed to "Multiple c…". */}
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-xs font-bold text-amber-700 ring-1 ring-inset ring-amber-200">{String.fromCharCode(65 + i)}</span>
+                Section {String.fromCharCode(65 + i)}
+              </span>
               <button type="button" aria-label={`Remove section ${String.fromCharCode(65 + i)}`} disabled={sections.length === 1} onClick={() => write(sections.filter((_, j) => j !== i))}
-                className="flex h-10 w-9 touch:h-11 touch:w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 sm:w-10 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30"><Trash2 size={16} /></button>
+                className="-mr-1 flex h-9 w-9 touch:h-11 touch:w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30"><Trash2 size={16} /></button>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="mb-2.5">
+              <Select aria-label={`Section ${String.fromCharCode(65 + i)} question type`} value={s.type} onChange={(e) => change(i, { type: e.target.value as QuestionType })} className="h-10 touch:h-11">
+                {QUESTION_TYPES.map((q) => <option key={q.value} value={q.value}>{q.label}</option>)}
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="min-w-0">
                 <p className="mb-1 text-xs text-gray-500">Questions</p>
                 <Stepper label="questions" value={s.questions} min={1} max={60} disabled={disabled} onChange={(n) => change(i, { questions: n })} />
               </div>
-              <div>
-                <p className="mb-1 text-xs text-gray-500">Marks{s.type === 'mcq' && s.marks % s.questions === 0 ? ` · ${s.marks / s.questions} each` : ''}</p>
+              <div className="min-w-0">
+                <p className="mb-1 truncate text-xs text-gray-500">Marks{s.type === 'mcq' && s.marks % s.questions === 0 ? ` · ${s.marks / s.questions} each` : ''}</p>
                 <Stepper label="marks" value={s.marks} min={1} max={200} disabled={disabled} onChange={(n) => change(i, { marks: n })} />
               </div>
             </div>
@@ -376,9 +384,9 @@ export function ActivityChecklist({ guide, values, set, disabled }: { guide?: Mo
           const on = chosen.includes(a.number);
           return (
             <li key={a.number}>
-              <label className={cn('flex cursor-pointer items-start gap-3 px-3.5 py-2.5 transition', on ? 'bg-blue-50/60' : 'hover:bg-gray-50')}>
-                <input type="checkbox" checked={on} onChange={() => toggle(a.number)} className="sr-only" />
-                <span aria-hidden className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition',
+              <label className={cn('relative flex cursor-pointer items-start gap-3 px-3.5 py-2.5 transition', on ? 'bg-blue-50/60' : 'hover:bg-gray-50')}>
+                <input type="checkbox" checked={on} onChange={() => toggle(a.number)} className="peer sr-only" />
+                <span aria-hidden className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-1',
                   on ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white')}>{on && <Check size={14} strokeWidth={3} />}</span>
                 <span className="min-w-0 text-sm text-gray-900">
                   <span className="mr-1.5 font-semibold tabular-nums text-gray-500">{a.number}.</span>{a.title}

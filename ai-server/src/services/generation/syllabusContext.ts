@@ -94,8 +94,34 @@ const bullets = (items: string[], indent = "    ") => items.map((a) => `${indent
  */
 type Detail = "full" | "scheme" | "standards" | "outline";
 
+/**
+ * The map was read before the reader could read this part of the syllabus (or the PDF
+ * page was unreadable): a sub-topic with no competences, or a competence with no
+ * activities. The AI is told so plainly, so it writes those cells from the curriculum
+ * excerpts instead of leaving them blank (December 2026: a Form 3 Mathematics scheme
+ * had empty Learning Activities for weeks 9-12 because of this).
+ */
+const MISSING_SUB =
+  "   (The approved map has NO specific competence, learning activities or expected standard for this sub-topic. Write them yourself from the CURRICULUM EXCERPTS and the sub-topic name, in the syllabus's style. Never leave those cells blank.)";
+const MISSING_ACTIVITIES =
+  "   Learning activities: (none in the approved map: write 2-4 from this competence and the CURRICULUM EXCERPTS, in the syllabus's style, e.g. \"Exploring ...\", \"Determining ...\". Never leave them blank.)";
+
+/** Sub-topics and competences the map holds nothing for (see MISSING_SUB). */
+export function mapGaps(topics: MapTopic[]): { subTopics: string[]; activities: string[] } {
+  const subTopics: string[] = [];
+  const activities: string[] = [];
+  for (const t of topics)
+    for (const s of t.subTopics) {
+      if (s.competences.length === 0) subTopics.push(s.code);
+      for (const c of s.competences)
+        if (!c.activities.length && !c.knowledge?.length && !c.skills?.length) activities.push(c.code);
+    }
+  return { subTopics, activities };
+}
+
 function describeSubTopic(sub: MapSubTopic, detail: Detail, pageOffset = 0): string {
   const lines = [`  ${sub.code} ${sub.name}`];
+  if (sub.competences.length === 0 && detail !== "outline") lines.push(MISSING_SUB);
   for (const c of sub.competences) {
     // The printed page number, which is what teachers cite ("Form 2 – Pg. 58").
     const page = detail === "scheme" && c.page > pageOffset ? ` (syllabus page ${c.page - pageOffset})` : "";
@@ -104,6 +130,7 @@ function describeSubTopic(sub: MapSubTopic, detail: Detail, pageOffset = 0): str
     const outcomes = !!(c.knowledge?.length || c.skills?.length || c.values?.length);
     lines.push(`   ${outcomes ? "Specific outcome" : "Specific competence"} ${c.code}: ${c.text}${page}`);
     if ((detail === "full" || detail === "scheme") && c.activities.length) lines.push("   Learning activities:", bullets(c.activities));
+    else if ((detail === "full" || detail === "scheme") && !c.knowledge?.length && !c.skills?.length) lines.push(MISSING_ACTIVITIES);
     if (detail !== "outline" && c.standards.length) lines.push("   Expected standard(s):", bullets(c.standards));
     if (outcomes && detail !== "outline") {
       if (c.knowledge?.length) lines.push("   Knowledge (content to teach):", bullets(c.knowledge));
