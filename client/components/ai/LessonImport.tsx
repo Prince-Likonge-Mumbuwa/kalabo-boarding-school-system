@@ -129,9 +129,9 @@ export function LessonImport({ className, subject, weekEnding, value, onFill, di
     const date = parseLessonDate(d.inputs.date);
     return (
       <li key={d.id}>
-        <label className={cn('flex cursor-pointer items-start gap-3 px-3.5 py-2.5 transition', on ? 'bg-emerald-50/60' : 'hover:bg-gray-50')}>
-          <input type="checkbox" checked={on} disabled={disabled} onChange={() => setPicked((p) => (on ? p.filter((x) => x !== d.id) : [...p, d.id]))} className="sr-only" />
-          <span aria-hidden className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition',
+        <label className={cn('relative flex cursor-pointer items-start gap-3 px-3.5 py-2.5 transition', on ? 'bg-emerald-50/60' : 'hover:bg-gray-50')}>
+          <input type="checkbox" checked={on} disabled={disabled} onChange={() => setPicked((p) => (on ? p.filter((x) => x !== d.id) : [...p, d.id]))} className="peer sr-only" />
+          <span aria-hidden className={cn('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-1',
             on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-gray-300 bg-white')}>{on && <Check size={14} strokeWidth={3} />}</span>
           <span className="min-w-0 text-sm">
             <span className="font-medium text-gray-900">{[d.inputs.subTopicCode, d.inputs.subTopic || d.title].filter(Boolean).join(' ')}</span>

@@ -144,7 +144,11 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
   return (
     // 100dvh: the height phones really show (h-screen is taller than the screen when the address bar is visible,
     // so the bottom of every page hid behind it). Older browsers keep h-screen.
-    <div className="flex h-screen bg-gray-50 supports-[height:100dvh]:h-[100dvh]">
+    // relative + overflow-hidden, and <main> relative (below): anything absolutely positioned inside a page
+    // (the hidden checkboxes behind the AI topic lists, "sr-only") stays inside the panel that scrolls.
+    // Without them such an element was placed against the whole page, far below the frame, so the page
+    // itself could scroll: ticking a topic jumped to an empty white screen (fixed 1 December 2026).
+    <div className="relative flex h-screen overflow-hidden bg-gray-50 supports-[height:100dvh]:h-[100dvh]">
       {/* Sidebar */}
       <aside
         className={`fixed md:relative z-40 w-64 max-w-[85vw] h-screen supports-[height:100dvh]:h-[100dvh] bg-gray-900 text-white flex flex-col transition-transform duration-300 transform ${
@@ -253,7 +257,7 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
 
         {/* Content Area */}
         {/* The page scrolls here (not the window): overscroll-contain stops a pull at the top or bottom from dragging the whole app. */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+        <main className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
           <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 lg:p-8">{children}</div>
         </main>
       </div>

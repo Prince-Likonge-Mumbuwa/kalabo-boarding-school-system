@@ -333,13 +333,14 @@ export function GenerationSteps({ feature, phase, content, status }: { feature: 
   const pct = writing && position.total > 0 ? Math.round(((Math.max(0, position.index) + 0.5) / position.total) * 100) : 0;
   return (
     <div className="w-full space-y-2" aria-live="polite">
-      <ol className="flex items-center gap-1.5 text-xs sm:text-sm">
+      {/* Phones: tighter chips and connectors, so five steps fit 320 px without overlapping (they used to clip each other). */}
+      <ol className="flex items-center gap-1 text-xs sm:gap-1.5 sm:text-sm">
         {steps.map((s, i) => {
           const Icon = s.icon;
           return (
-            <li key={s.key} className="flex min-w-0 items-center gap-1.5">
-              {i > 0 && <span className={cn('h-0.5 w-3 rounded-full transition-colors duration-500 sm:w-6', s.done || s.active ? 'bg-blue-500' : 'bg-gray-200')} />}
-              <span title={s.label} className={cn('flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-all duration-500',
+            <li key={s.key} className={cn('flex items-center gap-1 sm:gap-1.5', !s.active && 'min-w-0')}>
+              {i > 0 && <span className={cn('h-0.5 w-2 shrink-0 rounded-full transition-colors duration-500 sm:w-6', s.done || s.active ? 'bg-blue-500' : 'bg-gray-200')} />}
+              <span title={s.label} className={cn('flex shrink-0 items-center gap-1.5 rounded-full px-1.5 py-1 font-medium transition-all duration-500 sm:px-2.5',
                 s.done ? 'bg-emerald-50 text-emerald-700' : s.active ? 'bg-blue-600 text-white shadow-[0_0_0_4px_rgba(37,99,235,0.15)]' : 'bg-gray-100 text-gray-400')}>
                 {s.done ? <CheckCircle2 size={14} /> : s.active ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} />}
                 {/* Room for one label: the step happening now; the others show as icons (their names on hover). */}

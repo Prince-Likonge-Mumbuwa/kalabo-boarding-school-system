@@ -625,6 +625,7 @@ ${
       : `Learning Activities: the OFFICIAL SYLLABUS learning activities of that sub-topic, in order, shortened to a phrase each. References: ${schemeReference(i)}.`
   }
 If the topics do not fill the term, continue with consolidation and practical projects on them rather than inventing topics; if they are too many, cover them in order and list the ones left over in one line under the table.
+Every teaching week fills EVERY column except Remarks: Specific Competence, Learning Activities, Expected Standard, Teaching Methods, Materials and References are never blank and never "________". Where the OFFICIAL SYLLABUS gives nothing for a sub-topic, write those cells from the CURRICULUM EXCERPTS in the syllabus's style. Only the test and examination weeks may leave cells as "________".
 Keep every cell short (a phrase or a few <br>-separated items, no long sentences): the table is printed on one A4 landscape page width.
 The Weekly Plan table is the document. ${HOD_LINE}, and nothing else after it.`;
 }

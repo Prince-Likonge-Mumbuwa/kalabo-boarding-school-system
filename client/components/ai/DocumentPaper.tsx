@@ -159,7 +159,7 @@ ${PENCIL_CSS}
     .doc-as-table .doc-table-xwide{min-width:1400px}
     .doc-as-table .doc-table-wide :is(th,td):first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 #e2e8f0}
     .doc-as-table .doc-table-wide th:first-child{background:#f1f5f9}
-    .doc-paper:not(.doc-as-table) .doc-table-wrap{background:none;overflow:visible}
+    .doc-paper:not(.doc-as-table) .doc-table-wrap{background:none;overflow:visible;position:relative}
     .doc-paper:not(.doc-as-table) .doc-table-wide{min-width:0;border:0;font-size:13px}
     .doc-paper:not(.doc-as-table) .doc-table-wide :is(tbody,tr,td){display:block}
     .doc-paper:not(.doc-as-table) .doc-table-wide thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

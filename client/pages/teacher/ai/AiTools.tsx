@@ -69,7 +69,7 @@ function Hub({ session }: { session: TeacherAiSession }) {
       {/* Tools */}
       <section aria-labelledby="tools-heading">
         <h2 id="tools-heading" className="mb-4 text-lg font-semibold text-gray-900">Create a document</h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {GENERATORS.map((tool) => {
             const on = session.features[tool.key]?.enabled;
             const Icon = tool.icon;
