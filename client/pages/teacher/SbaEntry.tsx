@@ -30,6 +30,8 @@ import {
   useDeleteSbaMarks,
 } from '@/hooks/useSba';
 import type { SbaConfig, SbaForm, FormTaskStatus } from '@/types/sba';
+import { SbaScriptSamples } from '@/components/sba/SbaScriptSamples';
+import type { TaskMark } from '@/services/sbaScripts';
 
 // ==================== TYPES ====================
 
@@ -712,6 +714,12 @@ export default function SbaEntry() {
     return { entered, absent, nc, total: rows.length };
   }, [rows, activeKey, activeTaskIndex]);
 
+  // The marks of the active task, for suggesting which scripts to keep (highest, average, lowest).
+  const activeTaskMarks = useMemo<TaskMark[]>(
+    () => rows.map(r => ({ learner: r.name, mark: parseTaskMark(r[activeKey][activeTaskIndex] ?? '') })),
+    [rows, activeKey, activeTaskIndex]
+  );
+
   // ---- Row handlers ----
 
   const handleActiveTaskValueChange = useCallback(
@@ -1383,6 +1391,21 @@ export default function SbaEntry() {
             )}
           </div>
         ) : null}
+
+        {/* Sample learner scripts of the active task (kept in the eFile) */}
+        {!loadingLearners && !loadingResults && !loadingAssignments && config && selectedAssignment && activeTaskCount > 0 && rows.length > 0 && (
+          <SbaScriptSamples
+            task={{
+              subjectName: config.subjectName,
+              className: selectedAssignment.className,
+              formLabel: activeFormLabel,
+              taskNumber: activeTaskIndex + 1,
+              examYear,
+            }}
+            outOf={activePerTaskMarks[activeTaskIndex] ?? 0}
+            marks={activeTaskMarks}
+          />
+        )}
       </div>
 
       {/* Modal */}
@@ -1446,4 +1469,4 @@ function EmptyHint({
       <p className="text-sm text-gray-600 max-w-md mx-auto">{body}</p>
     </div>
   );
-}
+}

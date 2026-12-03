@@ -51,6 +51,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { teacherAi } from '@/services/aiApi';
+import { sbaChoicesFromScans } from '@/services/sbaScripts';
 import {
   EFILE_SECTIONS, PROFILE_FIELDS, SCRIPT_SLOTS, efileSection,
   type EFileEntry, type EFileMeta, type EFileScan, type EFileSectionId, type EFileSectionInfo, type EFileSummary, type ScriptSlot,
@@ -755,8 +756,9 @@ function Scripts({ documents, file, marks }: { documents: EFileSummary[]; file: 
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState<{ assessment?: string; slot?: ScriptSlot } | null>(null);
   const scripts = file.scans.filter((x) => x.section === 'scriptSamples');
-  // Scripts come from assessments only: the AI ones and the teacher's own papers in 11 (iii).
-  const choices: AssessmentChoice[] = [
+  // Scripts come from assessments: the AI ones and the teacher's own papers in 11 (iii),
+  // and from SBA tasks (scanned in SBA entry, listed here beside them).
+  const assessmentChoices: AssessmentChoice[] = [
     ...documents.filter((d) => d.feature === 'assessment').map((d) => {
       const exam = examTypeOf(d.inputs.kind ?? '');
       const klass = marks.find((m) => m.className === (d.inputs.className || d.inputs.level) && m.subject.toLowerCase() === (d.inputs.subject ?? '').toLowerCase());
@@ -765,6 +767,9 @@ function Scripts({ documents, file, marks }: { documents: EFileSummary[]; file: 
     ...file.scans.filter((x) => x.section === 'questionSamples').map((x) => ({ title: x.title, outOf: x.outOf })),
     ...file.entries.filter((e) => e.section === 'questionSamples').map((e) => ({ title: e.title })),
   ];
+  const known = new Set(assessmentChoices.map((c) => c.id ?? c.title));
+  const sbaChoices: AssessmentChoice[] = sbaChoicesFromScans(scripts, known);
+  const choices: AssessmentChoice[] = [...assessmentChoices, ...sbaChoices];
   const scriptKey = (s: EFileScan) => s.assessmentId ?? s.title;
   const withScripts = choices.filter((c) => scripts.some((s) => scriptKey(s) === (c.id ?? c.title)));
   const shown = [...withScripts, ...choices.filter((c) => !withScripts.includes(c)).slice(0, Math.max(0, 3 - withScripts.length))];
@@ -774,7 +779,7 @@ function Scripts({ documents, file, marks }: { documents: EFileSummary[]; file: 
     queryClient.setQueryData<EFileMeta>(['efile-file'], (m) => (m ? { ...m, scans: m.scans.filter((x) => x.id !== s.id) } : m));
   };
   if (!choices.length)
-    return <Card padded={false}><EmptyState icon={<Camera size={22} />} title="No assessments yet">Marked scripts are kept for an assessment. Generate a test, or add your own question paper under 11 (iii), then scan its scripts here.</EmptyState></Card>;
+    return <Card padded={false}><EmptyState icon={<Camera size={22} />} title="No assessments yet">Marked scripts are kept for an assessment. Generate a test, or add your own question paper under 11 (iii), then scan its scripts here. Scripts of SBA tasks are scanned in SBA entry and appear here.</EmptyState></Card>;
   return (
     <>
       <div className="flex justify-end">
