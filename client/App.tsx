@@ -32,6 +32,8 @@ const AuditTrail = lazy(() => import("./pages/admin/AuditTrail"));
 const OfficerAdmissions = lazy(() => import("./pages/teacher/Admissions"));
 const AdminGuidance = lazy(() => import("./pages/admin/Guidance"));
 const OfficerGuidance = lazy(() => import("./pages/teacher/Guidance"));
+const AdminStores = lazy(() => import("./pages/admin/Stores"));
+const TeacherStores = lazy(() => import("./pages/teacher/Stores"));
 
 // Teacher Pages
 const TeacherDashboard = lazy(() => import("./pages/TeacherDashboard"));
@@ -166,6 +168,18 @@ const App = () => (
             <Route path="/dashboard/teacher/guidance" element={
               <ProtectedRoute allowedRoles={['teacher']}>
                 <OfficerGuidance />
+              </ProtectedRoute>
+            } />
+
+            {/* School stores: stock, requests, ledger */}
+            <Route path="/dashboard/admin/stores" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminStores />
+              </ProtectedRoute>
+            } />
+            <Route path="/dashboard/teacher/stores" element={
+              <ProtectedRoute allowedRoles={['teacher']}>
+                <TeacherStores />
               </ProtectedRoute>
             } />
 

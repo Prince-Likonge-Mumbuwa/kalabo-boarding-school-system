@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdmissionsOfficer } from '@/hooks/useAdmissionsOfficer';
 import { useGuidanceOfficer } from '@/hooks/useGuidanceOfficer';
+import { useStoresOfficer } from '@/hooks/useStoresOfficer';
 import { useMyHodRole } from '@/hooks/useDepartments';
 import { useTimetablerRole } from '@/hooks/useTimetableBuilder';
 import { useTeacherClasses, holdsFormTeacherSlot } from '@/hooks/useTeacherClasses';
@@ -26,6 +27,7 @@ import {
   ClipboardCheck,
   Activity,
   UserPlus,
+  Package,
   Award,
   History,
   CalendarRange,
@@ -90,6 +92,7 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
   const isAdmin = user?.userType === 'admin';
   const { isOfficer } = useAdmissionsOfficer();
   const { isOfficer: isGuidanceOfficer } = useGuidanceOfficer();
+  const { isOfficer: isStoresOfficer } = useStoresOfficer();
   const { role: hodRole } = useMyHodRole();
   const { isTimetabler } = useTimetablerRole();
   // "My Class" is only for a class's form teacher (or the teacher covering them).
@@ -113,6 +116,8 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
     // Sponsored learners' results and one-time sponsor codes.
     { id: 'guidance', label: 'Guidance & Sponsors', icon: HeartHandshake, path: '/dashboard/admin/guidance' },
     // New academic year: promote learners, graduate the final year.
+    // Stock, requests to approve, and the ledger.
+    { id: 'stores', label: 'Stores', icon: Package, path: '/dashboard/admin/stores' },
     { id: 'year-transition', label: 'Year Transition', icon: GraduationCap, path: '/dashboard/admin/year-transition' },
     // Who did what, and when.
     { id: 'audit-trail', label: 'Audit Trail', icon: History, path: '/dashboard/admin/audit-trail' },
@@ -131,6 +136,8 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
     ...(isOfficer ? [{ id: 'admissions', label: 'Admissions', icon: UserPlus, path: '/dashboard/teacher/admissions' }] : []),
     // Only for teachers the admin made guidance & counselling officers.
     ...(isGuidanceOfficer ? [{ id: 'guidance', label: 'Guidance & Counselling', icon: HeartHandshake, path: '/dashboard/teacher/guidance' }] : []),
+    // Every teacher can ask for stock; the stores officer (chosen by the admin) keeps it.
+    { id: 'stores', label: isStoresOfficer ? 'Stores' : 'Stores Requests', icon: Package, path: '/dashboard/teacher/stores' },
     // Only for a Head of Department (appointed in Teacher Management).
     ...(hodRole ? [{ id: 'my-department', label: 'My Department', icon: Award, path: '/dashboard/teacher/department' }] : []),
     // A HoD the admin allowed to generate timetables.
