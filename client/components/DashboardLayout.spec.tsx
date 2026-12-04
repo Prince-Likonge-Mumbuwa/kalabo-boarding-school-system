@@ -7,11 +7,12 @@ import { MemoryRouter } from 'react-router-dom';
 vi.mock('firebase/firestore', async () => await import('../test/fakeFirestore'));
 vi.mock('@/lib/firebase', () => ({ db: {}, auth: {} }));
 vi.mock('firebase/auth', () => ({ getAuth: () => ({}) }));
-const h = vi.hoisted(() => ({ classes: [] as any[], userType: 'teacher', officer: false, guidance: false, stores: false, hod: null as null | { department: string }, timetabler: false }));
+const h = vi.hoisted(() => ({ classes: [] as any[], userType: 'teacher', officer: false, guidance: false, stores: false, transport: false, hod: null as null | { department: string }, timetabler: false }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { uid: 'T1', fullName: 'Mr T', userType: h.userType }, logout: vi.fn() }) }));
 vi.mock('@/hooks/useAdmissionsOfficer', () => ({ useAdmissionsOfficer: () => ({ isOfficer: h.officer, isLoading: false }) }));
 vi.mock('@/hooks/useGuidanceOfficer', () => ({ useGuidanceOfficer: () => ({ isOfficer: h.guidance, isLoading: false }) }));
 vi.mock('@/hooks/useStoresOfficer', () => ({ useStoresOfficer: () => ({ isOfficer: h.stores, isLoading: false }) }));
+vi.mock('@/hooks/useTransportOfficer', () => ({ useTransportOfficer: () => ({ isOfficer: h.transport, isLoading: false }) }));
 vi.mock('@/hooks/useDepartments', () => ({ useMyHodRole: () => ({ role: h.hod, isHod: !!h.hod, isLoading: false }) }));
 vi.mock('@/hooks/useTimetableBuilder', () => ({ useTimetablerRole: () => ({ isTimetabler: h.timetabler, isLoading: false }) }));
 vi.mock('@/hooks/useTeacherClasses', async () => {
@@ -24,7 +25,7 @@ import { DashboardLayout } from './DashboardLayout';
 const subject = (normalizedSubjectId: string, relation = 'owner') => ({ normalizedSubjectId, relation });
 const renderIt = () => render(<MemoryRouter><DashboardLayout><div /></DashboardLayout></MemoryRouter>);
 
-beforeEach(() => { cleanup(); h.classes = []; h.userType = 'teacher'; h.officer = false; h.guidance = false; h.stores = false; h.hod = null; h.timetabler = false; });
+beforeEach(() => { cleanup(); h.classes = []; h.userType = 'teacher'; h.officer = false; h.guidance = false; h.stores = false; h.transport = false; h.hod = null; h.timetabler = false; });
 
 describe('teacher menu', () => {
   it('hides My Class from a teacher who only teaches subjects', () => {
@@ -153,5 +154,22 @@ describe('admin menu (grouped workspaces)', () => {
     );
     expect(screen.getByText('page body')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Logout' })).toBeNull();
+  });
+});
+
+describe('transport menu', () => {
+  it('only the transport officer sees Transport', () => {
+    renderIt();
+    expect(screen.queryByRole('button', { name: 'Transport' })).toBeNull();
+    cleanup();
+    h.transport = true;
+    renderIt();
+    expect(screen.getByRole('button', { name: 'Transport' })).toBeTruthy();
+  });
+
+  it('the admin has a Transport item', () => {
+    h.userType = 'admin';
+    renderIt();
+    expect(screen.getByRole('button', { name: 'Transport' })).toBeTruthy();
   });
 });
