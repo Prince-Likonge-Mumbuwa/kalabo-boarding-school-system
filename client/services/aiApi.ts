@@ -266,16 +266,18 @@ export const superAdminApi = {
   overview: () => call<SuperAdminOverview>('/superadmin/overview', readToken()),
   updateSettings: (patch: { features?: Partial<Record<FeatureKey, boolean>>; accessMode?: AiSettings['accessMode']; dailyLimit?: number }) =>
     call<AiSettings>('/superadmin/settings', readToken(), json('PUT', patch)),
-  setAccess: (uid: string, access: AccessState) =>
-    call<AiTeacher>(`/superadmin/teachers/${encodeURIComponent(uid)}`, readToken(), json('PUT', { access })),
+  /** `period` matters for a grant only: "month" records the month fee for a teacher who pays monthly. */
+  setAccess: (uid: string, access: AccessState, period?: 'term' | 'month') =>
+    call<AiTeacher>(`/superadmin/teachers/${encodeURIComponent(uid)}`, readToken(), json('PUT', period ? { access, period } : { access })),
   // Finances (ZMW). Entries are never deleted, only voided with a reason.
-  recordFee: (input: { teacherUid: string; term: SchoolTerm; year: number; amount?: number; receivedOn?: string; reference?: string; note?: string }) =>
+  recordFee: (input: { teacherUid: string; term: SchoolTerm; year: number; period?: 'term' | 'month'; amount?: number; receivedOn?: string; reference?: string; note?: string }) =>
     call<FeePayment>('/superadmin/finance/payments', readToken(), json('POST', input)),
   recordExpense: (input: { paidOn: string; provider: string; description: string; amount: number; reference?: string }) =>
     call<ServicePayment>('/superadmin/finance/expenses', readToken(), json('POST', input)),
   voidFinanceEntry: (kind: 'payment' | 'expense', id: string, reason: string) =>
     call<unknown>(`/superadmin/finance/${kind === 'payment' ? 'payments' : 'expenses'}/${id}/void`, readToken(), json('POST', { reason })),
   setTermFee: (amount: number) => call<{ termFee: number }>('/superadmin/finance/fee', readToken(), json('PUT', { amount })),
+  setMonthFee: (amount: number) => call<{ monthFee: number }>('/superadmin/finance/month-fee', readToken(), json('PUT', { amount })),
   // TEMPORARY (testing): remove with the test-mode and delete-payment routes on the AI server.
   setTestMode: (uid: string, on: boolean) =>
     call<AiTeacher>(`/superadmin/teachers/${encodeURIComponent(uid)}/test-mode`, readToken(), json('POST', { on })),

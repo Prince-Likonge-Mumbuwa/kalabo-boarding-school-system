@@ -23,11 +23,12 @@
  *   PUT    /modules/:id/active    { active: true|false } — switch a teaching module on or off
  *
  * Finances (see FinanceService; the books are also in GET /overview):
- *   POST   /finance/payments              record a teacher's term fee by hand
+ *   POST   /finance/payments              record a teacher's term fee (or, with period "month", a month's fee) by hand
  *   POST   /finance/payments/:id/void     { reason } — take a payment out of the totals (it stays listed)
  *   POST   /finance/expenses              record a payment to a service provider
  *   POST   /finance/expenses/:id/void     { reason }
  *   PUT    /finance/fee                   { amount } — the fee for one term (ZMW)
+ *   PUT    /finance/month-fee             { amount } — the fee for one month (ZMW)
  */
 import fs from "node:fs";
 import { Router } from "express";
@@ -56,7 +57,8 @@ const settingsSchema = z.object({
   accessMode: z.enum(["selected", "all"]).optional(),
   dailyLimit: z.number().int().min(0).max(1000).optional(),
 });
-const accessSchema = z.object({ access: z.enum(["pending", "granted", "revoked"]) });
+// "period" matters only for a grant: "term" (the default) or "month" for a teacher who pays monthly.
+const accessSchema = z.object({ access: z.enum(["pending", "granted", "revoked"]), period: z.enum(["term", "month"]).optional() });
 const idSchema = z.uuid();
 
 // A curriculum map as the reviewer saves it. Limits keep a bad request from
@@ -97,6 +99,7 @@ const paymentSchema = z.object({
   teacherUid: z.string().trim().min(1).max(200),
   term: z.enum(["Term 1", "Term 2", "Term 3"]),
   year: z.number().int().min(2020).max(2100),
+  period: z.enum(["term", "month"]).optional(),
   amount: amountSchema.optional(),
   receivedOn: daySchema.optional(),
   reference: optionalText(120),
@@ -175,17 +178,18 @@ export function superAdminRoutes({ config, superAdmin, settings, access, curricu
     res.json(await settings.update(settingsSchema.parse(req.body)));
   });
 
-  // Granting access counts as the teacher paying the term fee (once per term; see FinanceService).
+  // Granting access counts as the teacher paying the term fee (once per term), or the month fee
+  // when the superAdmin grants "for a month" (see FinanceService).
   router.put("/teachers/:uid", async (req, res) => {
     const uid = String(req.params.uid);
-    const wanted = accessSchema.parse(req.body).access;
+    const { access: wanted, period } = accessSchema.parse(req.body);
     // Read before the change: list() returns the stored records themselves, which setAccess changes.
     const was = (await access.list()).find((t) => t.uid === uid);
     const wasGranted = was?.access === "granted";
     const wasTesting = Boolean(was?.testMode);
     const teacher = await access.setAccess(uid, wanted);
     // A real grant records the fee, also for a teacher who was only in test mode.
-    if (wanted === "granted" && (!wasGranted || wasTesting)) await finance.recordGrant(teacher);
+    if (wanted === "granted" && (!wasGranted || wasTesting)) await finance.recordGrant(teacher, period ?? "term");
     res.json(teacher);
   });
 
@@ -220,6 +224,9 @@ export function superAdminRoutes({ config, superAdmin, settings, access, curricu
     res.json(await finance.void("expense", idSchema.parse(req.params.id), voidSchema.parse(req.body).reason));
   });
 
+  router.put("/finance/month-fee", async (req, res) => {
+    res.json({ monthFee: await finance.setMonthFee(feeSchema.parse(req.body).amount) });
+  });
   router.put("/finance/fee", async (req, res) => {
     res.json({ termFee: await finance.setTermFee(feeSchema.parse(req.body).amount) });
   });
