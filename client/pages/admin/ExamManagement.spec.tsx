@@ -11,12 +11,13 @@ const hook = vi.hoisted(() => ({
   configs: [] as any[],
   createConfig: vi.fn(async (_: any) => 'new'),
   updateConfig: vi.fn(async (_: any) => {}),
+  retire: vi.fn(async (_: any) => 1),
 }));
 vi.mock('@/hooks/useExamConfig', () => ({
   useExamConfig: () => ({
     configs: hook.configs, isLoading: false, isError: false, error: null,
     createConfig: hook.createConfig, updateConfig: hook.updateConfig,
-    deleteConfig: vi.fn(), copyConfigs: vi.fn(), refetch: vi.fn(),
+    deleteConfig: vi.fn(), copyConfigs: vi.fn(), retireOlderVersions: hook.retire, refetch: vi.fn(),
   }),
 }));
 
@@ -135,3 +136,57 @@ describe('Exam Management — results deadlines', () => {
     expect(screen.getByText('EOT not written by:').parentElement!.textContent).toBe('EOT not written by: Grade 12A, Grade 12B (ECZ final examinations)');
   });
 });
+
+describe('Exam Management — one configuration per term', () => {
+  const base = (id: string, createdAt: string, extra: any = {}) => ({
+    id, term: 'Term 1', year: YEAR, isActive: true, createdAt: new Date(createdAt),
+    examTypes: { week4: true, week8: true, endOfTerm: true },
+    week4TotalMarks: 50, week8TotalMarks: 50, endOfTermTotalMarks: 100, ...extra,
+  });
+
+  it('shows only the configuration in use, with no "Version" labels', () => {
+    hook.configs = [base('new', '2026-03-01'), base('old1', '2026-02-01'), base('old2', '2026-01-01')];
+    render(<ExamManagement />);
+    expect(screen.getAllByTitle('Edit configuration')).toHaveLength(1);
+    expect(screen.queryByText(/^Version/)).toBeNull();
+    expect(screen.getByText(/2 older saved versions of this term's configuration are no longer used/)).toBeTruthy();
+  });
+
+  it('removing the older versions asks for them to be switched off for that term', async () => {
+    hook.configs = [base('new', '2026-03-01'), base('old1', '2026-02-01')];
+    render(<ExamManagement />);
+    fireEvent.click(screen.getByRole('button', { name: /Remove older version/ }));
+    await waitFor(() => expect(hook.retire).toHaveBeenCalledWith({ term: 'Term 1', year: YEAR }));
+  });
+
+  it('the header button edits the selected term\'s configuration instead of adding another', async () => {
+    hook.configs = [base('c1', '2026-03-01', { week4TotalMarks: 50 })];
+    render(<ExamManagement />);
+    expect(screen.queryByRole('button', { name: /New Configuration/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Edit Term 1 Configuration/ }));
+    expect(screen.getByText('Edit Exam Configuration')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Update Configuration/ }));
+    await waitFor(() => expect(hook.updateConfig).toHaveBeenCalledTimes(1));
+    expect(hook.updateConfig.mock.calls[0][0]).toMatchObject({ configId: 'c1' });
+    expect(hook.createConfig).not.toHaveBeenCalled();
+  });
+
+  it('while editing, the term and year cannot be changed (that would move the configuration)', () => {
+    hook.configs = [base('c1', '2026-03-01')];
+    render(<ExamManagement />);
+    fireEvent.click(screen.getByTitle('Edit configuration'));
+    const selects = screen.getByText('Edit Exam Configuration').closest('div.relative')!.querySelectorAll('select');
+    expect((selects[0] as HTMLSelectElement).disabled).toBe(true);
+    expect((selects[1] as HTMLSelectElement).disabled).toBe(true);
+  });
+
+  it('a term with no configuration still gets one through New Configuration', async () => {
+    hook.configs = [];
+    render(<ExamManagement />);
+    fireEvent.click(screen.getByRole('button', { name: /New Configuration/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Save Configuration/ }));
+    await waitFor(() => expect(hook.createConfig).toHaveBeenCalledTimes(1));
+    expect(hook.updateConfig).not.toHaveBeenCalled();
+  });
+});
+

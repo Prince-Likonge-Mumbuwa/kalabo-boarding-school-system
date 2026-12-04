@@ -22,6 +22,7 @@ import {
 import { useExamConfig } from '@/hooks/useExamConfig';
 import type { ExamConfig, ExamConfigInput, TermName } from '@/types/exam';
 import { getTermByName } from '@/utils/academicTerm';
+import { pickTermConfig } from '@/services/resultsGrid';
 import { deadlineProblems, deadlineStatus, formatDay, DEADLINE_BADGE } from '@/services/resultsDeadlines';
 import { useSchoolClasses } from '@/hooks/useSchoolClasses';
 import { NotWrittenByPicker } from '@/components/exams/NotWrittenByPicker';
@@ -38,7 +39,10 @@ type ExamType = 'week4' | 'week8' | 'endOfTerm';
 interface TermGroup {
   term: TermName;
   year: number;
+  /** The term's one configuration (empty when it has none yet). */
   configs: ExamConfig[];
+  /** Older saved versions that are no longer used (from before there was one per term). */
+  older: ExamConfig[];
 }
 
 interface ExamFormData {
@@ -123,31 +127,31 @@ export default function ExamManagement() {
     updateConfig,
     deleteConfig,
     copyConfigs,
+    retireOlderVersions,
     refetch
   } = useExamConfig({ year: selectedYear });
 
-  // Filter configs for selected term
-  const currentConfig = useMemo(() => {
-    if (!configs) return null;
-    return configs.find(c => c.term === selectedTerm) || null;
-  }, [configs, selectedTerm]);
+  /** The one configuration a term uses (the same choice every results screen makes). */
+  const configOfTerm = (term: TermName, year: number): ExamConfig | null =>
+    pickTermConfig((configs ?? []) as ExamConfig[], term, year) ?? null;
 
-  // Group configs by term for display
+  // The selected term's configuration
+  const currentConfig = useMemo(
+    () => pickTermConfig((configs ?? []) as ExamConfig[], selectedTerm, selectedYear) ?? null,
+    [configs, selectedTerm, selectedYear]
+  );
+
+  // One configuration per term for display; older saved versions are set aside
   const groupedConfigs = useMemo<TermGroup[]>(() => {
     if (!configs) return [];
 
     const terms: TermName[] = ['Term 1', 'Term 2', 'Term 3'];
     return terms.map(term => {
-      const termConfigs = configs.filter(c => c.term === term);
-      return {
-        term,
-        year: selectedYear,
-        configs: termConfigs.sort(
-          (a, b) =>
-            new Date(b.createdAt ?? 0).getTime() -
-            new Date(a.createdAt ?? 0).getTime()
-        )
-      };
+      const used = pickTermConfig(configs as ExamConfig[], term, selectedYear);
+      const older = (configs as ExamConfig[]).filter(
+        c => c.term === term && c.id !== used?.id && c.isActive !== false
+      );
+      return { term, year: selectedYear, configs: used ? [used] : [], older };
     });
   }, [configs, selectedYear]);
 
@@ -184,9 +188,9 @@ export default function ExamManagement() {
   );
 
   // Reset form
-  const resetForm = () => {
+  const resetForm = (term: TermName = selectedTerm) => {
     setFormData({
-      term: selectedTerm,
+      term,
       year: selectedYear,
       week4: true,
       week8: true,
@@ -273,8 +277,10 @@ export default function ExamManagement() {
         createdBy: user?.uid
       };
 
-      if (editingConfig) {
-        await updateConfig({ configId: editingConfig.id, updates: configData });
+      // One configuration per term: a term that already has one is edited, never added to.
+      const target = editingConfig ?? (formData.year === selectedYear ? configOfTerm(formData.term, formData.year) : null);
+      if (target) {
+        await updateConfig({ configId: target.id, updates: configData });
         alert('Exam configuration updated successfully!');
       } else {
         await createConfig(configData);
@@ -315,6 +321,11 @@ export default function ExamManagement() {
   const handleCopyConfigs = async () => {
     if (!copyFromYear || !copyFromTerm) {
       alert('Please select both year and term to copy from');
+      return;
+    }
+
+    const existing = configOfTerm(selectedTerm, selectedYear);
+    if (existing && !confirm(`${selectedTerm} ${selectedYear} already has a configuration. Copying will replace it with the settings of ${copyFromTerm} ${copyFromYear}. Continue?`)) {
       return;
     }
 
@@ -408,6 +419,11 @@ export default function ExamManagement() {
 
               <button
                 onClick={() => {
+                  // One configuration per term: if the term has one, open it to edit.
+                  if (currentConfig) {
+                    handleEditConfig(currentConfig);
+                    return;
+                  }
                   resetForm();
                   setShowConfigModal(true);
                 }}
@@ -418,10 +434,10 @@ export default function ExamManagement() {
                   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
                   ${isMobile ? 'p-2.5' : 'px-4 py-2.5 gap-2'}
                 `}
-                title={isMobile ? 'New config' : undefined}
+                title={isMobile ? (currentConfig ? 'Edit config' : 'New config') : undefined}
               >
-                <Plus size={isMobile ? 18 : 20} />
-                {!isMobile && 'New Configuration'}
+                {currentConfig ? <Edit size={isMobile ? 18 : 20} /> : <Plus size={isMobile ? 18 : 20} />}
+                {!isMobile && (currentConfig ? `Edit ${selectedTerm} Configuration` : 'New Configuration')}
               </button>
             </div>
           </div>
@@ -504,25 +520,45 @@ export default function ExamManagement() {
           </div>
         ) : (
           <div className="space-y-6">
-            {groupedConfigs.map(({ term, year, configs }) => (
+            {groupedConfigs.map(({ term, year, configs, older }) => (
               <div key={term} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
                 {/* Term Header */}
                 <div className="px-4 sm:px-6 py-4 bg-gray-50 border-b border-gray-200">
                   <h2 className="text-lg font-semibold text-gray-900">{term} {year}</h2>
                 </div>
 
+                {/* Older saved versions: no longer used, one configuration per term */}
+                {older.length > 0 && isUserAdmin && (
+                  <div className="px-4 sm:px-6 py-3 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center gap-3 text-sm text-amber-900">
+                    <span>
+                      {older.length} older saved version{older.length === 1 ? '' : 's'} of this term's configuration {older.length === 1 ? 'is' : 'are'} no longer used.
+                      The configuration below is the one in use; edit it to make changes.
+                    </span>
+                    <button
+                      onClick={async () => {
+                        try {
+                          await retireOlderVersions({ term, year });
+                          refetch();
+                        } catch (error: any) {
+                          alert(`Error: ${error.message || 'Failed to remove older versions'}`);
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg border border-amber-300 bg-white font-medium hover:bg-amber-100"
+                    >
+                      Remove older version{older.length === 1 ? '' : 's'}
+                    </button>
+                  </div>
+                )}
+
                 {/* Config Cards */}
                 {configs.length > 0 ? (
                   <div className="divide-y divide-gray-200">
-                    {configs.map((config, index) => (
+                    {configs.map((config) => (
                       <div key={config.id} className="p-4 sm:p-6 hover:bg-gray-50 transition-colors">
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                           {/* Left side - Config info */}
                           <div className="space-y-2">
                             <div className="flex items-center gap-3">
-                              <span className="text-sm font-medium text-gray-500">
-                                Version {configs.length - index}
-                              </span>
                               {getStatusBadge(config)}
                               {config.isCurrentTerm && (
                                 <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
@@ -684,6 +720,13 @@ export default function ExamManagement() {
               {/* Body */}
               <div className="p-5 sm:p-6 space-y-6">
 
+                {/* A term has ONE configuration */}
+                {!editingConfig && formData.year === selectedYear && configOfTerm(formData.term, formData.year) && (
+                  <p role="status" className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">
+                    {formData.term} {formData.year} already has a configuration. Saving will update it, not add another.
+                  </p>
+                )}
+
                 {/* Term & Year */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -693,6 +736,7 @@ export default function ExamManagement() {
                     <select
                       value={formData.term}
                       onChange={(e) => handleFormChange('term', e.target.value as TermName)}
+                      disabled={!!editingConfig}
                       className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                     >
                       <option value="Term 1">Term 1</option>
@@ -707,6 +751,7 @@ export default function ExamManagement() {
                     <select
                       value={formData.year}
                       onChange={(e) => handleFormChange('year', parseInt(e.target.value))}
+                      disabled={!!editingConfig}
                       className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                     >
                       {years.map(year => (

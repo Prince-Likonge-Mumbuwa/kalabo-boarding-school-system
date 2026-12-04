@@ -142,6 +142,17 @@ export const useExamConfig = (filters?: ExamConfigFilters) => {
     },
   });
 
+  // ── Mutation: switch off the older saved versions of a term ────────────
+  const retireOlderMutation = useMutation({
+    mutationFn: ({ term, year }: { term: TermName; year: number }) =>
+      examConfigService.retireOlderVersions(term, year),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: examConfigKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: examConfigKeys.current() });
+      queryClient.invalidateQueries({ queryKey: examConfigKeys.currentList() });
+    },
+  });
+
   return {
     // ── Data ─────────────────────────────────────────────────────────────
     /** Enriched configs (each carries termStartDate, termEndDate, etc.) */
@@ -167,6 +178,7 @@ export const useExamConfig = (filters?: ExamConfigFilters) => {
     deleteConfig: deleteConfigMutation.mutateAsync,
     deactivateConfig: deactivateConfigMutation.mutateAsync,
     copyConfigs: copyConfigsMutation.mutateAsync,
+    retireOlderVersions: retireOlderMutation.mutateAsync,
 
     // ── Refetch ──────────────────────────────────────────────────────────
     refetch: configsQuery.refetch,

@@ -10,7 +10,6 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
-  writeBatch,
   serverTimestamp,
   DocumentData,
   limit,
@@ -58,6 +57,46 @@ function cleanNotWritten(v: any): ExamConfig['notWrittenBy'] {
     if (ids.length) out[k] = ids;
   }
   return Object.keys(out).length ? (out as ExamConfig['notWrittenBy']) : null;
+}
+
+/** A Firestore timestamp, Date, { seconds } or date string as milliseconds (0 when unknown). */
+const toMillis = (v: any): number => {
+  const d = toDate(v) ?? (typeof v === 'string' ? new Date(v) : undefined);
+  const t = d?.getTime();
+  return typeof t === 'number' && !Number.isNaN(t) ? t : 0;
+};
+
+/**
+ * The one configuration a term uses, out of whatever is saved for it: the
+ * newest that is not switched off, else the newest. This is the same choice
+ * `pickTermConfig` (services/resultsGrid.ts) makes for every results screen,
+ * so editing it changes exactly what the school already sees.
+ */
+export function chooseTermDoc<T extends { id: string; data: () => DocumentData }>(docs: T[]): T | null {
+  if (!docs.length) return null;
+  const newestFirst = [...docs].sort((a, b) => toMillis(b.data().createdAt) - toMillis(a.data().createdAt));
+  return newestFirst.find(d => d.data().isActive !== false) ?? newestFirst[0];
+}
+
+/** The saved fields of a configuration, from what the admin entered (one place, so create and update agree). */
+function configFields(data: ExamConfigInput) {
+  return {
+    term: data.term,
+    year: data.year,
+    examTypes: data.examTypes || { week4: true, week8: true, endOfTerm: true },
+    week4Date: data.week4Date ?? null,
+    week8Date: data.week8Date ?? null,
+    endOfTermDate: data.endOfTermDate ?? null,
+    week4Deadline: data.week4Deadline ?? null,
+    week8Deadline: data.week8Deadline ?? null,
+    endOfTermDeadline: data.endOfTermDeadline ?? null,
+    notWrittenBy: cleanNotWritten(data.notWrittenBy),
+    notWrittenReason: data.notWrittenReason ?? null,
+    week4TotalMarks: data.week4TotalMarks ?? 100,
+    week8TotalMarks: data.week8TotalMarks ?? 100,
+    endOfTermTotalMarks: data.endOfTermTotalMarks ?? 100,
+    isActive: true,
+  };
 }
 
 /**
@@ -255,7 +294,10 @@ export const examConfigService = {
   // ═══════════════════════════════════════════════════════════════════════
 
   /**
-   * Create a new exam configuration.
+   * Save the exam configuration of a term. There is ONE per term and year:
+   * if the term already has one, that one is updated in place (nothing new
+   * is added); otherwise it is created. Returns the id of the saved
+   * configuration.
    *
    * Term-window metadata (termStartDate, termEndDate, termLabel, etc.)
    * is derived automatically — callers must NOT supply it.
@@ -266,33 +308,24 @@ export const examConfigService = {
         throw new Error('createConfig requires both `term` and `year`.');
       }
 
-      const configData = {
-        term: data.term,
-        year: data.year,
-        examTypes: data.examTypes || {
-          week4: true,
-          week8: true,
-          endOfTerm: true,
-        },
-        week4Date: data.week4Date ?? null,
-        week8Date: data.week8Date ?? null,
-        endOfTermDate: data.endOfTermDate ?? null,
-        week4Deadline: data.week4Deadline ?? null,
-        week8Deadline: data.week8Deadline ?? null,
-        endOfTermDeadline: data.endOfTermDeadline ?? null,
-        notWrittenBy: cleanNotWritten(data.notWrittenBy),
-        notWrittenReason: data.notWrittenReason ?? null,
-        week4TotalMarks: data.week4TotalMarks ?? 100,
-        week8TotalMarks: data.week8TotalMarks ?? 100,
-        endOfTermTotalMarks: data.endOfTermTotalMarks ?? 100,
-        isActive: true,
+      const configsRef = collection(db, 'examConfigs');
+      const saved = await getDocs(
+        query(configsRef, where('term', '==', data.term), where('year', '==', data.year))
+      );
+      const existing = chooseTermDoc(saved.docs);
+
+      if (existing) {
+        const { term: _t, year: _y, ...changes } = configFields(data);
+        await examConfigService.updateConfig(existing.id, changes);
+        return existing.id;
+      }
+
+      const docRef = await addDoc(configsRef, {
+        ...configFields(data),
         createdBy: data.createdBy,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      };
-
-      const configsRef = collection(db, 'examConfigs');
-      const docRef = await addDoc(configsRef, configData);
+      });
       return docRef.id;
     } catch (error) {
       console.error('Error creating exam config:', error);
@@ -360,7 +393,9 @@ export const examConfigService = {
   // ═══════════════════════════════════════════════════════════════════════
 
   /**
-   * Copy configurations from one term to another.
+   * Copy a term's configuration to another term. The target term keeps ONE
+   * configuration: if it already has one, it is replaced by the copy (the
+   * same document, edited in place); otherwise the copy is created.
    * Term-window metadata is NOT copied — it's always derived at read-time.
    */
   copyConfigs: async (
@@ -371,69 +406,62 @@ export const examConfigService = {
   ): Promise<void> => {
     try {
       const configsRef = collection(db, 'examConfigs');
-      const q = query(
-        configsRef,
-        where('year', '==', fromYear),
-        where('term', '==', fromTerm)
+      const snapshot = await getDocs(
+        query(configsRef, where('year', '==', fromYear), where('term', '==', fromTerm))
       );
+      const source = chooseTermDoc(snapshot.docs);
 
-      const snapshot = await getDocs(q);
-
-      if (snapshot.empty) {
+      if (!source) {
         throw new Error(
           `No configurations found for ${fromTerm} ${fromYear}.`
         );
       }
 
-      const batch = writeBatch(db);
+      const data = source.data();
+      // Deadlines are dates of the source term, and which classes skip a test
+      // is decided per term (e.g. Grade 12 only skips End of Term in Term 3):
+      // neither is carried over. Derived fields are dropped defensively in
+      // case an older version of this service persisted them.
+      const {
+        termStartDate: _ignoreTermStart,
+        termEndDate: _ignoreTermEnd,
+        termLabel: _ignoreTermLabel,
+        termShortLabel: _ignoreTermShort,
+        isCurrentTerm: _ignoreIsCurrent,
+        id: _ignoreId,
+        createdAt: _ignoreCreatedAt,
+        updatedAt: _ignoreUpdatedAt,
+        createdBy: _ignoreCreatedBy,
+        week4Deadline: _ignoreW4Deadline,
+        week8Deadline: _ignoreW8Deadline,
+        endOfTermDeadline: _ignoreEotDeadline,
+        notWrittenBy: _ignoreNotWritten,
+        notWrittenReason: _ignoreNotWrittenReason,
+        ...copyable
+      } = data;
+      const copied = {
+        ...copyable,
+        week4Deadline: null,
+        week8Deadline: null,
+        endOfTermDeadline: null,
+        notWrittenBy: null,
+        notWrittenReason: null,
+        term: toTerm,
+        year: toYear,
+        isActive: true,
+      };
 
-      snapshot.docs.forEach(docSnapshot => {
-        const data = docSnapshot.data();
-        const newConfigRef = doc(collection(db, 'examConfigs'));
-
-        // ── Delete derived fields from the source before copying ──────
-        // (They shouldn't be persisted, but be defensive in case an
-        // older version of this service wrote them.)
-        const {
-          termStartDate: _ignoreTermStart,
-          termEndDate: _ignoreTermEnd,
-          termLabel: _ignoreTermLabel,
-          termShortLabel: _ignoreTermShort,
-          isCurrentTerm: _ignoreIsCurrent,
-          id: _ignoreId,
-          createdAt: _ignoreCreatedAt,
-          updatedAt: _ignoreUpdatedAt,
-          // Deadlines are dates of the source term: never carry them over.
-          week4Deadline: _ignoreW4Deadline,
-          week8Deadline: _ignoreW8Deadline,
-          endOfTermDeadline: _ignoreEotDeadline,
-          // Which classes skip a test is decided per term (e.g. Grade 12
-          // only skips End of Term in Term 3): never carried over.
-          notWrittenBy: _ignoreNotWritten,
-          notWrittenReason: _ignoreNotWrittenReason,
-          ...copyable
-        } = data;
-
-        batch.set(newConfigRef, {
-          ...copyable,
-          week4Deadline: null,
-          week8Deadline: null,
-          endOfTermDeadline: null,
-          notWrittenBy: null,
-          notWrittenReason: null,
-          term: toTerm,
-          year: toYear,
-          isActive: true,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      });
-
-      await batch.commit();
+      const target = chooseTermDoc(
+        (await getDocs(query(configsRef, where('year', '==', toYear), where('term', '==', toTerm)))).docs
+      );
+      if (target) {
+        await updateDoc(doc(db, 'examConfigs', target.id), { ...copied, updatedAt: serverTimestamp() });
+      } else {
+        await addDoc(configsRef, { ...copied, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      }
 
       console.log(
-        `✅ Copied ${snapshot.size} config(s) from ` +
-          `${fromTerm} ${fromYear} → ${toTerm} ${toYear}`
+        `✅ Copied the configuration of ${fromTerm} ${fromYear} → ${toTerm} ${toYear}`
       );
     } catch (error) {
       console.error('Error copying exam configs:', error);
@@ -454,6 +482,39 @@ export const examConfigService = {
   ): Promise<boolean> => {
     const config = await examConfigService.getActiveConfigForTerm(term, year);
     return config !== null;
+  },
+
+  /**
+   * Older saved versions of a term's configuration (from before there was one
+   * per term): every active configuration of the term and year except the
+   * one the school uses. They are no longer used by any screen.
+   */
+  olderVersionsOf: (configs: Array<{ id: string; term: string; year: number; isActive?: boolean; createdAt?: any }>, term: TermName, year: number) => {
+    const mine = configs.filter(c => c.term === term && Number(c.year) === Number(year));
+    const used = chooseTermDoc(mine.map(c => ({ id: c.id, data: () => c as DocumentData })));
+    return mine.filter(c => c.id !== used?.id && c.isActive !== false);
+  },
+
+  /**
+   * Switch off the older saved versions of a term's configuration (not
+   * deleted: they are only marked inactive). Returns how many were switched
+   * off. The configuration the school uses is never touched.
+   */
+  retireOlderVersions: async (term: TermName, year: number): Promise<number> => {
+    try {
+      const snapshot = await getDocs(
+        query(collection(db, 'examConfigs'), where('term', '==', term), where('year', '==', year))
+      );
+      const used = chooseTermDoc(snapshot.docs);
+      const older = snapshot.docs.filter(d => d.id !== used?.id && d.data().isActive !== false);
+      for (const d of older) {
+        await updateDoc(doc(db, 'examConfigs', d.id), { isActive: false, updatedAt: serverTimestamp() });
+      }
+      return older.length;
+    } catch (error) {
+      console.error('Error retiring older exam configs:', error);
+      throw error;
+    }
   },
 
   /**

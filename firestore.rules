@@ -67,6 +67,8 @@ service cloud.firestore {
         'staff_roles', 'admission_settings', 'admissions',
         // Guidance & counselling (one-time sponsor codes)
         'sponsor_codes',
+        // School stores (ledger, requisitions)
+        'stores_items', 'stores_movements', 'stores_requisitions', 'stores_counters',
         // Face recognition (written only by Cloud Functions)
         'face_templates', 'face_status', 'face_audit',
         // Audit trail
@@ -516,6 +518,102 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isAdmin(request.auth.uid)
         && isValidPublication(pubId, request.resource.data);
+      allow delete: if false;
+    }
+
+    // ==================== SCHOOL STORES ====================
+    //
+    // staff_roles/{teacherId}__stores-officer: given by the admin. An ACTIVE
+    // stores officer keeps the stores: receives goods, issues approved
+    // requisitions, and keeps the ledger. See STORES.md.
+    //
+    // stores_items/{id}        stock items and their balance (staff change it)
+    // stores_movements/{id}    the ledger: receipts, issues, write-offs.
+    //                          Written once, never changed, never deleted.
+    // stores_requisitions/{id} a request to take stock out. Anyone may ask;
+    //                          only an admin (Head / Deputy) approves; only the
+    //                          stores officer issues.
+    // stores_counters/{year}   { seq }: numbers the requisitions.
+    function isStoresOfficer() {
+      return isTeacher(request.auth.uid)
+        && exists(/databases/$(database)/documents/staff_roles/$(request.auth.uid + '__stores-officer'))
+        && get(/databases/$(database)/documents/staff_roles/$(request.auth.uid + '__stores-officer')).data.status == 'active';
+    }
+
+    function isStoresStaff() {
+      return isAdmin(request.auth.uid) || isStoresOfficer();
+    }
+
+    match /stores_items/{itemId} {
+      allow read: if isAuthenticated();
+      // A new item starts empty: stock arrives as a receipt.
+      allow create: if isStoresStaff()
+        && request.resource.data.name is string && request.resource.data.name.size() > 1
+        && request.resource.data.unit is string && request.resource.data.unit.size() > 0
+        && request.resource.data.onHand == 0
+        && request.resource.data.lastPrice == 0;
+      allow update: if isStoresStaff()
+        && request.resource.data.onHand is number && request.resource.data.onHand >= 0
+        && request.resource.data.lastPrice is number && request.resource.data.lastPrice >= 0;
+      allow delete: if false;
+    }
+
+    match /stores_movements/{movementId} {
+      allow read: if isStoresStaff();
+      allow create: if isStoresStaff()
+        && request.resource.data.recordedBy == request.auth.uid
+        && request.resource.data.type in ['receipt', 'issue', 'writeoff']
+        && request.resource.data.quantity is number && request.resource.data.quantity > 0
+        && request.resource.data.itemId is string
+        && request.resource.data.date is string;
+      allow update, delete: if false;
+    }
+
+    match /stores_requisitions/{reqId} {
+      allow read: if isStoresStaff()
+        || (isAuthenticated() && resource.data.requestedBy == request.auth.uid);
+      allow create: if isAuthenticated()
+        && request.resource.data.requestedBy == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.kind in ['issue', 'writeoff']
+        && request.resource.data.quantity is number && request.resource.data.quantity > 0
+        && request.resource.data.itemId is string;
+      allow update: if
+        // Head / Deputy (an admin) approves or turns down a waiting request.
+        (
+          isAdmin(request.auth.uid)
+          && resource.data.status == 'pending'
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.decidedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'decidedBy', 'decidedByName', 'decidedAt', 'decisionNote'])
+        )
+        // The stores officer issues an approved request.
+        || (
+          isStoresOfficer()
+          && resource.data.status == 'approved'
+          && request.resource.data.status == 'issued'
+          && request.resource.data.issuedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'issuedBy', 'issuedByName', 'issuedAt', 'movementId'])
+        )
+        // The person who asked (or an admin) cancels it before it is issued.
+        || (
+          (resource.data.requestedBy == request.auth.uid || isAdmin(request.auth.uid))
+          && resource.data.status in ['pending', 'approved']
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'decisionNote', 'decidedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /stores_counters/{year} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.seq == 1;
+      allow update: if isAuthenticated()
+        && request.resource.data.seq == resource.data.seq + 1
+        && request.resource.data.keys().hasOnly(['seq']);
       allow delete: if false;
     }
 

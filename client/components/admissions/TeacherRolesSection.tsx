@@ -1,12 +1,13 @@
 // @/components/admissions/TeacherRolesSection.tsx
 //
 // School-wide roles on the teacher's page in Teacher Management (beside
-// their class assignments): Admissions officer, Guidance & counselling officer.
+// their class assignments): Admissions officer, Guidance & counselling officer, Stores officer.
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, UserPlus } from 'lucide-react';
 import { assignAdmissionsOfficer, endAdmissionsOfficer, listAdmissionsOfficers } from '@/services/admissionsService';
+import { assignStoresOfficer, endStoresOfficer, listStoresOfficers } from '@/services/storesService';
 import { assignGuidanceOfficer, endGuidanceOfficer, listGuidanceOfficers } from '@/services/guidanceService';
 
 type Teacher = { id: string; name: string; email?: string };
@@ -101,6 +102,16 @@ export function TeacherRolesSection(props: { teacher: Teacher; isAdmin: boolean;
           list={listGuidanceOfficers}
           assign={assignGuidanceOfficer}
           end={endGuidanceOfficer}
+        />
+        <RoleRow
+          {...props}
+          title="Stores officer"
+          activeText="Keeps the school stores: receives goods and issues approved requests"
+          assignLabel="Make stores officer"
+          queryKey={['stores', 'officers']}
+          list={listStoresOfficers}
+          assign={assignStoresOfficer}
+          end={endStoresOfficer}
         />
       </div>
     </div>
