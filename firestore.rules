@@ -69,6 +69,8 @@ service cloud.firestore {
         'sponsor_codes',
         // School stores (ledger, requisitions)
         'stores_items', 'stores_movements', 'stores_requisitions', 'stores_counters',
+        // Vehicle and genset log books
+        'fleet_assets', 'fleet_trips', 'fleet_fuel', 'fleet_services',
         // Face recognition (written only by Cloud Functions)
         'face_templates', 'face_status', 'face_audit',
         // Audit trail
@@ -614,6 +616,83 @@ service cloud.firestore {
       allow update: if isAuthenticated()
         && request.resource.data.seq == resource.data.seq + 1
         && request.resource.data.keys().hasOnly(['seq']);
+      allow delete: if false;
+    }
+
+    // ==================== TRANSPORT LOG BOOKS ====================
+    //
+    // staff_roles/{teacherId}__transport-officer: given by the admin. An ACTIVE
+    // transport officer fills the vehicle and genset log books. See FLEET.md.
+    //
+    // fleet_assets/{id}    a vehicle or genset (staff add and edit)
+    // fleet_trips/{id}     a journey or a run
+    // fleet_fuel/{id}      fuel received on a coupon
+    // fleet_services/{id}  a service
+    // Lines are written once and never edited or deleted. Only an admin
+    // (Head / Deputy) may VOID a wrong line, with a reason.
+    function isTransportOfficer() {
+      return isTeacher(request.auth.uid)
+        && exists(/databases/$(database)/documents/staff_roles/$(request.auth.uid + '__transport-officer'))
+        && get(/databases/$(database)/documents/staff_roles/$(request.auth.uid + '__transport-officer')).data.status == 'active';
+    }
+
+    function isFleetStaff() {
+      return isAdmin(request.auth.uid) || isTransportOfficer();
+    }
+
+    function isFleetLine() {
+      return request.resource.data.recordedBy == request.auth.uid
+        && request.resource.data.assetId is string
+        && request.resource.data.date is string
+        && !('voided' in request.resource.data);
+    }
+
+    function isFleetVoid() {
+      return isAdmin(request.auth.uid)
+        && !('voided' in resource.data)
+        && request.resource.data.voided == true
+        && request.resource.data.voidedBy == request.auth.uid
+        && request.resource.data.voidReason is string && request.resource.data.voidReason.size() >= 5
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['voided', 'voidReason', 'voidedBy', 'voidedByName', 'voidedAt']);
+    }
+
+    match /fleet_assets/{assetId} {
+      allow read: if isFleetStaff();
+      allow create: if isFleetStaff()
+        && request.resource.data.kind in ['vehicle', 'genset']
+        && request.resource.data.name is string && request.resource.data.name.size() > 2
+        && request.resource.data.openingReading is number && request.resource.data.openingReading >= 0;
+      // The opening reading is history: it cannot change after the first entry.
+      allow update: if isFleetStaff()
+        && request.resource.data.openingReading == resource.data.openingReading
+        && request.resource.data.kind == resource.data.kind;
+      allow delete: if false;
+    }
+
+    match /fleet_trips/{tripId} {
+      allow read: if isFleetStaff();
+      allow create: if isFleetStaff() && isFleetLine()
+        && request.resource.data.start is number && request.resource.data.finish is number
+        && request.resource.data.finish > request.resource.data.start;
+      allow update: if isFleetVoid();
+      allow delete: if false;
+    }
+
+    match /fleet_fuel/{fuelId} {
+      allow read: if isFleetStaff();
+      allow create: if isFleetStaff() && isFleetLine()
+        && request.resource.data.litres is number && request.resource.data.litres > 0
+        && request.resource.data.couponNo is string && request.resource.data.couponNo.size() > 0;
+      allow update: if isFleetVoid();
+      allow delete: if false;
+    }
+
+    match /fleet_services/{serviceId} {
+      allow read: if isFleetStaff();
+      allow create: if isFleetStaff() && isFleetLine()
+        && request.resource.data.type is string && request.resource.data.type.size() > 2;
+      allow update: if isFleetVoid();
       allow delete: if false;
     }
 

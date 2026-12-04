@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAdmissionsOfficer } from '@/hooks/useAdmissionsOfficer';
 import { useGuidanceOfficer } from '@/hooks/useGuidanceOfficer';
 import { useStoresOfficer } from '@/hooks/useStoresOfficer';
+import { useTransportOfficer } from '@/hooks/useTransportOfficer';
 import { useMyHodRole } from '@/hooks/useDepartments';
 import { useTimetablerRole } from '@/hooks/useTimetableBuilder';
 import { useTeacherClasses, holdsFormTeacherSlot } from '@/hooks/useTeacherClasses';
@@ -28,6 +29,7 @@ import {
   Activity,
   UserPlus,
   Package,
+  Truck,
   Award,
   History,
   CalendarRange,
@@ -93,6 +95,7 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
   const { isOfficer } = useAdmissionsOfficer();
   const { isOfficer: isGuidanceOfficer } = useGuidanceOfficer();
   const { isOfficer: isStoresOfficer } = useStoresOfficer();
+  const { isOfficer: isTransportOfficer } = useTransportOfficer();
   const { role: hodRole } = useMyHodRole();
   const { isTimetabler } = useTimetablerRole();
   // "My Class" is only for a class's form teacher (or the teacher covering them).
@@ -118,6 +121,8 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
     // New academic year: promote learners, graduate the final year.
     // Stock, requests to approve, and the ledger.
     { id: 'stores', label: 'Stores', icon: Package, path: '/dashboard/admin/stores' },
+    // Vehicle and genset log books.
+    { id: 'transport', label: 'Transport', icon: Truck, path: '/dashboard/admin/transport' },
     { id: 'year-transition', label: 'Year Transition', icon: GraduationCap, path: '/dashboard/admin/year-transition' },
     // Who did what, and when.
     { id: 'audit-trail', label: 'Audit Trail', icon: History, path: '/dashboard/admin/audit-trail' },
@@ -138,6 +143,8 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
     ...(isGuidanceOfficer ? [{ id: 'guidance', label: 'Guidance & Counselling', icon: HeartHandshake, path: '/dashboard/teacher/guidance' }] : []),
     // Every teacher can ask for stock; the stores officer (chosen by the admin) keeps it.
     { id: 'stores', label: isStoresOfficer ? 'Stores' : 'Stores Requests', icon: Package, path: '/dashboard/teacher/stores' },
+    // Only for the teacher the admin made transport officer.
+    ...(isTransportOfficer ? [{ id: 'transport', label: 'Transport', icon: Truck, path: '/dashboard/teacher/transport' }] : []),
     // Only for a Head of Department (appointed in Teacher Management).
     ...(hodRole ? [{ id: 'my-department', label: 'My Department', icon: Award, path: '/dashboard/teacher/department' }] : []),
     // A HoD the admin allowed to generate timetables.
