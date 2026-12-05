@@ -6,8 +6,11 @@
  * Fees: granting a teacher access counts as a payment of the term fee
  * (ZMW 300 unless the superAdmin changes it) for the current school term.
  * Once per teacher per term: withdrawing and granting again in the same term
- * records nothing new. Access does not end when a term ends; the console
- * lists granted teachers who have not paid for the current term.
+ * records nothing new. A teacher who prefers to pay monthly is granted for
+ * one month instead: that records the month fee (ZMW 100 unless changed) and
+ * the last day it covers (one month from the grant). Access does not end when
+ * a term or a month ends; the console lists granted teachers who are not
+ * covered today (no fee for the current term and no month still running).
  *
  * Nothing is ever deleted. A wrong entry is voided with a reason and stays
  * in the books (shown struck through, left out of the totals), so every
@@ -16,10 +19,13 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import type { FeePayment, FinanceData, FinanceSummary, FinanceView, SchoolTerm, ServicePayment, TeacherRecord } from "../types.js";
+
+export type FeePeriod = "term" | "month";
 import { AppError } from "../utils/errors.js";
 import { JsonStore } from "../utils/JsonStore.js";
 
 export const DEFAULT_TERM_FEE = 300;
+export const DEFAULT_MONTH_FEE = 100;
 
 /** The school term a date falls in: Term 1 Jan–Apr, Term 2 May–Aug, Term 3 Sep–Dec (as in the school app). */
 export function termOf(date: Date): { term: SchoolTerm; year: number } {
@@ -33,10 +39,29 @@ export function ymd(date: Date): string {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
+/** The last day a month paid for on `start` covers: one month on, less a day (24 Nov → 23 Dec; 31 Jan → 27 Feb). */
+export function monthCoveredUntil(start: string): string {
+  const [y, m, d] = start.split("-").map(Number);
+  const next = new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate()), 12);
+  next.setDate(next.getDate() - 1);
+  return ymd(next);
+}
+
+const nextDay = (day: string): string => {
+  const d = new Date(`${day}T12:00:00`);
+  d.setDate(d.getDate() + 1);
+  return ymd(d);
+};
+
+const isMonth = (p: FeePayment) => p.period === "month";
+/** The last day covered by the teacher's live month payments ("" if none). */
+const lastMonthEnd = (payments: FeePayment[], uid: string) =>
+  payments.filter((p) => p.teacherUid === uid && isMonth(p)).map((p) => p.paidUntil ?? "").sort().pop() ?? "";
+
 const termKey = (t: { term: SchoolTerm; year: number }) => `${t.year} ${t.term}`;
 const live = <T extends { voided?: unknown }>(rows: T[]) => rows.filter((r) => !r.voided);
 
-const empty = (): FinanceData => ({ termFee: DEFAULT_TERM_FEE, payments: [], expenses: [] });
+const empty = (): FinanceData => ({ termFee: DEFAULT_TERM_FEE, monthFee: DEFAULT_MONTH_FEE, payments: [], expenses: [] });
 
 export function summarize(data: FinanceData, teachers: TeacherRecord[], now: Date): FinanceSummary {
   const current = termOf(now);
@@ -47,18 +72,35 @@ export function summarize(data: FinanceData, teachers: TeacherRecord[], now: Dat
 
   // Per term, newest first. Expenses are placed in the term of the day they were paid.
   const terms = new Map<string, { term: SchoolTerm; year: number; received: number; paidOut: number; teachers: number }>();
+  const payers = new Map<string, Set<string>>();
   const row = (t: { term: SchoolTerm; year: number }) => {
     const key = termKey(t);
     if (!terms.has(key)) terms.set(key, { ...t, received: 0, paidOut: 0, teachers: 0 });
     return terms.get(key)!;
   };
   row(current);
-  for (const p of payments) { const r = row(p); r.received += p.amount; r.teachers += 1; }
+  for (const p of payments) {
+    const r = row(p);
+    r.received += p.amount;
+    const key = termKey(p);
+    if (!payers.has(key)) payers.set(key, new Set());
+    payers.get(key)!.add(p.teacherUid); // a teacher who pays month by month counts once
+    r.teachers = payers.get(key)!.size;
+  }
   for (const e of expenses) row(termOf(new Date(`${e.paidOn}T12:00:00`))).paidOut += e.amount;
 
-  const paidNow = new Set(payments.filter((p) => p.term === current.term && p.year === current.year).map((p) => p.teacherUid));
+  const today = ymd(now);
+  const termPaid = new Set(payments.filter((p) => !isMonth(p) && p.term === current.term && p.year === current.year).map((p) => p.teacherUid));
+  const monthRunning = (uid: string) => lastMonthEnd(payments, uid) >= today && lastMonthEnd(payments, uid) !== "";
   // test-mode teachers (TEMPORARY) have access without paying: not listed as owing
-  const unpaid = teachers.filter((t) => t.access === "granted" && !t.testMode && !paidNow.has(t.uid)).map((t) => ({ uid: t.uid, name: t.name, email: t.email }));
+  const granted = teachers.filter((t) => t.access === "granted" && !t.testMode);
+  const unpaid = granted
+    .filter((t) => !termPaid.has(t.uid) && !monthRunning(t.uid))
+    .map((t) => ({ uid: t.uid, name: t.name, email: t.email, ...(lastMonthEnd(payments, t.uid) ? { lastMonthEnded: lastMonthEnd(payments, t.uid) } : {}) }));
+  const monthly = granted
+    .filter((t) => !termPaid.has(t.uid) && monthRunning(t.uid))
+    .map((t) => ({ uid: t.uid, name: t.name, email: t.email, paidUntil: lastMonthEnd(payments, t.uid) }))
+    .sort((a, b) => a.paidUntil.localeCompare(b.paidUntil));
 
   return {
     currentTerm: current,
@@ -67,6 +109,7 @@ export function summarize(data: FinanceData, teachers: TeacherRecord[], now: Dat
     balance: received - paidOut,
     byTerm: [...terms.values()].sort((a, b) => b.year - a.year || b.term.localeCompare(a.term)),
     unpaid,
+    monthly,
   };
 }
 
@@ -80,6 +123,7 @@ export class FinanceService {
   private async data(): Promise<FinanceData> {
     const d = await this.store.read();
     d.termFee ??= DEFAULT_TERM_FEE;
+    d.monthFee ??= DEFAULT_MONTH_FEE;
     d.payments ??= [];
     d.expenses ??= [];
     return d;
@@ -90,6 +134,7 @@ export class FinanceService {
     const byNewest = <T extends { recordedAt: string }>(a: T, b: T) => b.recordedAt.localeCompare(a.recordedAt);
     return {
       termFee: d.termFee,
+      monthFee: d.monthFee ?? DEFAULT_MONTH_FEE,
       payments: [...d.payments].sort((a, b) => b.receivedOn.localeCompare(a.receivedOn) || byNewest(a, b)),
       expenses: [...d.expenses].sort((a, b) => b.paidOn.localeCompare(a.paidOn) || byNewest(a, b)),
       summary: summarize(d, teachers, this.clock()),
@@ -97,36 +142,61 @@ export class FinanceService {
   }
 
   /**
-   * A teacher was just granted access: record the term fee for the current
-   * term, unless they already have a payment for it. Returns the new entry, if any.
+   * A teacher was just granted access: record the fee, unless they are already
+   * covered. `term` (the default) records the term fee for the current term,
+   * once per term. `month` records the month fee for one month from today,
+   * unless a term fee or a month still running already covers them.
+   * Returns the new entry, if any.
    */
-  async recordGrant(teacher: TeacherRecord): Promise<FeePayment | null> {
+  async recordGrant(teacher: TeacherRecord, period: FeePeriod = "term"): Promise<FeePayment | null> {
     await this.data();
     return this.store.update((d) => {
       const now = this.clock();
       const t = termOf(now);
-      if (live(d.payments).some((p) => p.teacherUid === teacher.uid && p.term === t.term && p.year === t.year)) return null;
-      const payment: FeePayment = {
+      const today = ymd(now);
+      const live_ = live(d.payments);
+      const termPaid = live_.some((p) => p.teacherUid === teacher.uid && !isMonth(p) && p.term === t.term && p.year === t.year);
+      const base = {
         id: randomUUID(), teacherUid: teacher.uid, teacherName: teacher.name, teacherEmail: teacher.email,
-        term: t.term, year: t.year, amount: d.termFee, receivedOn: ymd(now), recordedAt: now.toISOString(), source: "grant",
+        term: t.term, year: t.year, receivedOn: today, recordedAt: now.toISOString(), source: "grant" as const,
       };
+      let payment: FeePayment;
+      if (period === "month") {
+        const running = lastMonthEnd(live_, teacher.uid);
+        if (termPaid || (running && running >= today)) return null;
+        payment = { ...base, amount: d.monthFee ?? DEFAULT_MONTH_FEE, period: "month", paidUntil: monthCoveredUntil(today) };
+      } else {
+        if (termPaid) return null;
+        payment = { ...base, amount: d.termFee, period: "term" };
+      }
       d.payments.push(payment);
       return payment;
     });
   }
 
-  /** A payment entered by hand (a teacher already granted, or a late payment). */
-  async addPayment(input: { teacher: TeacherRecord; term: SchoolTerm; year: number; amount?: number; receivedOn?: string; reference?: string; note?: string }): Promise<FeePayment> {
+  /**
+   * A payment entered by hand (a teacher already granted, or a late payment).
+   * A month payment starts today, or the day after the month a teacher is
+   * still running, so paying early does not lose days.
+   */
+  async addPayment(input: { teacher: TeacherRecord; term: SchoolTerm; year: number; period?: FeePeriod; amount?: number; receivedOn?: string; reference?: string; note?: string }): Promise<FeePayment> {
     await this.data();
     return this.store.update((d) => {
       const { teacher, term, year } = input;
-      if (live(d.payments).some((p) => p.teacherUid === teacher.uid && p.term === term && p.year === year))
+      const period: FeePeriod = input.period ?? "term";
+      if (period === "term" && live(d.payments).some((p) => p.teacherUid === teacher.uid && !isMonth(p) && p.term === term && p.year === year))
         throw new AppError(409, `${teacher.name} has already paid for ${term} ${year}. Void that entry first to replace it.`, "already_paid");
       const now = this.clock();
+      const receivedOn = input.receivedOn ?? ymd(now);
+      let monthFields: { paidUntil: string } | undefined;
+      if (period === "month") {
+        const running = lastMonthEnd(live(d.payments), teacher.uid);
+        monthFields = { paidUntil: monthCoveredUntil(running >= receivedOn ? nextDay(running) : receivedOn) };
+      }
       const payment: FeePayment = {
         id: randomUUID(), teacherUid: teacher.uid, teacherName: teacher.name, teacherEmail: teacher.email,
-        term, year, amount: input.amount ?? d.termFee, receivedOn: input.receivedOn ?? ymd(now), recordedAt: now.toISOString(),
-        source: "manual", ...(input.reference ? { reference: input.reference } : {}), ...(input.note ? { note: input.note } : {}),
+        term, year, amount: input.amount ?? (period === "month" ? d.monthFee ?? DEFAULT_MONTH_FEE : d.termFee), receivedOn, recordedAt: now.toISOString(),
+        source: "manual", period, ...monthFields, ...(input.reference ? { reference: input.reference } : {}), ...(input.note ? { note: input.note } : {}),
       };
       d.payments.push(payment);
       return payment;
@@ -176,5 +246,11 @@ export class FinanceService {
   async setTermFee(amount: number): Promise<number> {
     await this.data();
     return this.store.update((d) => (d.termFee = amount));
+  }
+
+  /** The fee for one month. Entries already recorded keep the amount they were recorded with. */
+  async setMonthFee(amount: number): Promise<number> {
+    await this.data();
+    return this.store.update((d) => (d.monthFee = amount));
   }
 }

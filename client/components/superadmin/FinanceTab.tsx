@@ -28,7 +28,7 @@ function exportCsv(finance: FinanceView) {
   const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const rows: (string | number)[][] = [['Date', 'Type', 'Who', 'Details', 'Term', 'Money in (ZMW)', 'Money out (ZMW)', 'Reference', 'Status']];
   const entries = [
-    ...finance.payments.map((p) => ({ date: p.receivedOn, row: [p.receivedOn, 'Teacher fee', p.teacherName, `${p.teacherEmail}${p.source === 'grant' ? ' · recorded on access grant' : ''}${p.note ? ` · ${p.note}` : ''}`, `${p.term} ${p.year}`, p.amount.toFixed(2), '', p.reference ?? '', p.voided ? `VOIDED: ${p.voided.reason}` : 'OK'] })),
+    ...finance.payments.map((p) => ({ date: p.receivedOn, row: [p.receivedOn, 'Teacher fee', p.teacherName, `${p.teacherEmail}${p.source === 'grant' ? ' · recorded on access grant' : ''}${p.note ? ` · ${p.note}` : ''}`, p.period === 'month' ? `1 month, until ${p.paidUntil ?? ''}` : `${p.term} ${p.year}`, p.amount.toFixed(2), '', p.reference ?? '', p.voided ? `VOIDED: ${p.voided.reason}` : 'OK'] })),
     ...finance.expenses.map((e) => ({ date: e.paidOn, row: [e.paidOn, 'Paid to provider', e.provider, e.description, '', '', e.amount.toFixed(2), e.reference ?? '', e.voided ? `VOIDED: ${e.voided.reason}` : 'OK'] })),
   ].sort((a, b) => a.date.localeCompare(b.date));
   rows.push(...entries.map((e) => e.row));
@@ -65,6 +65,7 @@ export function FinanceTab({ finance }: { finance?: FinanceView }) {
   const [refs, setRefs] = useState<Record<string, string>>({});
   const [expense, setExpense] = useState({ paidOn: today(), provider: '', description: '', amount: '', reference: '' });
   const [fee, setFee] = useState('');
+  const [monthFee, setMonthFee] = useState('');
 
   if (!finance)
     return <EmptyState icon={<Wallet size={22} />} title="Finances need the updated AI server">Restart the AI server on the PC so it loads the new version, then reload this page.</EmptyState>;
@@ -73,8 +74,9 @@ export function FinanceTab({ finance }: { finance?: FinanceView }) {
   const current = `${summary.currentTerm.term} ${summary.currentTerm.year}`;
   const thisTerm = summary.byTerm.find((t) => t.term === summary.currentTerm.term && t.year === summary.currentTerm.year);
 
-  const recordFee = (uid: string) => void run(() => superAdminApi.recordFee({
-    teacherUid: uid, term: summary.currentTerm.term, year: summary.currentTerm.year, reference: refs[uid]?.trim() || undefined,
+  const monthPrice = finance.monthFee ?? 100;
+  const recordFee = (uid: string, period: 'term' | 'month' = 'term') => void run(() => superAdminApi.recordFee({
+    teacherUid: uid, term: summary.currentTerm.term, year: summary.currentTerm.year, period, reference: refs[uid]?.trim() || undefined,
   }));
   const addExpense = async (e: FormEvent) => {
     e.preventDefault();
@@ -88,6 +90,11 @@ export function FinanceTab({ finance }: { finance?: FinanceView }) {
     const amount = Number(fee);
     if (amount > 0 && (await run(() => superAdminApi.setTermFee(amount)))) setFee('');
   };
+  const saveMonthFee = async (e: FormEvent) => {
+    e.preventDefault();
+    const amount = Number(monthFee);
+    if (amount > 0 && (await run(() => superAdminApi.setMonthFee(amount)))) setMonthFee('');
+  };
 
   return (
     <div className="space-y-6">
@@ -95,7 +102,7 @@ export function FinanceTab({ finance }: { finance?: FinanceView }) {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-gray-600">
-          Pilot bookkeeping in ZMW. Granting a teacher access records the term fee of <span className="font-semibold text-gray-900">{zmw(finance.termFee)}</span> for {current}.
+          Pilot bookkeeping in ZMW. Granting a teacher access records the term fee of <span className="font-semibold text-gray-900">{zmw(finance.termFee)}</span> for {current}, or the monthly fee of <span className="font-semibold text-gray-900">{zmw(monthPrice)}</span> when granted for one month.
         </p>
         <Button variant="outline" onClick={() => exportCsv(finance)} className="h-9 shrink-0 gap-2 rounded-lg"><Download size={16} /> Export CSV</Button>
       </div>
@@ -110,19 +117,39 @@ export function FinanceTab({ finance }: { finance?: FinanceView }) {
       {summary.unpaid.length > 0 && (
         <Card padded={false}>
           <div className="p-5 pb-3 sm:p-6 sm:pb-3">
-            <CardTitle title={`Not paid for ${current}`} hint="These teachers have access but no fee recorded for this term. Record the payment when you receive it, or withdraw their access." right={<Pill tone="amber">{summary.unpaid.length}</Pill>} />
+            <CardTitle title={`Not paid for ${current}`} hint="These teachers have access but are not covered today: no fee for this term and no month still running. Record the payment when you receive it, or withdraw their access." right={<Pill tone="amber">{summary.unpaid.length}</Pill>} />
           </div>
           <ul className="divide-y divide-gray-100 border-t border-gray-200">
             {summary.unpaid.map((t) => (
               <li key={t.uid} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-gray-900">{t.name}</p>
+                  <p className="truncate text-xs text-gray-500">{t.email}{t.lastMonthEnded ? ` · month ended ${day(t.lastMonthEnded)}` : ''}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <TextInput aria-label={`Payment reference for ${t.name}`} placeholder="Reference (optional)" value={refs[t.uid] ?? ''} onChange={(e) => setRefs((r) => ({ ...r, [t.uid]: e.target.value }))} className="h-8 min-w-0 flex-1 text-xs sm:w-44" />
+                  <Button size="sm" disabled={busy} onClick={() => recordFee(t.uid)} className="h-8 shrink-0 rounded-lg bg-blue-600 hover:bg-blue-700">Record term {zmw(finance.termFee)}</Button>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => recordFee(t.uid, 'month')} className="h-8 shrink-0 rounded-lg border-blue-300 text-blue-700 hover:bg-blue-50">Record 1 month {zmw(monthPrice)}</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {(summary.monthly?.length ?? 0) > 0 && (
+        <Card padded={false}>
+          <div className="p-5 pb-3 sm:p-6 sm:pb-3">
+            <CardTitle title="Paying monthly" hint="Covered by a month, not a term. Soonest to run out first. When a month ends they move to the list above." right={<Pill tone="green">{summary.monthly!.length}</Pill>} />
+          </div>
+          <ul className="divide-y divide-gray-100 border-t border-gray-200">
+            {summary.monthly!.map((t) => (
+              <li key={t.uid} className="flex items-center gap-3 px-5 py-3 sm:px-6">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-gray-900">{t.name}</p>
                   <p className="truncate text-xs text-gray-500">{t.email}</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <TextInput aria-label={`Payment reference for ${t.name}`} placeholder="Reference (optional)" value={refs[t.uid] ?? ''} onChange={(e) => setRefs((r) => ({ ...r, [t.uid]: e.target.value }))} className="h-8 min-w-0 flex-1 text-xs sm:w-44" />
-                  <Button size="sm" disabled={busy} onClick={() => recordFee(t.uid)} className="h-8 shrink-0 rounded-lg bg-blue-600 hover:bg-blue-700">Record {zmw(finance.termFee)}</Button>
-                </div>
+                <span className="shrink-0 text-xs text-gray-700">covered until <span className="font-semibold">{day(t.paidUntil)}</span></span>
               </li>
             ))}
           </ul>
@@ -133,7 +160,7 @@ export function FinanceTab({ finance }: { finance?: FinanceView }) {
         <Card padded={false}>
           <div className="p-5 pb-3 sm:p-6 sm:pb-3"><CardTitle title="Fees received" hint="Newest first. Voided entries are struck through and left out of the totals." /></div>
           {finance.payments.length === 0 ? (
-            <EmptyState icon={<ArrowDownCircle size={22} />} title="No fees yet">Granting a teacher access in the Access section records their fee here.</EmptyState>
+            <EmptyState icon={<ArrowDownCircle size={22} />} title="No fees yet">Granting a teacher access in the Access section records their fee here (term or one month).</EmptyState>
           ) : (
             <ul className="divide-y divide-gray-100 border-t border-gray-200">
               {finance.payments.map((p: FeePayment) => (
@@ -141,7 +168,7 @@ export function FinanceTab({ finance }: { finance?: FinanceView }) {
                   <div className="min-w-0 flex-1">
                     <p className={cn('truncate text-sm font-medium text-gray-900', p.voided && 'text-gray-400 line-through')}>{p.teacherName}</p>
                     <p className="truncate text-xs text-gray-500">
-                      {day(p.receivedOn)} · {p.term} {p.year} · {p.source === 'grant' ? 'on access grant' : 'entered by hand'}{p.reference ? ` · ref ${p.reference}` : ''}
+                      {day(p.receivedOn)} · {p.period === 'month' ? `1 month, until ${p.paidUntil ? day(p.paidUntil) : '?'}` : `${p.term} ${p.year}`} · {p.source === 'grant' ? 'on access grant' : 'entered by hand'}{p.reference ? ` · ref ${p.reference}` : ''}
                     </p>
                     <VoidedNote entry={p} />
                   </div>
@@ -232,15 +259,26 @@ export function FinanceTab({ finance }: { finance?: FinanceView }) {
           </div>
         </Card>
 
-        <Card>
-          <CardTitle title="Term fee" hint="What one teacher pays per term. Changing it affects new entries only." />
-          <form onSubmit={saveFee} className="flex items-end gap-2">
-            <Field label="Fee (ZMW)" htmlFor="term-fee" className="flex-1">
-              <TextInput id="term-fee" type="number" inputMode="decimal" min="1" step="0.01" placeholder={String(finance.termFee)} value={fee} onChange={(e) => setFee(e.target.value)} />
-            </Field>
-            <Button type="submit" variant="outline" disabled={busy || !(Number(fee) > 0)} className="h-10 rounded-lg">Save</Button>
-          </form>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardTitle title="Term fee" hint="What one teacher pays per term. Changing it affects new entries only." />
+            <form onSubmit={saveFee} className="flex items-end gap-2">
+              <Field label="Fee (ZMW)" htmlFor="term-fee" className="flex-1">
+                <TextInput id="term-fee" type="number" inputMode="decimal" min="1" step="0.01" placeholder={String(finance.termFee)} value={fee} onChange={(e) => setFee(e.target.value)} />
+              </Field>
+              <Button type="submit" variant="outline" disabled={busy || !(Number(fee) > 0)} className="h-10 rounded-lg">Save</Button>
+            </form>
+          </Card>
+          <Card>
+            <CardTitle title="Monthly fee" hint="What one teacher pays for one month of access. Changing it affects new entries only." />
+            <form onSubmit={saveMonthFee} className="flex items-end gap-2">
+              <Field label="Fee (ZMW)" htmlFor="month-fee" className="flex-1">
+                <TextInput id="month-fee" type="number" inputMode="decimal" min="1" step="0.01" placeholder={String(monthPrice)} value={monthFee} onChange={(e) => setMonthFee(e.target.value)} />
+              </Field>
+              <Button type="submit" variant="outline" disabled={busy || !(Number(monthFee) > 0)} className="h-10 rounded-lg">Save</Button>
+            </form>
+          </Card>
+        </div>
       </div>
     </div>
   );

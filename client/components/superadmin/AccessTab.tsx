@@ -21,7 +21,7 @@ export function AccessTab({ teachers, settings }: { teachers: AiTeacher[]; setti
   const [filter, setFilter] = useState<AccessState | 'all'>('all');
   const [search, setSearch] = useState('');
   const setMode = (accessMode: AiSettings['accessMode']) => void run(() => superAdminApi.updateSettings({ accessMode }));
-  const setAccess = (uid: string, access: AccessState) => void run(() => superAdminApi.setAccess(uid, access));
+  const setAccess = (uid: string, access: AccessState, period?: 'term' | 'month') => void run(() => superAdminApi.setAccess(uid, access, period));
   // TEMPORARY (testing): access without a fee; ending it withdraws access.
   const setTestMode = (t: AiTeacher, on: boolean) => {
     if (!on && !window.confirm(`End test mode for ${t.name}? Their access to the AI tools is withdrawn. No fee is recorded.`)) return;
@@ -64,14 +64,14 @@ export function AccessTab({ teachers, settings }: { teachers: AiTeacher[]; setti
         <FlaskConical size={18} className="mt-0.5 shrink-0" />
         <p>
           <strong className="font-semibold">Test mode (temporary):</strong> gives a teacher access to the AI tools <strong className="font-semibold">without recording the term fee</strong>. Ending it withdraws their access.
-          Use <strong className="font-semibold">Grant</strong> for a teacher who has really paid: that records the fee and ends test mode.
+          Use <strong className="font-semibold">Grant term</strong> or <strong className="font-semibold">Grant 1 month</strong> for a teacher who has really paid: that records the fee and ends test mode.
           {testing > 0 && <> {testing} teacher{testing === 1 ? ' is' : 's are'} in test mode now.</>}
         </p>
       </div>
 
       <Card padded={false}>
         <div className="p-5 pb-4 sm:p-6 sm:pb-4">
-          <CardTitle title="Teachers" hint="Everyone who has opened AI Tools. Granting access records the teacher's term fee in Finances (once per term)." />
+          <CardTitle title="Teachers" hint="Everyone who has opened AI Tools. Grant term records the term fee in Finances (once per term); Grant 1 month records the monthly fee for a teacher who pays monthly." />
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="-mx-1 flex gap-1 overflow-x-auto px-1">
               {(['all', 'pending', 'granted', 'revoked'] as const).map((f) => (
@@ -108,7 +108,8 @@ export function AccessTab({ teachers, settings }: { teachers: AiTeacher[]; setti
                     ? <Pill tone="amber"><FlaskConical size={12} /> Test mode · no fee</Pill>
                     : <Pill tone={STATE[t.access].tone}>{STATE[t.access].label}</Pill>}
                   <span className="ml-auto flex flex-wrap justify-end gap-2 sm:ml-2">
-                    {(t.access !== 'granted' || t.testMode) && <Button size="sm" disabled={busy} onClick={() => setAccess(t.uid, 'granted')} className="h-8 rounded-lg bg-blue-600 hover:bg-blue-700">Grant</Button>}
+                    {(t.access !== 'granted' || t.testMode) && <Button size="sm" disabled={busy} onClick={() => setAccess(t.uid, 'granted', 'term')} className="h-8 rounded-lg bg-blue-600 hover:bg-blue-700">Grant term</Button>}
+                    {(t.access !== 'granted' || t.testMode) && <Button size="sm" variant="outline" disabled={busy} onClick={() => setAccess(t.uid, 'granted', 'month')} className="h-8 rounded-lg border-blue-300 text-blue-700 hover:bg-blue-50">Grant 1 month</Button>}
                     {t.access !== 'revoked' && !t.testMode && <Button size="sm" variant="outline" disabled={busy} onClick={() => setAccess(t.uid, 'revoked')} className="h-8 rounded-lg">Withdraw</Button>}
                     {/* TEMPORARY (testing) */}
                     {t.testMode

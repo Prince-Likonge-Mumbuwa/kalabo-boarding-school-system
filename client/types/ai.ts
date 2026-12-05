@@ -241,6 +241,10 @@ export interface FeePayment {
   receivedOn: string;
   recordedAt: string;
   source: 'grant' | 'manual';
+  /** What the fee covers: the term (default, and every older entry) or one month. */
+  period?: 'term' | 'month';
+  /** For a month: the last day covered (YYYY-MM-DD). */
+  paidUntil?: string;
   reference?: string;
   note?: string;
   voided?: Voided;
@@ -260,6 +264,8 @@ export interface ServicePayment {
 
 export interface FinanceView {
   termFee: number;
+  /** Absent only when the AI server has not been restarted with the monthly option. */
+  monthFee?: number;
   payments: FeePayment[];
   expenses: ServicePayment[];
   summary: {
@@ -268,7 +274,8 @@ export interface FinanceView {
     paidOut: number;
     balance: number;
     byTerm: { term: SchoolTerm; year: number; received: number; paidOut: number; teachers: number }[];
-    unpaid: { uid: string; name: string; email: string }[];
+    unpaid: { uid: string; name: string; email: string; lastMonthEnded?: string }[];
+    monthly?: { uid: string; name: string; email: string; paidUntil: string }[];
   };
 }
 

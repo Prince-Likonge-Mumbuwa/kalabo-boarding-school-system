@@ -54,6 +54,10 @@ export interface FeePayment {
   recordedAt: string;
   /** "grant": recorded when access was granted; "manual": entered by the superAdmin. */
   source: "grant" | "manual";
+  /** What the fee covers: the whole term (the default, and every older entry) or one month. */
+  period?: "term" | "month";
+  /** For a month: the last day covered (YYYY-MM-DD). */
+  paidUntil?: string;
   reference?: string; // receipt, mobile money or bank reference
   note?: string;
   voided?: Voided;
@@ -74,6 +78,8 @@ export interface ServicePayment {
 export interface FinanceData {
   /** The fee for one term, ZMW. */
   termFee: number;
+  /** The fee for one month, ZMW (for teachers who pay monthly). */
+  monthFee?: number;
   payments: FeePayment[];
   expenses: ServicePayment[];
 }
@@ -85,12 +91,15 @@ export interface FinanceSummary {
   paidOut: number;
   balance: number;
   byTerm: { term: SchoolTerm; year: number; received: number; paidOut: number; teachers: number }[];
-  /** Granted teachers with no fee recorded for the current term. */
-  unpaid: { uid: string; name: string; email: string }[];
+  /** Granted teachers not covered today: no fee for the current term and no month still running. */
+  unpaid: { uid: string; name: string; email: string; lastMonthEnded?: string }[];
+  /** Granted teachers covered by a month (not a term) and the last day of it. */
+  monthly: { uid: string; name: string; email: string; paidUntil: string }[];
 }
 
 export interface FinanceView {
   termFee: number;
+  monthFee: number;
   payments: FeePayment[];
   expenses: ServicePayment[];
   summary: FinanceSummary;
