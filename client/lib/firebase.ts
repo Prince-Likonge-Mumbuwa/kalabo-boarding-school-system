@@ -2,6 +2,7 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore"; // Add this import
+import { DEMO_MODE, DEMO_DATABASE_ID } from "./demoMode";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -14,4 +15,6 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app); // Add this export
+// Demo mode (lib/demoMode.ts): this browser uses the separate "demo"
+// database with the fictional school; the real database is not touched.
+export const db = DEMO_MODE ? getFirestore(app, DEMO_DATABASE_ID) : getFirestore(app);

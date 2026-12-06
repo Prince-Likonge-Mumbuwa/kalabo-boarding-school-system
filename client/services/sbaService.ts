@@ -40,7 +40,9 @@ import type {
   SbaSchoolOverview,
   SbaSchoolOverviewRow,
   SbaForm,
+  SbaTransferIn,
 } from '@/types/sba';
+import { SBA_FORM_LIST, mergeTasks, recomputeRecord, validateCarried } from './sbaTransfer';
 
 // ==================== COLLECTIONS ====================
 
@@ -249,6 +251,34 @@ function buildResultId(
 ): string {
   const safeSubject = subjectId.replace(/[^A-Za-z0-9]/g, '_');
   return `${studentDocumentId}_${safeSubject}_${examYear}`;
+}
+
+// ==================== TRANSFER IN (input) ====================
+
+/** One subject's marks brought from the previous school. */
+export interface TransferInSubject {
+  subjectId: string;            // normalized, as SBA Entry uses it
+  subjectCode: string;
+  teacherId?: string;
+  teacherName?: string;
+  carried: Partial<Record<SbaForm, Array<number | null>>>;
+}
+
+export interface SaveTransferInInput {
+  learnerId: string;            // learner document id
+  customStudentId: string;
+  studentName: string;
+  classId: string;
+  className: string;
+  level: number;                // learner's current form (1–4)
+  examYear: number;
+  fromSchool: string;
+  fromCentre?: string;
+  receivedOn: string;           // YYYY-MM-DD
+  note?: string;
+  recordedBy: string;
+  recordedByName: string;
+  subjects: TransferInSubject[];
 }
 
 // ==================== SERVICE ====================
@@ -482,6 +512,200 @@ class SbaService {
       console.error('Error fetching SBA results for class:', error);
       return [];
     }
+  }
+
+  /** Every SBA record of one learner (all subjects), optionally one exam year. */
+  async getSbaResultsForStudent(learnerId: string, examYear?: number): Promise<SbaResult[]> {
+    try {
+      const q = query(this.resultsCollection, where('studentId', '==', learnerId));
+      const snap = await getDocs(q);
+      return snap.docs
+        .map(d => d.data() as SbaResult)
+        .filter(r => examYear === undefined || r.examYear === examYear);
+    } catch (error) {
+      console.error('Error fetching SBA results for learner:', error);
+      return [];
+    }
+  }
+
+  /**
+   * The SBA subjects taught in a class (from teacher_assignments), with the
+   * same subjectId SBA Entry uses, so carried marks land on the same record.
+   * If the class has no assignments yet, every configured subject is listed.
+   */
+  async getSbaSubjectsForClass(classId: string): Promise<Array<{
+    subjectId: string;
+    subjectName: string;
+    subjectCode: string;
+    teacherId?: string;
+    teacherName?: string;
+    config: SbaConfig;
+  }>> {
+    const allConfigs = await this.getAllConfigs();
+    const configByNormalized = new Map<string, SbaConfig>();
+    allConfigs.forEach(c => {
+      configByNormalized.set(normalizeSubjectName(c.subjectName), c);
+      c.aliases.forEach(a => configByNormalized.set(normalizeSubjectName(a), c));
+    });
+
+    const rows: Array<{
+      subjectId: string; subjectName: string; subjectCode: string;
+      teacherId?: string; teacherName?: string; config: SbaConfig;
+    }> = [];
+    try {
+      const snap = await getDocs(query(this.assignmentsCollection, where('classId', '==', classId)));
+      const seen = new Set<string>();
+      for (const d of snap.docs) {
+        const data = d.data();
+        const raw = data.subject || '';
+        if (!raw || raw === 'Form Teacher') continue;
+        const normalized = normalizeSubjectName(raw);
+        const cfg = configByNormalized.get(normalized);
+        if (!cfg || seen.has(cfg.subjectCode)) continue;
+        seen.add(cfg.subjectCode);
+        rows.push({
+          subjectId: normalized,
+          subjectName: cfg.subjectName,
+          subjectCode: cfg.subjectCode,
+          teacherId: data.teacherId,
+          teacherName: data.teacherName,
+          config: cfg,
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching class subjects for SBA:', error);
+    }
+    if (rows.length === 0) {
+      allConfigs.forEach(cfg =>
+        rows.push({
+          subjectId: normalizeSubjectName(cfg.subjectName),
+          subjectName: cfg.subjectName,
+          subjectCode: cfg.subjectCode,
+          config: cfg,
+        })
+      );
+    }
+    return rows.sort((a, b) => a.subjectName.localeCompare(b.subjectName));
+  }
+
+  /** Class name and form level (1–4) for a class id. */
+  async getClassInfo(classId: string): Promise<{ name: string; level: number } | null> {
+    const snap = await getDoc(doc(this.classesCollection, classId));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    return { name: d.name || d.className || '', level: Number(d.level) || 0 };
+  }
+
+  // ---------- TRANSFER IN ----------
+
+  /**
+   * Write the SBA marks a learner brought from their previous school into
+   * their normal SBA records (one per subject, same id SBA Entry uses).
+   *
+   *  • This school's own task marks always win; carried marks fill the rest.
+   *  • Form totals, raw %, weighted score and level are recomputed.
+   *  • `transferIn` on the record remembers the previous school and exactly
+   *    which marks were carried (shown in SBA Entry and on the printout).
+   *  • Saving again replaces the earlier carried marks for those subjects.
+   */
+  async saveTransferInSba(input: SaveTransferInInput): Promise<{ count: number; results: SbaResult[] }> {
+    if (!input.fromSchool.trim()) throw new Error("Enter the previous school's name.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.receivedOn)) throw new Error('Enter the date the marks were received.');
+
+    const configs = await this.getAllConfigs();
+    const byCode = new Map(configs.map(c => [c.subjectCode, c]));
+
+    const problems: string[] = [];
+    for (const s of input.subjects) {
+      const cfg = byCode.get(s.subjectCode);
+      if (!cfg) { problems.push(`No SBA set-up for subject ${s.subjectCode}.`); continue; }
+      problems.push(...validateCarried(s.carried, cfg, input.level));
+    }
+    if (problems.length) throw new Error(problems.join(' '));
+
+    const now = new Date().toISOString();
+    const batch = writeBatch(db);
+    const written: SbaResult[] = [];
+
+    for (const s of input.subjects) {
+      const cfg = byCode.get(s.subjectCode)!;
+      const subjectId = normalizeSubjectName(s.subjectId);
+      const id = buildResultId(input.learnerId, subjectId, input.examYear);
+      const snap = await getDoc(doc(this.resultsCollection, id));
+      const existing = snap.exists() ? (snap.data() as SbaResult) : null;
+
+      // Take out marks carried last time, so a correction replaces them.
+      const ownTasks = (form: SbaForm): Array<number | null> => {
+        const t = (existing?.[`${form}Tasks` as 'form1Tasks'] ?? []) as Array<number | null>;
+        const prev = existing?.transferIn?.carried?.[form];
+        if (!prev) return t;
+        return t.map((v, i) => (prev[i] !== null && prev[i] !== undefined && prev[i] === v ? null : v));
+      };
+
+      const tasksByForm = {} as Record<SbaForm, Array<number | null>>;
+      const carried: Partial<Record<SbaForm, Array<number | null>>> = {};
+      for (const form of SBA_FORM_LIST) {
+        const count = cfg.sbaForms.includes(form) ? cfg.tasksPerForm[form] ?? 0 : 0;
+        const c = s.carried[form];
+        const merged = mergeTasks(ownTasks(form), c, count);
+        tasksByForm[form] = merged.tasks.some(v => v !== null) ? merged.tasks : [];
+        if (merged.fromCarried.some(Boolean)) {
+          carried[form] = merged.tasks.map((v, i) => (merged.fromCarried[i] ? v : null));
+        }
+      }
+      const { marks, totals } = recomputeRecord(tasksByForm, cfg);
+
+      const transferIn: SbaTransferIn = {
+        fromSchool: input.fromSchool.trim(),
+        ...(input.fromCentre?.trim() ? { fromCentre: input.fromCentre.trim() } : {}),
+        receivedOn: input.receivedOn,
+        ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+        carried,
+        recordedBy: input.recordedBy,
+        recordedByName: input.recordedByName,
+        recordedAt: now,
+      };
+
+      const result: SbaResult = {
+        id,
+        studentId: input.learnerId,
+        customStudentId: input.customStudentId,
+        studentName: input.studentName,
+        classId: input.classId,
+        className: input.className,
+        form: String(input.level),
+        subjectId,
+        subjectName: cfg.subjectName,
+        subjectCode: cfg.subjectCode,
+        teacherId: existing?.teacherId || s.teacherId || input.recordedBy,
+        teacherName: existing?.teacherName || s.teacherName || input.recordedByName,
+        form1Mark: marks.form1,
+        form2Mark: marks.form2,
+        form3Mark: marks.form3,
+        form1Tasks: tasksByForm.form1,
+        form2Tasks: tasksByForm.form2,
+        form3Tasks: tasksByForm.form3,
+        sbaRawTotal: totals.sbaRawTotal,
+        sbaRawMax: totals.sbaRawMax,
+        sbaRawPercentage: totals.sbaRawPercentage,
+        sbaWeightPercent: cfg.sbaWeightPercent,
+        weightedSbaScore: totals.weightedSbaScore,
+        sbaOnlyCompetencyLevel: totals.sbaOnlyCompetencyLevel,
+        sbaOnlyCompetencyLabel: totals.sbaOnlyCompetencyLabel,
+        transferIn,
+        examYear: input.examYear,
+        status: existing?.status ?? 'draft',
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      };
+
+      // No merge: transferIn must be replaced whole (old carried keys cleared).
+      batch.set(doc(this.resultsCollection, id), result);
+      written.push(result);
+    }
+
+    await batch.commit();
+    return { count: written.length, results: written };
   }
 
   // ---------- SAVE ----------
@@ -958,4 +1182,4 @@ class SbaService {
 export const sbaService = new SbaService();
 
 // Re-export utils for convenience
-export { normalizeSubjectName, resolveSubjectCode };
+export { normalizeSubjectName, resolveSubjectCode };

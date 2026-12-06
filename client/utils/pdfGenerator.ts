@@ -1,4 +1,5 @@
 // @/utils/pdfGenerator.ts
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { PDFDocument, rgb, StandardFonts, PDFImage } from 'pdf-lib';
 import { Learner } from '@/types/school';
 import { embedSchoolLogo } from '@/lib/schoolLogo';
@@ -25,7 +26,7 @@ export const generateClassListPDF = async ({
   learners,
   format,
   includeStats,
-  schoolName = 'KALABO BOARDING SECONDARY SCHOOL',
+  schoolName = SCHOOL_NAME_CAPS,
   academicYear
 }: PDFGenerationOptions): Promise<void> => {
   try {
@@ -531,7 +532,7 @@ export const generateClassListPDF = async ({
 export const generateLearnerReportPDF = async (
   learner: Learner,
   className: string,
-  schoolName: string = 'KALABO BOARDING SECONDARY SCHOOL'
+  schoolName: string = SCHOOL_NAME_CAPS
 ): Promise<void> => {
   try {
     const pdfDoc = await PDFDocument.create();
@@ -839,4 +840,4 @@ export const generateLearnerReportPDF = async (
     console.error('Error generating learner report:', error);
     throw error;
   }
-};
+};

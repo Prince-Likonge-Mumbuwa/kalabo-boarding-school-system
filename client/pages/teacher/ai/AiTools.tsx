@@ -1,5 +1,6 @@
 // @/pages/teacher/ai/AiTools.tsx — the AI Tools home: a welcome banner with
 // today's allowance, one card per tool and the teacher's latest documents.
+import { SCHOOL_NAME as SCHOOL_NAME_TITLE } from '@/lib/school';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, FileText, FolderOpen, Sparkles } from 'lucide-react';
@@ -61,7 +62,7 @@ function Hub({ session }: { session: TeacherAiSession }) {
           </div>
         </div>
         <span className="hidden h-32 w-32 shrink-0 items-center justify-center rounded-[2rem] bg-white p-2.5 shadow-xl ring-4 ring-white/20 md:flex lg:h-36 lg:w-36">
-          <img src={SCHOOL_LOGO_URL} alt="Kalabo Boarding Secondary School crest" className="h-full w-full object-contain" />
+          <img src={SCHOOL_LOGO_URL} alt={`${SCHOOL_NAME_TITLE} crest`} className="h-full w-full object-contain" />
         </span>
         </div>
       </section>

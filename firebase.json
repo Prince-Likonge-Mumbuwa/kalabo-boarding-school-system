@@ -1,10 +1,22 @@
 {
-  "firestore": {
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
-  },
+  "firestore": [
+    {
+      "database": "(default)",
+      "rules": "firestore.rules",
+      "indexes": "firestore.indexes.json"
+    },
+    {
+      "database": "demo",
+      "rules": "firestore.rules",
+      "indexes": "firestore.indexes.json"
+    }
+  ],
   "emulators": {
-    "firestore": { "port": 8085 },
-    "ui": { "enabled": false }
+    "firestore": {
+      "port": 8085
+    },
+    "ui": {
+      "enabled": false
+    }
   }
 }

@@ -1,4 +1,5 @@
 // @/services/pdf/teacherListPDF.ts - COMPLETE FIXED VERSION
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { PDFDocument, rgb, StandardFonts, PDFImage } from 'pdf-lib';
 import { embedSchoolLogo } from '@/lib/schoolLogo';
 
@@ -153,7 +154,7 @@ export const generateTeacherListPDF = async ({
   classes,
   teacherAssignments,
   filterInfo,
-  schoolName = 'KALABO BOARDING SECONDARY SCHOOL',
+  schoolName = SCHOOL_NAME_CAPS,
   schoolAddress = 'P.O BOX 930096',
 }: TeacherListPDFOptions): Promise<Uint8Array> => {
   try {
@@ -731,4 +732,4 @@ export const generateTeacherListPDF = async ({
       }`
     );
   }
-};
+};

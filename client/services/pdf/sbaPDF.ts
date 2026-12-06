@@ -7,6 +7,7 @@
 //   • Alternating-row tables with header fill
 //   • Signature footer, page counter, legend row
 
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import {
   PDFDocument,
   rgb,
@@ -17,11 +18,12 @@ import {
   RGB,
 } from 'pdf-lib';
 import type { SbaConfig, SbaResult } from '@/types/sba';
+import type { TransferRecordRow } from '@/services/sbaTransfer';
 import { embedSchoolLogo } from '@/lib/schoolLogo';
 
 // ==================== BRANDING ====================
 
-const SCHOOL_NAME = 'KALABO BOARDING SECONDARY SCHOOL';
+const SCHOOL_NAME = SCHOOL_NAME_CAPS;
 const MINISTRY = 'MINISTRY OF EDUCATION';
 
 // ==================== COLORS (mirrors reportCardPDFLib.ts) ====================
@@ -922,6 +924,202 @@ export async function generateInternalSbaOverview(
   downloadPdf(bytes, `Internal_SBA_${input.subject.subjectCode}_${input.className.replace(/\s+/g, '_')}_${input.examYear}.pdf`);
 }
 
+// ==================== PUBLIC: LEARNER SBA TRANSFER RECORD ====================
+
+export interface SbaTransferRecordInput {
+  learner: {
+    name: string;
+    studentId: string;
+    className: string;
+    level: number;          // current form
+    gender?: string;
+  };
+  examYear: number;
+  rows: TransferRecordRow[];
+  /** Previous school, when some marks were carried in. */
+  carriedFrom?: string;
+  /** Where the learner is going, if known (printed on the record). */
+  goingTo?: string;
+  preparedBy?: string;
+}
+
+/**
+ * A learner's SBA record for a transfer: every subject, every form total and
+ * every task mark, so the receiving school can continue the SBA.
+ * Marks that this school itself received from an earlier school are marked †.
+ */
+export async function generateSbaTransferRecord(input: SbaTransferRecordInput): Promise<void> {
+  const doc = await PDFDocument.create();
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const fonts: Fonts = { regular, bold };
+  const logo = await embedSchoolLogo(doc);
+  const ctx: DocContext = { doc, fonts, logo };
+
+  const forms = [1, 2, 3].filter(n => n <= Math.max(1, Math.min(3, input.learner.level)));
+  const fmtPct = (v: number) => (v >= 0 ? `${v}%` : '—');
+  const fmtW = (r: TransferRecordRow) => (r.weighted >= 0 ? `${r.weighted.toFixed(2)}/${r.weightPercent}` : '—');
+
+  // ---- Summary table: one row per subject ----
+  const formColW = 60;
+  const summaryCols: Column[] = [
+    { key: 'subject', label: 'Subject', width: CONTENT_WIDTH - 46 - formColW * forms.length - 52 - 70 - 40, align: 'left', bold: true },
+    { key: 'code', label: 'Code', width: 46, align: 'center', color: textMuted },
+    ...forms.map(n => ({ key: `f${n}`, label: `Form ${n}`, width: formColW, align: 'center' as const })),
+    { key: 'pct', label: 'SBA %', width: 52, align: 'center', bold: true },
+    { key: 'weighted', label: 'Weighted', width: 70, align: 'center' },
+    { key: 'level', label: 'Level', width: 40, align: 'center', isLevel: true },
+  ];
+  const summaryRows: TableRow[] = input.rows.map(r => {
+    const row: TableRow = {
+      subject: r.subjectName,
+      code: r.subjectCode,
+      pct: fmtPct(r.percentage),
+      weighted: fmtW(r),
+      level: r.level > 0 ? String(r.level) : '—',
+      _level: r.level,
+    };
+    forms.forEach(n => {
+      const f = r.forms[n - 1];
+      row[`f${n}`] = f.notUsed ? 'n/a' : `${f.total}${f.carried ? ' †' : ''}`;
+    });
+    return row;
+  });
+
+  // ---- Task table: one row per subject × form that has tasks ----
+  const taskCols: Column[] = [
+    { key: 'subject', label: 'Subject', width: 170, align: 'left', bold: true },
+    { key: 'form', label: 'Form', width: 50, align: 'center' },
+    { key: 'tasks', label: 'Task marks (in order)', width: CONTENT_WIDTH - 170 - 50 - 70, align: 'left' },
+    { key: 'total', label: 'Total', width: 70, align: 'center', bold: true },
+  ];
+  const taskRows: TableRow[] = [];
+  input.rows.forEach(r => {
+    forms.forEach(n => {
+      const f = r.forms[n - 1];
+      if (f.notUsed || !f.tasks) return;
+      taskRows.push({
+        subject: r.subjectName,
+        form: `F${n}`,
+        tasks: f.tasks + (f.carried ? '  †' : ''),
+        total: f.total,
+      });
+    });
+  });
+
+  const ROW_H = 19;
+  const subtitle = `Learner SBA record for transfer · Candidates sitting ECSEOL ${input.examYear}`;
+
+  // Page 1: header, learner panel, summary. Task rows continue on later pages if needed.
+  let page = doc.addPage(PAGE_SIZE);
+  const pages: PDFPage[] = [page];
+  let y = drawHeader(ctx, page, 'SBA TRANSFER RECORD', subtitle);
+
+  y = drawInfoPanel(
+    ctx,
+    page,
+    y,
+    [
+      ['Learner:', input.learner.name],
+      ['Exam No./ID:', input.learner.studentId],
+      ['Class:', input.learner.className],
+    ],
+    [
+      ['Form:', `Form ${input.learner.level}`],
+      ['Exam year:', String(input.examYear)],
+      ['Going to:', input.goingTo || '________________'],
+    ]
+  );
+
+  if (input.carriedFrom) {
+    page.drawText(`† Marks received from ${input.carriedFrom} when the learner transferred in.`, {
+      x: MARGIN, y, size: 8.5, font: fonts.regular, color: primaryBlue,
+    });
+    y -= 16;
+  }
+
+  const newPage = () => {
+    page = doc.addPage(PAGE_SIZE);
+    pages.push(page);
+    y = drawHeader(ctx, page, 'SBA TRANSFER RECORD', subtitle);
+  };
+
+  const drawTable = (title: string, cols: Column[], rows: TableRow[]) => {
+    if (y < 150) newPage();
+    page.drawText(title, { x: MARGIN, y, size: 10.5, font: fonts.bold, color: navy });
+    y -= 8;
+    y = drawTableHeader(ctx, page, y, cols);
+    rows.forEach((row, i) => {
+      if (y - ROW_H < 110) {
+        newPage();
+        page.drawText(`${title} (continued)`, { x: MARGIN, y, size: 10.5, font: fonts.bold, color: navy });
+        y -= 8;
+        y = drawTableHeader(ctx, page, y, cols);
+      }
+      y = drawTableRow(ctx, page, y, i, cols, row, ROW_H);
+    });
+    y -= 16;
+  };
+
+  if (summaryRows.length === 0) {
+    page.drawText('No SBA marks have been recorded for this learner.', {
+      x: MARGIN, y, size: 10, font: fonts.regular, color: textMuted,
+    });
+    y -= 24;
+  } else {
+    drawTable('SBA by subject', summaryCols, summaryRows);
+    if (taskRows.length) drawTable('Task marks', taskCols, taskRows);
+  }
+
+  // Legend + signatures on the last page
+  if (y < 170) newPage();
+  y = drawLegend(page, fonts, y, [
+    'x = Absent',
+    'nc = Not conducted',
+    '· = Not yet done',
+    '* = Form incomplete',
+    '† = From previous school',
+  ]);
+
+  const sigY = Math.max(y - 44, 96);
+  const sigW = 130;
+  const sigGap = 20;
+  const sigStartX = MARGIN;
+  ['Form Teacher', 'Head Teacher', 'Date'].forEach((label, i) => {
+    const x = sigStartX + i * (sigW + sigGap);
+    page.drawLine({ start: { x, y: sigY }, end: { x: x + sigW, y: sigY }, thickness: 0.7, color: textMuted });
+    const lw = fonts.regular.widthOfTextAtSize(label, 8);
+    page.drawText(label, { x: x + (sigW - lw) / 2, y: sigY - 10, size: 8, font: fonts.regular, color: textMuted });
+  });
+  // School stamp box
+  const stampW = 80;
+  page.drawRectangle({
+    x: PAGE_WIDTH - MARGIN - stampW, y: sigY - 14, width: stampW, height: 56,
+    borderColor: border, borderWidth: 0.8,
+  });
+  const st = 'School stamp';
+  page.drawText(st, {
+    x: PAGE_WIDTH - MARGIN - stampW + (stampW - fonts.regular.widthOfTextAtSize(st, 7.5)) / 2,
+    y: sigY + 18, size: 7.5, font: fonts.regular, color: textMuted,
+  });
+
+  pages.forEach((p, i) =>
+    drawFooter(
+      p,
+      fonts,
+      i + 1,
+      pages.length,
+      i === pages.length - 1
+        ? `Give this record to the learner for the receiving school.${input.preparedBy ? ` Prepared by ${input.preparedBy}.` : ''}`
+        : undefined
+    )
+  );
+
+  const bytes = await doc.save();
+  const safe = input.learner.name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  downloadPdf(bytes, `SBA_Transfer_Record_${safe || input.learner.studentId}.pdf`);
+}
+
 // ==================== DOWNLOAD ====================
 
 function downloadPdf(bytes: Uint8Array, filename: string): void {
@@ -940,4 +1138,4 @@ function downloadPdf(bytes: Uint8Array, filename: string): void {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-}
+}

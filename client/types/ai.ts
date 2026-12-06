@@ -1,6 +1,7 @@
 // @/types/ai.ts — data shapes shared with the AI server (mirror of
 // ai-server/src/types.ts). Keep the two files in step.
 
+import { SCHOOL_NAME as SCHOOL_NAME_TITLE } from '@/lib/school';
 export const FEATURE_KEYS = ['lessonPlan', 'schemeOfWork', 'assessment', 'recordOfWork', 'learnerNotes', 'eFile'] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
@@ -488,13 +489,13 @@ export const EFILE_SECTIONS: EFileSectionInfo[] = [
     id: 'vision', ref: '1', label: 'Section 1', title: 'Vision', source: 'entries', entryName: 'vision',
     description: "The vision of the Ministry of Education and of the school, as displayed at the school.",
     system: 'The vision of the Ministry, the school and your department comes in from the school\u2019s settings (written by the administrator).',
-    template: "## Vision of the Ministry of Education\n________________________________________________\n\n## Vision of Kalabo Boarding Secondary School\n________________________________________________\n\n## Vision of the Mathematics Department\n________________________________________________",
+    template: "## Vision of the Ministry of Education\n________________________________________________\n\n## Vision of " + SCHOOL_NAME_TITLE + "\n________________________________________________\n\n## Vision of the Mathematics Department\n________________________________________________",
   },
   {
     id: 'mission', ref: '2', label: 'Section 2', title: 'Mission Statement', source: 'entries', entryName: 'mission statement',
     description: 'The mission statement of the Ministry, the school and the department.',
     system: 'The mission statements come in from the school\u2019s settings (written by the administrator).',
-    template: "## Mission statement of the Ministry of Education\n________________________________________________\n\n## Mission statement of Kalabo Boarding Secondary School\n________________________________________________\n\n## Mission statement of the Mathematics Department\n________________________________________________",
+    template: "## Mission statement of the Ministry of Education\n________________________________________________\n\n## Mission statement of " + SCHOOL_NAME_TITLE + "\n________________________________________________\n\n## Mission statement of the Mathematics Department\n________________________________________________",
   },
   {
     id: 'workPlan', ref: '3', label: 'Section 3', title: 'Individual Work Plan', source: 'entries', entryName: 'work plan',

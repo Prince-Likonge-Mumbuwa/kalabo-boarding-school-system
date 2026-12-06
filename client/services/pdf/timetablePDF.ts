@@ -9,11 +9,12 @@
 //   • a class timetable      (cells: subject · teacher · room)
 //   • the master timetable   (one page per class)
 
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type PDFImage } from 'pdf-lib';
 import { embedSchoolLogo } from '@/lib/schoolLogo';
 import { SCHOOL_BELL } from '@/services/timetableModel';
 
-export const SCHOOL_NAME = 'KALABO BOARDING SECONDARY SCHOOL';
+export const SCHOOL_NAME = SCHOOL_NAME_CAPS;
 
 export interface TimetableCell {
   day: 1 | 2 | 3 | 4 | 5;

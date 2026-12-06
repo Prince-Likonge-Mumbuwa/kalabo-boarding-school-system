@@ -15,6 +15,7 @@
 //
 // Everything that needs a browser (fonts, the logo, drawing SVG to PNG) comes
 // in through `PdfKit`, so the layout can also run in tests (efilePDF.spec.ts).
+import { SCHOOL_SHORT_NAME } from '@/lib/school';
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { startsTeacherPage } from '@/lib/teacherPage';
@@ -558,7 +559,7 @@ async function start(kit: PdfKit, title: string) {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   pdf.setTitle(title);
-  pdf.setProducer('Kalabo Boarding SRS · AI Tools');
+  pdf.setProducer(`${SCHOOL_SHORT_NAME} SRS · AI Tools`);
   pdf.setCreator('pdf-lib');
   const [regular, bold, italic, boldItalic, mono] = await Promise.all([
     pdf.embedFont(kit.fonts.regular, { subset: true }),

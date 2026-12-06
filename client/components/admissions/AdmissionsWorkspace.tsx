@@ -10,6 +10,7 @@ import { SponsorSelect } from '@/components/guidance/SponsorSelect';
 import { SELF_SPONSORED, sponsorLabel } from '@/services/guidancePlan';
 import { useSponsorList } from '@/hooks/useSponsorList';
 import { useEffect, useMemo, useState } from 'react';
+import { LearnerSbaDialog } from '@/components/sba/LearnerSbaDialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -246,6 +247,8 @@ function AdmitForm(props: {
   const [dupes, setDupes] = useState<ExistingLearnerLite[] | null>(null);
   const [done, setDone] = useState<{ record: AdmissionRecord; reason: string } | null>(null);
   const [faceOpen, setFaceOpen] = useState(false);
+  // After a transfer-in admission: type in the SBA marks the learner brought
+  const [sbaOpen, setSbaOpen] = useState(false);
 
   useEffect(() => {
     if (!settings.levels.some(l => levelKey(l) === levelKey(form.level))) {
@@ -306,10 +309,19 @@ function AdmitForm(props: {
             <Printer size={15} /> Print admission slip
           </button>
           <CaptureFaceNowButton onClick={() => setFaceOpen(true)} />
+          {r.admissionType === 'transfer_in' && r.classType === 'form' && (
+            <button
+              onClick={() => setSbaOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium"
+            >
+              <ClipboardList size={15} /> Record SBA from previous school
+            </button>
+          )}
           <button
             onClick={() => {
               setDone(null);
               setFaceOpen(false);
+              setSbaOpen(false);
               setForm(emptyForm(form.level, year));
               setAllergiesText('');
             }}
@@ -321,6 +333,16 @@ function AdmitForm(props: {
         <LearnerFaceDialog
           learner={faceOpen ? { id: r.learnerId, studentId: r.studentId, fullName: r.fullName, className: r.className } : null}
           onClose={() => setFaceOpen(false)}
+        />
+        {r.admissionType === 'transfer_in' && r.classType === 'form' && (
+          <p className="text-xs text-gray-600 mt-3">
+            A learner transferring in must present their SBA marks for continuity. Record them now, or later from the
+            learner's SBA button in the class list.
+          </p>
+        )}
+        <LearnerSbaDialog
+          learner={sbaOpen ? { id: r.learnerId, studentId: r.studentId, fullName: r.fullName, classId: r.classId, className: r.className, previousSchool: r.previousSchool } : null}
+          onClose={() => setSbaOpen(false)}
         />
       </Card>
     );

@@ -10,6 +10,7 @@
 // states (no children / no results) and surfaces the server's actual
 // message instead of a blanket "Something went wrong. Please try again."
 
+import { DEMO_MODE } from '@/lib/demoMode';
 import type { Functions } from 'firebase/functions';
 import type { resultsService } from '@/services/resultsService';
 import type { SponsorReports } from '@/services/guidanceService';
@@ -154,7 +155,9 @@ function isUnreachable(code: string, message?: string): boolean {
 }
 
 /** Once the function is found missing, later calls go straight to Firestore. */
-let directMode = false;
+// In demo mode the portal function (real database) is never asked: the
+// portals read the demo school straight from the demo database.
+let directMode = DEMO_MODE;
 
 /**
  * Ask the function; if it cannot be reached, do the same work in the
@@ -336,4 +339,4 @@ export const portalApi = {
       async () => { await portalDirect.sponsorRedeem(clean); return { ok: true as const }; }
     );
   },
-};
+};

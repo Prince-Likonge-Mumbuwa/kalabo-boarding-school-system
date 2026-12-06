@@ -4,6 +4,7 @@
 // form/grade), then every learner's report card — the same card the admin
 // and parents download — in the same order.
 
+import { SCHOOL_NAME_CAPS, SCHOOL_NAME as SCHOOL_NAME_TITLE } from '@/lib/school';
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { embedSchoolLogo } from '@/lib/schoolLogo';
 import { generateReportCardPDF } from './reportCardPDFLib';
@@ -67,7 +68,7 @@ async function coverPages(pdf: PDFDocument, input: SponsorPdfInput) {
         const s = 56 / logo.height;
         page.drawImage(logo, { x: M, y: y - 56, width: logo.width * s, height: 56 });
       }
-      page.drawText('KALABO BOARDING SECONDARY SCHOOL', { x: M + 70, y: y - 18, size: 14, font: bold, color: navy });
+      page.drawText(SCHOOL_NAME_CAPS, { x: M + 70, y: y - 18, size: 14, font: bold, color: navy });
       page.drawText("Sponsored learners' report cards", { x: M + 70, y: y - 36, size: 11, font: regular, color: dark });
       page.drawText(`${safe(input.term)} ${input.year}`, { x: M + 70, y: y - 51, size: 10, font: regular, color: muted });
       y -= 76;
@@ -164,7 +165,7 @@ export async function generateSponsorReportsPDF(
 ): Promise<Uint8Array> {
   const out = await PDFDocument.create();
   out.setTitle(safe(`${input.sponsorName} - ${input.term} ${input.year} report cards`));
-  out.setAuthor('Kalabo Boarding Secondary School');
+  out.setAuthor(SCHOOL_NAME_TITLE);
   await coverPages(out, input);
 
   // Cards that show the same exams are drawn together (one call each run),

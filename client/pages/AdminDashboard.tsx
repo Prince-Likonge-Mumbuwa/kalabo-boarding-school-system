@@ -12,6 +12,7 @@
 // "Head teacher" focus puts the term (performance) first; "Operations" puts
 // today (registers, lessons, staff) first — remembered per browser.
 
+import { SCHOOL_NAME as SCHOOL_NAME_TITLE } from '@/lib/school';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -65,7 +66,7 @@ import { AttentionStrip, Change, EnrolmentBars, LiveClock, MeterRow, Panel, Spar
 import { CountdownText } from '@/components/results/DeadlineCountdown';
 import { cn } from '@/lib/utils';
 
-const SCHOOL = 'Kalabo Boarding Secondary School';
+const SCHOOL = SCHOOL_NAME_TITLE;
 type Focus = 'head' | 'ops';
 const FOCUS_KEY = 'nerve-centre-focus';
 

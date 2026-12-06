@@ -1,4 +1,5 @@
 // @/pages/teacher/MyClass.tsx
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useSchoolClasses } from '@/hooks/useSchoolClasses';
 import { useSchoolLearners } from '@/hooks/useSchoolLearners';
@@ -34,6 +35,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ScanFace,
+  ClipboardList,
 } from 'lucide-react';
 import { useDebounce } from '@/hooks/useDebounce';
 
@@ -42,6 +44,7 @@ import { IndividualLearnerModal } from '@/components/IndividualLearnerModal';
 import { SuccessModal } from '@/components/SuccessModal';
 import { CaptureFaceNowButton, LearnerFaceDialog, type FaceLearner } from '@/components/face/LearnerFace';
 import { EditLearnerModal } from '@/components/EditLearnerModal';
+import { LearnerSbaDialog } from '@/components/sba/LearnerSbaDialog';
 import { PDFDownloadModal } from '@/components/PDFDownloadModal';
 import { BulkActionsModal } from '@/components/BulkActionsModal';
 import { ConfirmationModal } from '@/components/ConfirmationModal';
@@ -107,6 +110,8 @@ export default function MyClass() {
 
   // Success modal data
   const [faceLearner, setFaceLearner] = useState<FaceLearner | null>(null);
+  // Learner whose SBA transfer dialog is open (marks from previous school / record to print)
+  const [sbaLearner, setSbaLearner] = useState<Learner | null>(null);
   const [successData, setSuccessData] = useState<{
     title: string;
     message: string;
@@ -372,7 +377,7 @@ export default function MyClass() {
 
     setConfirmationConfig({
       title: 'Archive Learner',
-      message: `Are you sure you want to archive ${learnerName}? They will be removed from ${myClass.name} but their data will be preserved.`,
+      message: `Are you sure you want to archive ${learnerName}? They will be removed from ${myClass.name} but their data will be preserved. If ${learnerName} is leaving on transfer, print their SBA record first (SBA button) and give it to them.`,
       type: 'archive',
       confirmText: 'Archive',
       cancelText: 'Cancel',
@@ -561,7 +566,7 @@ export default function MyClass() {
         learners: classLearners,
         format,
         includeStats,
-        schoolName: 'KALABO BOARDING SECONDARY SCHOOL',
+        schoolName: SCHOOL_NAME_CAPS,
         academicYear: myClass.year.toString(),
       });
 
@@ -1263,6 +1268,15 @@ export default function MyClass() {
                             <Edit size={12} />
                             Edit
                           </button>
+                          {myClass?.type !== 'grade' && (
+                            <button
+                              onClick={() => setSbaLearner(learner)}
+                              className="flex-1 py-1.5 text-xs bg-indigo-50 text-indigo-700 rounded hover:bg-indigo-100 flex items-center justify-center gap-1"
+                            >
+                              <ClipboardList size={12} />
+                              SBA
+                            </button>
+                          )}
                           <button
                             onClick={() => handleRemoveLearner(learner.id)}
                             className="flex-1 py-1.5 text-xs bg-amber-100 text-amber-700 rounded hover:bg-amber-200 flex items-center justify-center gap-1"
@@ -1373,6 +1387,15 @@ export default function MyClass() {
                               >
                                 <Edit size={16} />
                               </button>
+                              {myClass?.type !== 'grade' && (
+                                <button
+                                  onClick={() => setSbaLearner(learner)}
+                                  className="text-indigo-600 hover:text-indigo-800 p-1"
+                                  title="SBA: marks from previous school / transfer record"
+                                >
+                                  <ClipboardList size={16} />
+                                </button>
+                              )}
                               <button
                                 onClick={() => handleRemoveLearner(learner.id)}
                                 className="text-amber-600 hover:text-amber-800 p-1"
@@ -1537,8 +1560,12 @@ export default function MyClass() {
             )}
           </SuccessModal>
           <LearnerFaceDialog learner={faceLearner} onClose={() => setFaceLearner(null)} />
+          <LearnerSbaDialog
+            learner={sbaLearner ? { id: sbaLearner.id, studentId: sbaLearner.studentId, fullName: sbaLearner.fullName || (sbaLearner as any).name || '', classId: sbaLearner.classId, className: sbaLearner.className, previousSchool: sbaLearner.previousSchool } : null}
+            onClose={() => setSbaLearner(null)}
+          />
         </>
       )}
     </>
   );
-}
+}

@@ -2,6 +2,7 @@
 // Companion to smsService — same fetch-based pattern, same base URL.
 // Powers the SMS History panel and the retry endpoints.
 
+import { DEMO_MODE, demoOff } from '@/lib/demoMode';
 import { authJsonHeaders } from '@/lib/authHeaders';
 
 const SMS_API_URL =
@@ -95,6 +96,13 @@ export interface RetryResponse {
 // ==================== HELPERS ====================
 
 const post = async <T>(path: string, body: any): Promise<T> => {
+  if (DEMO_MODE) {
+    // The SMS log lives on the real school's server: none in demo mode.
+    if (path === '/getSmsHistory') {
+      return { success: true, messages: [], nextCursor: null, hasMore: false, count: 0 } as unknown as T;
+    }
+    throw new Error(demoOff('Sending SMS'));
+  }
   const res = await fetch(`${SMS_API_URL}${path}`, {
     method: 'POST',
     headers: await authJsonHeaders(),
@@ -138,4 +146,4 @@ export const smsHistoryService = {
    */
   retryOne: (messageId: string): Promise<RetryResponse> =>
     post<RetryResponse>('/retrySms', { messageId }),
-};
+};

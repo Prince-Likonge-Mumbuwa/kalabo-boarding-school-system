@@ -4,10 +4,11 @@
 // GUARDIAN'S COPY and the SCHOOL'S COPY, cut along the dashed line.
 // Printed through a hidden iframe so the app itself is not printed.
 
+import { SCHOOL_NAME as SCHOOL_NAME_TITLE } from '@/lib/school';
 import type { AdmissionRecord } from '@/types/admissions';
 import { SCHOOL_LOGO_URL } from '@/lib/schoolLogo';
 
-export const SCHOOL_NAME = 'Kalabo Boarding Secondary School';
+export const SCHOOL_NAME = SCHOOL_NAME_TITLE;
 
 const esc = (v: unknown) =>
   String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
