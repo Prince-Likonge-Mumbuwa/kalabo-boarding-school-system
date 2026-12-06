@@ -56,22 +56,8 @@
       "collectionGroup": "attendance_student_index",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "classId", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "attendance_student_index",
-      "queryScope": "COLLECTION",
-      "fields": [
         { "fieldPath": "riskLevel", "order": "ASCENDING" },
         { "fieldPath": "classId", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "attendance_student_index",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "riskLevel", "order": "ASCENDING" }
       ]
     },
 
@@ -284,4 +270,4 @@
     }
   ],
   "fieldOverrides": []
-}
+}
