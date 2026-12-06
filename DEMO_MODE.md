@@ -73,8 +73,11 @@ work for you (your real account) but not for the demo logins.
 1. Run **`deploy-demo-mode.bat`**. It:
    - creates the Firestore database `demo` if it is missing (same location as
      the real one),
-   - deploys the rules and indexes to **both** databases (`firebase.json` now
-     lists both),
+   - deploys the rules to **both** databases (`firebase.json` now lists both),
+   - gives the demo database the same indexes as the real one: it reads the
+     real database's live indexes, joins them with `firestore.indexes.json`
+     (`scripts/demo-indexes.mjs` → `firestore.demo.indexes.json`) and deploys
+     them to `demo` only. The real database's indexes are not touched,
    - tests and deploys the Cloud Function `demoSetup`.
 2. Run **`push-demo-mode.bat`** to save the code to GitHub (it also includes
    the SBA transfer work, if that was not pushed yet), then publish the site
@@ -82,7 +85,10 @@ work for you (your real account) but not for the demo logins.
 
 > From now on `firebase deploy --only firestore:rules` deploys to both
 > databases. It fails if the `demo` database does not exist — run
-> `deploy-demo-mode.bat` once first.
+> `deploy-demo-mode.bat` once first. Do not run a plain
+> `firebase deploy --only firestore`: deploy rules with `firestore:rules`, and
+> demo indexes with this script. If you add an index to the real database
+> later, run `deploy-demo-mode.bat` again so the demo gets it too.
 
 ## Files
 
@@ -102,7 +108,8 @@ work for you (your real account) but not for the demo logins.
 | `client/services/portalApi.ts` | Portals read the demo database |
 | `sms-functions/functions/src/demo/demoSetup.js` | Cloud Function: checks you are a real admin; prepare / reset the demo database |
 | `sms-functions/functions/src/demo/staff.js` | The demo staff and logins |
-| `firebase.json` | Rules and indexes for both databases |
+| `firebase.json` | Rules for both databases; indexes file for the demo database |
+| `scripts/demo-indexes.mjs`, `firestore.demo.indexes.json` | The demo database's indexes, copied from the real database |
 | `client/services/demo/demoSeeder.spec.ts` | Test: loads the whole demo school (in-memory database) |
 | `firestore-tests/demo.rules.emulator.ts` | Same against the real rules (`pnpm test:rules`) |
 | `sms-functions/functions/src/demo/demo.selftest.js` | Staff and logins checks |

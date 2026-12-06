@@ -18,7 +18,7 @@ if errorlevel 1 goto :failed
 echo ==== tests>>"%LOG%"
 call pnpm exec vitest --run client/services/demo/demoSeeder.spec.ts client/services/sbaTransfer.spec.ts>>"%LOG%" 2>&1
 if errorlevel 1 goto :testfailed
-git add -A -- client firebase.json firestore-tests sms-functions/functions/index.js sms-functions/functions/package.json sms-functions/functions/src/demo DEMO_MODE.md SBA_TRANSFERS.md push-sba-transfers.bat push-demo-mode.bat deploy-demo-mode.bat >>"%LOG%" 2>&1
+git add -A -- client firebase.json firestore.indexes.json firestore.demo.indexes.json scripts/demo-indexes.mjs firestore-tests sms-functions/functions/index.js sms-functions/functions/package.json sms-functions/functions/src/demo DEMO_MODE.md SBA_TRANSFERS.md push-sba-transfers.bat push-demo-mode.bat deploy-demo-mode.bat >>"%LOG%" 2>&1
 git diff --cached --name-only | findstr /i /r "\.env$ ai-server/storage/" >nul
 if not errorlevel 1 goto :secrets
 git diff --cached --stat>>"%LOG%" 2>&1

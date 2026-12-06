@@ -8,7 +8,7 @@
     {
       "database": "demo",
       "rules": "firestore.rules",
-      "indexes": "firestore.indexes.json"
+      "indexes": "firestore.demo.indexes.json"
     }
   ],
   "emulators": {
