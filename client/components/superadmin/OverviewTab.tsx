@@ -2,6 +2,7 @@
 // a welcome banner with the 3D chart of AI use per tool, the main numbers,
 // which subjects and class levels have curriculum material (the coverage
 // grid), and teachers waiting for access.
+import { SCHOOL_SHORT_NAME } from '@/lib/school';
 import { Suspense, lazy, useMemo } from 'react';
 import { Check, Clock3, Cpu, Database, Library, Sparkles, Users, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -71,7 +72,7 @@ function Hero({ data, toolsOn }: { data: SuperAdminOverview; toolsOn: number }) 
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9fd6ef]">{getCurrentAcademicTerm().label}</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{greeting()}.</h2>
           <p className="mt-2 max-w-md text-sm text-blue-100/80 sm:text-base">
-            Here is how the AI tools are doing at Kalabo Boarding: {data.usage.generatedLast30Days.toLocaleString()} documents written in the last 30 days, with {toolsOn} tools switched on.
+            Here is how the AI tools are doing at {SCHOOL_SHORT_NAME}: {data.usage.generatedLast30Days.toLocaleString()} documents written in the last 30 days, with {toolsOn} tools switched on.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             {status.map((s) => {

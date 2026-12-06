@@ -21,6 +21,7 @@
 // Fixed: Enter / Arrow-Down now moves to the next learner (input refs are registered)
 // Fixed: Term state is now strongly typed as TermName (matches useExamConfig expectations)
 
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -817,7 +818,7 @@ const MarksPDFPreview = ({
               {/* School Header */}
               <div className="text-center mb-4 sm:mb-6">
                 <h1 className="text-lg sm:text-2xl font-bold text-gray-900">MINISTRY OF EDUCATION</h1>
-                <h2 className="text-base sm:text-xl font-semibold text-gray-800 mt-0.5 sm:mt-1">KALABO BOARDING SECONDARY SCHOOL</h2>
+                <h2 className="text-base sm:text-xl font-semibold text-gray-800 mt-0.5 sm:mt-1">{SCHOOL_NAME_CAPS}</h2>
                 <h3 className="text-sm sm:text-lg font-medium text-blue-600 mt-1 sm:mt-2">MARK SCHEDULE</h3>
               </div>
 
@@ -2092,7 +2093,7 @@ export default function ResultsEntry() {
         totalMarks,
         students: studentsForPDF,
         teacherName: teacherDisplayName,
-        schoolName: 'KALABO BOARDING SECONDARY SCHOOL',
+        schoolName: SCHOOL_NAME_CAPS,
         allExamData: allExamData || undefined
       });
       
@@ -2718,4 +2719,4 @@ export default function ResultsEntry() {
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </DashboardLayout>
   );
-}
+}

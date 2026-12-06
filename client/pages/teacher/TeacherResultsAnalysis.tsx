@@ -1,4 +1,5 @@
 // @/pages/teacher/TeacherResultsAnalysis.tsx
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { activeExamsFor, pickTermConfig, gradeForPercentage, isFailGrade, isQuantityGrade } from '@/services/resultsGrid';
 import { getCurrentAcademicTerm, type TermName } from '@/utils/academicTerm';
 import { DashboardLayout } from '@/components/DashboardLayout';
@@ -688,7 +689,7 @@ export default function TeacherResultsAnalysis() {
       });
 
       const pdfData = {
-        schoolName: 'KALABO BOARDING SECONDARY SCHOOL',
+        schoolName: SCHOOL_NAME_CAPS,
         address: 'P.O BOX 930096',
         className: selectedClass !== 'all'
           ? classOptions.find(c => c.id === selectedClass)?.name ?? 'Selected Class'
@@ -1081,4 +1082,4 @@ export default function TeacherResultsAnalysis() {
       </div>
     </DashboardLayout>
   );
-}
+}

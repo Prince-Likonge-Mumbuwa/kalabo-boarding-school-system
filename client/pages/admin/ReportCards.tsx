@@ -13,6 +13,7 @@
 //   - New "Bulk All Classes" button → BulkSendDialog
 //   - SMS History panel with filters + per-row and bulk retry
 
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -469,7 +470,7 @@ const ReportModal = ({ isOpen, onClose, report, studentName, loading, configured
                 <>
                   <div className="text-center mb-4">
                     <h1 className="text-lg font-bold text-gray-900">MINISTRY OF EDUCATION</h1>
-                    <h2 className="text-base font-semibold text-gray-800">KALABO BOARDING SECONDARY SCHOOL</h2>
+                    <h2 className="text-base font-semibold text-gray-800">{SCHOOL_NAME_CAPS}</h2>
                     <p className="text-xs text-blue-600 mt-1 uppercase">Learner Report Card</p>
                     {report.examConfigSummary && <p className="text-[10px] text-blue-500 mt-1">{report.examConfigSummary}</p>}
                     {report.isProvisional && (
@@ -542,7 +543,7 @@ const ReportModal = ({ isOpen, onClose, report, studentName, loading, configured
                 <div className="min-w-[900px]">
                   <div className="text-center mb-6">
                     <h1 className="text-2xl font-bold text-gray-900">MINISTRY OF EDUCATION</h1>
-                    <h2 className="text-xl font-semibold text-gray-800 mt-1">KALABO BOARDING SECONDARY SCHOOL</h2>
+                    <h2 className="text-xl font-semibold text-gray-800 mt-1">{SCHOOL_NAME_CAPS}</h2>
                     <h3 className="text-lg font-medium text-blue-600 mt-2 uppercase tracking-wider">LEARNER REPORT CARD</h3>
                     {report.examConfigSummary && <p className="text-sm text-blue-500 mt-1">{report.examConfigSummary}</p>}
                     {report.isProvisional && (
@@ -1338,4 +1339,4 @@ export default function ReportCards() {
       )}
     </>
   );
-}
+}

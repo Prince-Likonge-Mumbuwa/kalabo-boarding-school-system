@@ -42,6 +42,10 @@ interface StudentRowState {
   form1Tasks: string[];
   form2Tasks: string[];
   form3Tasks: string[];
+  /** Previous school, when some marks were carried in on transfer. */
+  transferFrom?: string;
+  /** Forms that hold marks from the previous school. */
+  carriedForms?: SbaForm[];
 }
 
 interface ModalState {
@@ -314,6 +318,14 @@ function StudentRow({
             <div className="min-w-0">
               <div className="font-medium text-gray-900 text-sm truncate">{student.name}</div>
               <div className="text-[10px] text-gray-400 font-mono">{student.customStudentId}</div>
+              {student.transferFrom && (
+                <div
+                  className="text-[10px] text-indigo-700"
+                  title={`SBA marks for ${(student.carriedForms ?? []).map(f => f.replace('form', 'Form ')).join(', ') || 'earlier forms'} came from ${student.transferFrom}`}
+                >
+                  Transferred in from {student.transferFrom}
+                </div>
+              )}
             </div>
           </div>
           <LevelBadge level={live.level} />
@@ -368,6 +380,14 @@ function StudentRow({
           {student.name}
         </div>
         <div className="text-xs text-gray-400 font-mono">{student.customStudentId}</div>
+        {student.transferFrom && (
+          <div
+            className="text-[10px] text-indigo-700"
+            title={`SBA marks for ${(student.carriedForms ?? []).map(f => f.replace('form', 'Form ')).join(', ') || 'earlier forms'} came from ${student.transferFrom}`}
+          >
+            Transferred in from {student.transferFrom}
+          </div>
+        )}
       </td>
       {usesF1 && (
         <td className={`px-3 py-2.5 ${activeForm === 'form1' ? 'bg-blue-50/40' : ''}`}>
@@ -671,6 +691,12 @@ export default function SbaEntry() {
             form1Tasks: hydrateTaskInputs(existing?.form1Tasks, taskCount1),
             form2Tasks: hydrateTaskInputs(existing?.form2Tasks, taskCount2),
             form3Tasks: hydrateTaskInputs(existing?.form3Tasks, taskCount3),
+            transferFrom: existing?.transferIn?.fromSchool,
+            carriedForms: existing?.transferIn
+              ? (Object.keys(existing.transferIn.carried) as SbaForm[]).filter(f =>
+                  (existing.transferIn!.carried[f] ?? []).some(v => v !== null)
+                )
+              : undefined,
           };
         });
 
@@ -1469,4 +1495,4 @@ function EmptyHint({
       <p className="text-sm text-gray-600 max-w-md mx-auto">{body}</p>
     </div>
   );
-}
+}

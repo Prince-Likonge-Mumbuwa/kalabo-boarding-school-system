@@ -14,7 +14,12 @@
 // website pages, public/images/school-logo.png), then rebuild.
 
 import type { PDFDocument, PDFImage } from 'pdf-lib';
-import bundledLogoUrl from '@/assets/school-logo.png';
+import realLogoUrl from '@/assets/school-logo.png';
+import demoLogoUrl from '@/assets/demo-school-logo.png';
+import { DEMO_MODE } from './demoMode';
+
+// Demo mode (lib/demoMode.ts) shows the fictional demo school's crest.
+const bundledLogoUrl: string = DEMO_MODE ? demoLogoUrl : realLogoUrl;
 
 /** Address of the logo for <img> tags and printed HTML pages. */
 export const SCHOOL_LOGO_URL: string = bundledLogoUrl;
@@ -34,7 +39,7 @@ export function loadSchoolLogo(): Promise<LogoBytes | null> {
   if (!cached) {
     cached = (async () => {
       // The bundled copy first; the old public address as a fallback.
-      for (const url of [bundledLogoUrl, '/images/school-logo.png']) {
+      for (const url of DEMO_MODE ? [bundledLogoUrl] : [bundledLogoUrl, '/images/school-logo.png']) {
         try {
           const res = await fetch(url);
           if (!res.ok) continue;

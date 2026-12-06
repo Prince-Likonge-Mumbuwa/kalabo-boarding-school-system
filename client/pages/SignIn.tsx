@@ -1,3 +1,4 @@
+import { APP_BRAND } from '@/lib/school';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
@@ -313,7 +314,7 @@ export default function SignIn() {
                 <div className="w-32 h-32 mx-auto bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl flex items-center justify-center p-3 border border-white/30">
                   <img
                     src={SCHOOL_LOGO_URL}
-                    alt="KalaboBoarding School Logo"
+                    alt={`${APP_BRAND} School Logo`}
                     className="w-full h-full object-contain"
                   />
                 </div>
@@ -322,7 +323,7 @@ export default function SignIn() {
                 Welcome Back
               </h1>
               <p className="text-gray-200 text-sm sm:text-base drop-shadow">
-                Sign in to KalaboBoarding-SRS
+                Sign in to {APP_BRAND}-SRS
               </p>
             </div>
 
@@ -493,4 +494,4 @@ export default function SignIn() {
       </Layout>
     </>
   );
-}
+}

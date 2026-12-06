@@ -5,10 +5,11 @@
 // quote, long dash, emoji…) switches the whole SMS to UCS-2 and the limit
 // drops to 70 — so every template is cleaned with toGsm7() first.
 
+import { SCHOOL_SMS_NAME as SCHOOL_SMS_NAME_BASE } from '@/lib/school';
 import { isGsm7 } from '@/services/resultsService';
 
 export const ONE_SMS = 160;
-export const SCHOOL_SMS_NAME = 'Kalabo Boarding Sec';
+export const SCHOOL_SMS_NAME = SCHOOL_SMS_NAME_BASE;
 
 // ==================== GSM-7 ====================
 

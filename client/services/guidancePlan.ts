@@ -6,6 +6,7 @@
 //   - the order report cards go in (form/grade, then class, then name);
 //   - what a sponsor code looks like, and how a typed code is read.
 
+import { SCHOOL_NAME as SCHOOL_NAME_TITLE } from '@/lib/school';
 import type { SponsorCode, SponsorCodeDisplayStatus, SponsorGroup } from '@/types/guidance';
 
 // ==================== SPONSORS ====================
@@ -304,7 +305,7 @@ export function shareMessage(code: Pick<SponsorCode, 'code' | 'sponsorName' | 't
     ? ` before ${code.expiresAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`
     : '';
   return [
-    `Kalabo Boarding Secondary School — ${code.term} ${code.year} report cards for ${code.sponsorName}.`,
+    `${SCHOOL_NAME_TITLE} — ${code.term} ${code.year} report cards for ${code.sponsorName}.`,
     `Open ${portalUrl} (Parent Portal, "Sponsor") and enter the code ${code.code}${until}.`,
     `It downloads the report cards of the ${code.learnerCount} learner${code.learnerCount === 1 ? '' : 's'} you sponsor in one PDF.`,
     'The code works once only.',

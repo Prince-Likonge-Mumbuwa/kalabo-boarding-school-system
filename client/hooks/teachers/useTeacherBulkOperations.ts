@@ -1,4 +1,5 @@
 // @/hooks/teachers/useTeacherBulkOperations.ts
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Teacher, Toast } from '@/types/teachers';
@@ -210,7 +211,7 @@ export const useTeacherBulkOperations = () => {
         classes,
         teacherAssignments: previewAssignments,
         filterInfo: previewFilterInfo,
-        schoolName: 'KALABO BOARDING SECONDARY SCHOOL',
+        schoolName: SCHOOL_NAME_CAPS,
       });
 
       if (!pdfBytes || pdfBytes.length === 0) {
@@ -268,4 +269,4 @@ export const useTeacherBulkOperations = () => {
     handlePreviewTeachers,
     handleDownloadPDF,
   };
-};
+};

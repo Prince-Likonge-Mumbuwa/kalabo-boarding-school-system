@@ -1,5 +1,6 @@
 // @/pages/admin/AdminResultsAnalysis.tsx 
 
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useEmbedded } from '@/components/workspace/embedded';
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -1090,7 +1091,7 @@ export default function AdminResultsAnalysis() {
 
       // Prepare PDF data
       const pdfData: AdminResultsData = {
-        schoolName: 'KALABO BOARDING SECONDARY SCHOOL',
+        schoolName: SCHOOL_NAME_CAPS,
         address: 'P.O BOX 930096',
         className: selectedClass !== 'all' 
           ? classes?.find(c => c.id === selectedClass)?.name || 'All Classes'
@@ -1762,4 +1763,4 @@ export default function AdminResultsAnalysis() {
       </div>
     </DashboardLayout>
   );
-}
+}

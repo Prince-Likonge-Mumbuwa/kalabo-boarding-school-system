@@ -1,5 +1,6 @@
 // @/services/fleetExport.ts — the log book as a printout in the layout of the
 // paper Ministry of Education log book, or as a CSV for Excel.
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import type { FleetAsset } from '@/types/fleet';
 import type { SheetRow } from './fleetPlan';
 import { esc } from './storesExport';
@@ -16,7 +17,7 @@ export function logBookHtml(asset: Pick<FleetAsset, 'name' | 'regNo' | 'kind' | 
 <style>@page{size:A4 landscape;margin:12mm}body{font-family:"Times New Roman",serif;font-size:11px;margin:0}h1,h2,h3{text-align:center;margin:2px 0}
 .meta{margin:10px 0}.meta div{margin:4px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #222;padding:4px 5px;vertical-align:top}th{background:#eee;font-size:10px}
 .n{text-align:right}.void td{text-decoration:line-through;color:#888}</style></head><body>
-<h1>MINISTRY OF EDUCATION</h1><h2>KALABO BOARDING SECONDARY SCHOOL</h2>
+<h1>MINISTRY OF EDUCATION</h1><h2>{SCHOOL_NAME_CAPS}</h2>
 <div class="meta"><div><b>NAME AND TYPE OF ${genset ? 'GENERATOR' : 'VEHICLE'}:</b> ${esc(asset.name)}</div>${genset ? '' : `<div><b>NO. OF VEHICLE GRZ:</b> ${esc(asset.regNo || '')}</div>`}</div>
 <h3><u>LOG BOOK</u></h3>
 <table><thead><tr><th colspan="6">${genset ? 'RUN' : 'JOURNEY'}</th><th colspan="3">${genset ? 'HOUR METER' : 'SPEEDO'}</th><th rowspan="2">Fuel Received<br>(Tank Full/Used)</th><th rowspan="2">Service Record<br>(Oil Used / Filter / Greaser / Date)</th></tr>

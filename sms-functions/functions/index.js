@@ -51,3 +51,7 @@ exports.faceRevoke        = face.faceRevoke;
 exports.faceMatch         = face.faceMatch;
 exports.faceAdmin         = face.faceAdmin;
 exports.faceSyncScheduled = require('./src/face/sync').faceSyncScheduled;
+
+// ── Demo mode (see DEMO_MODE.md in the app folder) ────────────────────
+// Prepares / clears the separate 'demo' database for demonstrations.
+exports.demoSetup = require('./src/demo/demoSetup').demoSetup;

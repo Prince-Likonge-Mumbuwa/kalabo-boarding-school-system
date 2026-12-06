@@ -2,6 +2,7 @@
 // School-wide SBA overview PDF for admins.
 // Mirrors the design language of sbaPDF.ts and reportCardPDFLib.ts.
 
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import {
   PDFDocument,
   rgb,
@@ -16,7 +17,7 @@ import { embedSchoolLogo } from '@/lib/schoolLogo';
 
 // ==================== BRANDING ====================
 
-const SCHOOL_NAME = 'KALABO BOARDING SECONDARY SCHOOL';
+const SCHOOL_NAME = SCHOOL_NAME_CAPS;
 const MINISTRY = 'MINISTRY OF EDUCATION';
 
 // ==================== COLORS ====================
@@ -639,4 +640,4 @@ function downloadPdf(bytes: Uint8Array, filename: string): void {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-}
+}

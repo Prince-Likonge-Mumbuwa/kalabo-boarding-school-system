@@ -140,11 +140,34 @@ export interface SbaResult {
   sbaOnlyCompetencyLevel: number;   // 1–5, or -1
   sbaOnlyCompetencyLabel: string;
 
+  // Set when some of these marks came from another school (transfer in).
+  transferIn?: SbaTransferIn;
+
   // Meta
   examYear: number;                 // year candidate sits Form 4
   status: SbaStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+// ==================== TRANSFER IN ====================
+
+/**
+ * SBA marks a learner brought from their previous school.
+ * Stored on each SbaResult the carried marks went into, so the record,
+ * SBA Entry and the printed transfer record all know where they came from.
+ * `carried` keeps exactly what was copied from the other school's record
+ * (this school's own task marks always win over carried ones).
+ */
+export interface SbaTransferIn {
+  fromSchool: string;
+  fromCentre?: string;              // EMIS / exam centre number, if given
+  receivedOn: string;               // YYYY-MM-DD the record was presented
+  note?: string;
+  carried: Partial<Record<SbaForm, Array<number | null>>>;
+  recordedBy: string;               // uid
+  recordedByName: string;
+  recordedAt: string;               // ISO
 }
 
 // ==================== COMPUTATION ====================
@@ -300,4 +323,4 @@ export interface SbaSchoolOverview {
     subjectName: string;
     teacherName: string;
   }>;
-}
+}

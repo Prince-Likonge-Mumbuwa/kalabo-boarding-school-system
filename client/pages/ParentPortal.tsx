@@ -12,6 +12,7 @@
 //     longer see the blanket "Something went wrong. Please try again."
 //   - Drop unused useMemo import.
 
+import { SCHOOL_NAME as SCHOOL_NAME_TITLE } from '@/lib/school';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -715,7 +716,7 @@ const ParentPortal = () => {
                       <span className="inline-flex items-center gap-1">
                         <Calendar size={12} /> Generated for {reportCard.term} {reportCard.year}
                       </span>
-                      <span>Kalabo Boarding Secondary School</span>
+                      <span>{SCHOOL_NAME_TITLE}</span>
                     </div>
                   </div>
                 )}
@@ -728,4 +729,4 @@ const ParentPortal = () => {
   );
 };
 
-export default ParentPortal;
+export default ParentPortal;

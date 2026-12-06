@@ -4,6 +4,7 @@
 //   - Adds messageId + studentDocumentId to bulk + announcement results/failures
 //   - Adds bulkSendAllClasses() for cross-class bulk sends
 
+import { DEMO_MODE, demoOff } from '@/lib/demoMode';
 import { authJsonHeaders } from '@/lib/authHeaders';
 import {
   resultsService,
@@ -440,6 +441,7 @@ export const smsService = {
         );
       }
 
+      if (DEMO_MODE) throw new Error(demoOff('Sending SMS'));
       const response = await fetch(`${SMS_API_URL}/sendSingleSms`, {
         method: 'POST',
         headers: await authJsonHeaders(),
@@ -518,6 +520,7 @@ export const smsService = {
         `est. ZMW ${totalCostZmw.toFixed(2)}`
       );
 
+      if (DEMO_MODE) throw new Error(demoOff('Sending SMS'));
       const response = await fetch(`${SMS_API_URL}/bulkSendSms`, {
         method: 'POST',
         headers: await authJsonHeaders(),
@@ -759,6 +762,7 @@ export const smsService = {
         `${segments.length} chars, ${segments.segments} segment(s)`
       );
 
+      if (DEMO_MODE) throw new Error(demoOff('Sending SMS'));
       const response = await fetch(`${SMS_API_URL}/sendAnnouncement`, {
         method: 'POST',
         headers: await authJsonHeaders(),
@@ -904,4 +908,4 @@ export {
   type SMSStudentPayload,
   type SMSFormatOptions,
   type SMSSegmentInfo,
-};
+};

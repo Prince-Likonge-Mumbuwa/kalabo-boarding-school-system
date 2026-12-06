@@ -1,3 +1,4 @@
+import { APP_BRAND } from '@/lib/school';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Menu, X } from 'lucide-react';
@@ -24,12 +25,12 @@ export function Header() {
             <div className="w-10 h-10 rounded-lg bg-white shadow-md flex items-center justify-center overflow-hidden p-1.5 group-hover:shadow-lg transition-all">
               <img 
                 src={SCHOOL_LOGO_URL} 
-                alt="KalaboBoarding School Logo" 
+                alt={`${APP_BRAND} School Logo`} 
                 className="w-full h-full object-contain"
               />
             </div>
             <span className="hidden sm:inline font-bold text-gray-900 text-lg group-hover:text-blue-600 transition-colors">
-              KalaboBoarding
+              {APP_BRAND}
             </span>
           </Link>
 
@@ -116,4 +117,4 @@ export function Header() {
       </div>
     </header>
   );
-}
+}

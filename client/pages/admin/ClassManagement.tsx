@@ -1,4 +1,5 @@
 // @/pages/admin/ClassManagement.tsx - Updated for Date of Birth migration
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useEmbedded } from '@/components/workspace/embedded';
 import { useSchoolClasses } from '@/hooks/useSchoolClasses';
@@ -45,6 +46,7 @@ import { PDFDownloadModal } from '@/components/PDFDownloadModal';
 import { BulkActionsModal } from '@/components/BulkActionsModal';
 import { ConfirmationModal } from '@/components/ConfirmationModal';
 import { EditClassModal } from '@/components/EditClassModal';
+import { LearnerSbaDialog } from '@/components/sba/LearnerSbaDialog';
 
 // Type assertion for classes with stats
 type ClassWithStats = Class & {
@@ -105,6 +107,8 @@ export default function ClassManagement() {
   // State for search and filters
   const [searchTerm, setSearchTerm] = useState('');
   const [yearFilter, setYearFilter] = useState<number | null>(null);
+  // Learner whose SBA transfer dialog is open (transfer in / print record)
+  const [sbaLearner, setSbaLearner] = useState<Learner | null>(null);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
@@ -788,7 +792,7 @@ export default function ClassManagement() {
         learners: classLearners,
         format,
         includeStats,
-        schoolName: 'KALABO BOARDING SECONDARY SCHOOL',
+        schoolName: SCHOOL_NAME_CAPS,
         academicYear: selectedClass.year.toString(),
       });
 
@@ -1565,6 +1569,7 @@ export default function ClassManagement() {
             setShowIndividualLearnerModal(true);
           }}
           onEditLearner={handleEditLearner}
+          onSba={setSbaLearner}
           onRemoveLearner={handleRemoveLearner}
           onHardDeleteLearner={handleHardDeleteLearner}
           onBulkDelete={handleBulkDeleteLearners}
@@ -1681,6 +1686,10 @@ export default function ClassManagement() {
         )}
       </SuccessModal>
       <LearnerFaceDialog learner={faceLearner} onClose={() => setFaceLearner(null)} />
+      <LearnerSbaDialog
+        learner={sbaLearner ? { id: sbaLearner.id, studentId: sbaLearner.studentId, fullName: sbaLearner.fullName || (sbaLearner as any).name || '', classId: sbaLearner.classId, className: sbaLearner.className, previousSchool: sbaLearner.previousSchool } : null}
+        onClose={() => setSbaLearner(null)}
+      />
     </>
   );
-}
+}

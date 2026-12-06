@@ -6,6 +6,7 @@
 //   - Compact SMS formatter kept from 6.5.0 (moderate compaction)
 //   - MUST stay in sync with functions/src/formatSMSMessage.js
 
+import { SCHOOL_SMS_FOOTER } from '@/lib/school';
 import {
   collection,
   doc,
@@ -505,7 +506,7 @@ export const formatStudentResultsSMS = (
 ): string => {
   const {
     includeHeader = true,
-    footer = 'Kalabo Sec School',
+    footer = SCHOOL_SMS_FOOTER,
     includeGrade = true,
     maxSubjects = 20,
   } = options;
@@ -515,7 +516,7 @@ export const formatStudentResultsSMS = (
   // --- Header ---
   if (includeHeader) {
     const termShort = (payload.term || '').replace(/^Term\s*/i, 'T');
-    lines.push(`KALABO SEC - ${termShort} ${payload.year}`);
+    lines.push(`${SCHOOL_SMS_FOOTER.replace(/ School$/, '').toUpperCase()} - ${termShort} ${payload.year}`);
   }
 
   // --- Student line: "Name (ID) Class" ---
@@ -1943,4 +1944,4 @@ class ResultsService {
 }
 
 // Export singleton instance
-export const resultsService = new ResultsService();
+export const resultsService = new ResultsService();

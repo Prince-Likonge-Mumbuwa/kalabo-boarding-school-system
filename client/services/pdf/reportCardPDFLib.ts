@@ -1,5 +1,6 @@
 // @/services/pdf/reportCardPDFLib.ts
 
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import {
   PDFDocument,
   rgb,
@@ -351,7 +352,7 @@ export async function generateReportCardPDF(
 
     drawCenteredText(
       page,
-      'KALABO BOARDING SECONDARY SCHOOL',
+      SCHOOL_NAME_CAPS,
       y,
       boldFont,
       17,
@@ -1047,4 +1048,4 @@ export async function generateReportCardPDF(
   }
 
   return pdfDoc.save();
-}
+}

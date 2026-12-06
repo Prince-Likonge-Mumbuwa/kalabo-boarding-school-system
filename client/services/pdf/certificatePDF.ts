@@ -19,6 +19,7 @@
 //
 // pdf-lib draws from the BOTTOM-LEFT corner of the page (y grows upwards).
 
+import { SCHOOL_NAME as SCHOOL_NAME_TITLE, SCHOOL_LOCATION } from '@/lib/school';
 import {
   PDFDocument,
   PDFFont,
@@ -160,7 +161,7 @@ export async function generateCertificatesPDF(
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
   pdfDoc.setTitle(`Award Certificates — ${options.term} ${options.year}`);
-  pdfDoc.setAuthor(options.schoolName ?? 'Kalabo Boarding Secondary School');
+  pdfDoc.setAuthor(options.schoolName ?? SCHOOL_NAME_TITLE);
   pdfDoc.setCreator('Catalyst');
 
   const fonts: Fonts = {
@@ -234,9 +235,9 @@ function drawCertificate(
     const s = 86; // the badge picture has white space around it
     page.drawImage(logo, { x: cx - s / 2, y: H - 64 - s + 8, width: s, height: s, blendMode: BlendMode.Multiply });
   }
-  const school = (o.schoolName ?? 'Kalabo Boarding Secondary School').toUpperCase();
+  const school = (o.schoolName ?? SCHOOL_NAME_TITLE).toUpperCase();
   centerSpaced(page, school, 449, f.cinzelBold, 15, 1.6, t.dark);
-  const sub = [o.schoolLocation ?? 'Kalabo, Western Province, Zambia', o.motto ?? '“Plant for Future Harvest”']
+  const sub = [o.schoolLocation ?? SCHOOL_LOCATION, o.motto ?? '“Plant for Future Harvest”']
     .filter(Boolean)
     .join('   •   ');
   centerText(page, sub, 434, f.italic, 11, MUTED);

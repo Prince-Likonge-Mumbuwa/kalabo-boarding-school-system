@@ -6,6 +6,7 @@
 //
 // Firebase Functions is loaded only when a face feature is used, so the rest
 // of the app (and its tests) never loads it.
+import { DEMO_MODE, demoOff } from '@/lib/demoMode';
 import type { Functions } from 'firebase/functions';
 import type { Box } from './live';
 
@@ -41,6 +42,8 @@ export function faceErrorMessage(e: unknown): string {
 }
 
 async function call<Req, Res>(name: string, data: Req): Promise<Res> {
+  // The face functions work on the real database: off in demo mode.
+  if (DEMO_MODE) throw new Error(demoOff('Face recognition'));
   const { fns, httpsCallable } = await loadFunctions();
   try {
     const res = await httpsCallable<Req, Res>(fns, name, { timeout: 30_000 })(data);

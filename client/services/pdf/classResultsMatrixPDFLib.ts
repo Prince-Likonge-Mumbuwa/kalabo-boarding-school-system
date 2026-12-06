@@ -2,6 +2,7 @@
 // Generates a comprehensive class results matrix showing all students and their marks
 // Week 4, Week 8, End of Term marks per subject with color-coded grades
 
+import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { PDFDocument, rgb, StandardFonts, PageSizes } from 'pdf-lib';
 
 interface StudentSubjectData {
@@ -248,7 +249,7 @@ function drawHeader(
   let currentY = y;
 
   // School Name
-  const schoolText = 'KALABO BOARDING SECONDARY SCHOOL';
+  const schoolText = SCHOOL_NAME_CAPS;
   const schoolWidth = page.doc.context.fonts[page.doc.cache[1]].widthOfTextAtSize(schoolText, 14);
   page.drawText(schoolText, {
     x: (page.getWidth() - schoolWidth) / 2,
@@ -923,4 +924,4 @@ function drawFooter(
     thickness: 0.5,
     color: borderColor,
   });
-}
+}

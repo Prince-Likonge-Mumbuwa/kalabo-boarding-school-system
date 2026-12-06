@@ -1,4 +1,5 @@
 // @/pages/SignUp.tsx - REDESIGNED with step-based progression (EMAIL VERIFICATION DISABLED)
+import { APP_BRAND } from '@/lib/school';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
@@ -451,7 +452,7 @@ export default function SignUp() {
                 <div className="w-16 h-16 mx-auto bg-white/95 backdrop-blur-sm rounded-xl shadow-2xl flex items-center justify-center p-1.5 border border-white/30">
                   <img 
                     src={SCHOOL_LOGO_URL} 
-                    alt="KalaboBoarding School Logo" 
+                    alt={`${APP_BRAND} School Logo`} 
                     className="w-full h-full object-contain"
                   />
                 </div>
@@ -787,4 +788,4 @@ export default function SignUp() {
       </Layout>
     </>
   );
-}
+}

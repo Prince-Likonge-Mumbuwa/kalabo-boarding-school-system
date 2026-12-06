@@ -24,7 +24,8 @@ import {
   Square,
   Check,
   ArrowRight,
-  AlertTriangle
+  AlertTriangle,
+  ClipboardList
 } from 'lucide-react';
 import { Learner } from '@/types/school';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -37,6 +38,8 @@ interface LearnersListViewProps {
   isLoading: boolean;
   onAddLearner: () => void;
   onEditLearner?: (learner: Learner) => void;
+  /** Open the learner's SBA transfer dialog (marks brought in / record to print). */
+  onSba?: (learner: Learner) => void;
   onRemoveLearner: (learnerId: string) => Promise<void>; // Archive
   onHardDeleteLearner?: (learnerId: string) => Promise<void>; // Permanent delete
   onBulkDelete?: (learnerIds: string[]) => Promise<void>; // Bulk permanent delete
@@ -154,6 +157,7 @@ export const LearnersListView = ({
   isLoading,
   onAddLearner,
   onEditLearner,
+  onSba,
   onRemoveLearner,
   onHardDeleteLearner,
   onBulkDelete,
@@ -690,6 +694,15 @@ export const LearnersListView = ({
                                       Edit
                                     </button>
                                   )}
+                                  {onSba && (learner.classType === 'form' || !learner.classType) && (
+                                    <button
+                                      onClick={() => onSba(learner)}
+                                      className="flex-1 py-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors text-sm font-medium flex items-center justify-center gap-1"
+                                    >
+                                      <ClipboardList size={14} />
+                                      SBA
+                                    </button>
+                                  )}
                                   <button
                                     onClick={() => handleRemoveClick(learner)}
                                     className="flex-1 py-2 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 rounded-lg transition-colors text-sm font-medium flex items-center justify-center gap-1"
@@ -818,6 +831,15 @@ export const LearnersListView = ({
                                 <Edit size={16} />
                               </button>
                             )}
+                            {onSba && (learner.classType === 'form' || !learner.classType) && (
+                              <button
+                                onClick={() => onSba(learner)}
+                                className="p-1.5 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors"
+                                title="SBA: marks from previous school / transfer record"
+                              >
+                                <ClipboardList size={16} />
+                              </button>
+                            )}
                             <button
                               onClick={() => handleRemoveClick(learner)}
                               className="p-1.5 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 rounded-lg transition-colors"
@@ -892,11 +914,11 @@ export const LearnersListView = ({
           message={
             confirmAction.type === 'permanent'
               ? `Are you sure you want to permanently delete ${selectedLearners.length > 1 ? `${selectedLearners.length} learners` : 'this learner'}? This action CANNOT be undone.`
-              : `Are you sure you want to archive ${selectedLearners.length > 1 ? `${selectedLearners.length} learners` : 'this learner'}? They will be removed from this class but their data will be preserved.`
+              : `Are you sure you want to archive ${selectedLearners.length > 1 ? `${selectedLearners.length} learners` : 'this learner'}? They will be removed from this class but their data will be preserved.${onSba ? ' If a learner is leaving on transfer, print their SBA record first (SBA button) and give it to them.' : ''}`
           }
           type={confirmAction.type}
         />
       )}
     </div>
   );
-};
+};

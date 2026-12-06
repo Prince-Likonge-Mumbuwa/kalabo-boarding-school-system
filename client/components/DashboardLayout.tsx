@@ -1,3 +1,4 @@
+import { APP_BRAND } from '@/lib/school';
 import { useState, ReactNode } from 'react';
 import { useEmbedded } from '@/components/workspace/embedded';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +12,7 @@ import { useTimetablerRole } from '@/hooks/useTimetableBuilder';
 import { useTeacherClasses, holdsFormTeacherSlot } from '@/hooks/useTeacherClasses';
 import { aiConfigured } from '@/services/aiApi';
 import {
+  MonitorPlay,
   Menu,
   X,
   LogOut,
@@ -40,6 +42,7 @@ import {
 // Union of all navigable tab ids — keeps activeTab type-safe across pages.
 // Add new tab ids here when you add new routes.
 type ActiveTab =
+  | 'demo-mode'
   | 'dashboard'
   | 'classes'
   | 'teachers'
@@ -126,6 +129,8 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
     { id: 'year-transition', label: 'Year Transition', icon: GraduationCap, path: '/dashboard/admin/year-transition' },
     // Who did what, and when.
     { id: 'audit-trail', label: 'Audit Trail', icon: History, path: '/dashboard/admin/audit-trail' },
+    // Show the system to other schools with a made-up school.
+    { id: 'demo-mode', label: 'Demo mode', icon: MonitorPlay, path: '/dashboard/admin/demo-mode' },
   ];
 
   const teacherMenuItems = [
@@ -175,7 +180,7 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">
               K
             </div>
-            <span className="font-bold text-lg">KalaboBoarding</span>
+            <span className="font-bold text-lg">{APP_BRAND}</span>
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
@@ -285,4 +290,4 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
       )}
     </div>
   );
-}
+}

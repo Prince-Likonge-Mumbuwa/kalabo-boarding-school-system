@@ -1,3 +1,4 @@
+import { DemoBanner } from "./components/DemoBanner";
 import "./global.css";
 
 import { lazy, Suspense } from "react";
@@ -29,6 +30,7 @@ const TimetableDataCheck = lazy(() => import("./pages/admin/TimetableDataCheck")
 const ReportCards = lazy(() => import("./pages/admin/ReportCards"));
 const YearTransition = lazy(() => import("./pages/admin/YearTransition"));
 const AuditTrail = lazy(() => import("./pages/admin/AuditTrail"));
+const DemoMode = lazy(() => import("./pages/admin/DemoMode"));
 const OfficerAdmissions = lazy(() => import("./pages/teacher/Admissions"));
 const AdminGuidance = lazy(() => import("./pages/admin/Guidance"));
 const OfficerGuidance = lazy(() => import("./pages/teacher/Guidance"));
@@ -91,6 +93,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <DemoBanner />
         <AuthProvider>
           <SessionGuard />
           <UpdateNotice />
@@ -201,6 +204,13 @@ const App = () => (
             <Route path="/dashboard/admin/year-transition" element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <YearTransition />
+              </ProtectedRoute>
+            } />
+
+            {/* Demo mode: show the system with a made-up school (DEMO_MODE.md) */}
+            <Route path="/dashboard/admin/demo-mode" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <DemoMode />
               </ProtectedRoute>
             } />
 
@@ -323,4 +333,4 @@ const App = () => (
   </QueryClientProvider>
 );
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<App />);
