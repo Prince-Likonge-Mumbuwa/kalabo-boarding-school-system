@@ -1,0 +1,201 @@
+// @/components/settings/SchoolCalendarCard.tsx — Settings (admins): the school
+// calendar. For each year the admin enters when every term OPENS and CLOSES.
+// The whole system then knows the current term, the week of the term, and
+// when schools are closed for the holiday (utils/academicTerm.ts).
+// Saved in Firestore system/school_calendar (services/schoolCalendarService.ts).
+// A term left empty uses the old fixed months (Jan–Apr, May–Aug, Sep–Jan).
+import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { CalendarDays, Loader2, Save, X } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { useSchoolCalendarVersion } from '@/hooks/useAcademicTerm';
+import { SCHOOL_CALENDAR_QUERY, useSchoolCalendarDoc } from '@/components/app/SchoolCalendarSync';
+import { saveSchoolCalendar } from '@/services/schoolCalendarService';
+import {
+  checkYearDates,
+  getSchoolStatus,
+  getTermByName,
+  parseYmd,
+  TERM_NAMES,
+  type SchoolCalendar,
+  type TermDates,
+  type TermName,
+} from '@/utils/academicTerm';
+
+const box = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-blue-500';
+const longDate = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Every year in the draft that has something, checked against its neighbours. */
+function allProblems(cal: SchoolCalendar): string[] {
+  const out: string[] = [];
+  for (const y of Object.keys(cal).map(Number).sort()) {
+    const problems = checkYearDates(y, cal[String(y)] ?? {}, {
+      prevTerm3End: cal[String(y - 1)]?.['Term 3']?.end,
+      nextTerm1Start: cal[String(y + 1)]?.['Term 1']?.start,
+    });
+    out.push(...problems.map(p => `${y}: ${p}`));
+  }
+  return out;
+}
+
+/** Drops empty terms and empty years, so "cleared" really means "not set". */
+function tidy(cal: SchoolCalendar): SchoolCalendar {
+  const out: SchoolCalendar = {};
+  for (const [y, terms] of Object.entries(cal)) {
+    for (const name of TERM_NAMES) {
+      const t = terms?.[name];
+      if (t && (t.start || t.end)) (out[y] ??= {})[name] = { start: t.start ?? '', end: t.end ?? '' };
+    }
+  }
+  return out;
+}
+
+function weeksBetween(t: Partial<TermDates> | undefined): number | null {
+  const s = parseYmd(t?.start), e = parseYmd(t?.end);
+  if (!s || !e || e < s) return null;
+  return Math.ceil((Math.round((e.getTime() - s.getTime()) / 86_400_000) + 1) / 7);
+}
+
+/** What the system says about today, from the SAVED calendar. */
+function TodayLine() {
+  useSchoolCalendarVersion(); // re-draw after saving
+  const s = getSchoolStatus(new Date());
+  const opens = s.next.datesSet
+    ? <>{s.next.label} opens <strong>{longDate(s.next.startDate)}</strong> ({s.daysToOpen} days).</>
+    : <>{s.next.label} has no opening date yet — set it below.</>;
+  return (
+    <div className={`rounded-lg border px-3 py-2 text-sm ${s.state === 'closed' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+      {s.state === 'closed' ? (
+        <>Today the system shows <strong>{s.term.label} — schools closed</strong> (closed {longDate(s.term.endDate)}). {opens}</>
+      ) : (
+        <>Today the system shows <strong>{s.term.label}, week {s.week} of {s.totalWeeks}</strong> — closes {longDate(s.term.endDate)}{s.term.datesSet ? '' : ' (default date, not set yet)'}.</>
+      )}
+    </div>
+  );
+}
+
+export function SchoolCalendarCard() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const saved = useSchoolCalendarDoc(true);
+  const thisYear = new Date().getFullYear();
+  const years = [thisYear - 1, thisYear, thisYear + 1];
+  const [year, setYear] = useState<number>(() => getSchoolStatus(new Date()).term.year);
+  const [draft, setDraft] = useState<SchoolCalendar>({});
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => { if (saved.data) setDraft(saved.data.calendar); }, [saved.data]);
+
+  const clean = useMemo(() => tidy(draft), [draft]);
+  const problems = useMemo(() => allProblems(clean), [clean]);
+  const dirty = JSON.stringify(clean) !== JSON.stringify(tidy(saved.data?.calendar ?? {}));
+
+  const setDate = (name: TermName, field: keyof TermDates, value: string) =>
+    setDraft(d => ({ ...d, [year]: { ...(d[String(year)] ?? {}), [name]: { ...(d[String(year)]?.[name] ?? { start: '', end: '' }), [field]: value } } }));
+  const clearTerm = (name: TermName) =>
+    setDraft(d => { const y = { ...(d[String(year)] ?? {}) }; delete y[name]; return { ...d, [year]: y }; });
+
+  const save = async () => {
+    if (problems.length) { toast.error('Fix the dates shown in red first.'); return; }
+    setSaving(true);
+    try {
+      await saveSchoolCalendar(clean, { uid: user?.uid ?? '', name: user?.fullName ?? '' });
+      await qc.invalidateQueries({ queryKey: SCHOOL_CALENDAR_QUERY });
+      toast.success('School calendar saved. Every page now uses these term dates.');
+    } catch (e) {
+      toast.error(`Not saved: ${(e as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-sky-50 to-white border-b border-gray-200">
+        <div className="flex items-center gap-2">
+          <CalendarDays size={18} className="text-sky-600" />
+          <h2 className="text-lg font-semibold text-gray-900">School calendar (term dates)</h2>
+        </div>
+        <p className="text-sm text-gray-600 mt-1">
+          When each term opens and closes. The whole system uses these dates for the current term, the week of the term and the
+          holidays between terms.
+        </p>
+      </div>
+      <div className="p-4 sm:p-6 space-y-4">
+        {saved.isLoading ? (
+          <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 size={16} className="animate-spin" /> Loading…</p>
+        ) : (
+          <>
+            <TodayLine />
+
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Year">
+              {years.map(y => (
+                <button key={y} type="button" role="tab" aria-selected={y === year} onClick={() => setYear(y)}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-medium border ${y === year ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
+                  {y}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              {TERM_NAMES.map(name => {
+                const t = draft[String(year)]?.[name];
+                const fallback = getTermByName(name, year);
+                const weeks = weeksBetween(t);
+                return (
+                  <fieldset key={name} className="rounded-xl border border-gray-200 p-3 sm:p-4">
+                    <legend className="px-1 text-sm font-semibold text-gray-900">{name} {year}</legend>
+                    <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+                      <label className="block text-sm">
+                        <span className="font-medium text-gray-700">Opening date</span>
+                        <input type="date" className={`${box} mt-1`} value={t?.start ?? ''} onChange={e => setDate(name, 'start', e.target.value)} />
+                      </label>
+                      <label className="block text-sm">
+                        <span className="font-medium text-gray-700">Closing date</span>
+                        <input type="date" className={`${box} mt-1`} value={t?.end ?? ''} min={t?.start || undefined} onChange={e => setDate(name, 'end', e.target.value)} />
+                      </label>
+                      {(t?.start || t?.end) ? (
+                        <button type="button" onClick={() => clearTerm(name)} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50">
+                          <X size={14} /> Clear
+                        </button>
+                      ) : <span />}
+                    </div>
+                    <p className="mt-2 text-xs text-gray-500">
+                      {weeks
+                        ? `${weeks} weeks.`
+                        : fallback && !fallback.datesSet && !t?.start && !t?.end
+                          ? `Not set — the system assumes ${longDate(fallback.startDate)} to ${longDate(fallback.endDate)}.`
+                          : ''}
+                    </p>
+                  </fieldset>
+                );
+              })}
+            </div>
+
+            {problems.length > 0 && (
+              <ul className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 list-disc list-inside space-y-0.5">
+                {problems.map(p => <li key={p}>{p}</li>)}
+              </ul>
+            )}
+
+            <p className="text-xs text-gray-500">
+              A term stays the current term after it closes (results, report cards and SMS still go to it) until the next term opens.
+              Changing the dates of the term you are in also changes which term new marks and registers are saved under, so set them carefully.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={save} disabled={saving || !dirty || problems.length > 0}
+                className="px-4 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 disabled:opacity-50 flex items-center gap-2">
+                {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                Save school calendar
+              </button>
+              {dirty && <span className="text-xs text-amber-700">Not saved yet</span>}
+              {!dirty && saved.data?.updatedByName && <span className="text-xs text-gray-500">Last saved by {saved.data.updatedByName}</span>}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

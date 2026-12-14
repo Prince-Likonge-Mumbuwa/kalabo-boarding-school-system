@@ -306,15 +306,36 @@ export function EnrolmentBars({ rows }: { rows: Array<{ form: string; boys: numb
 
 // ==================== TERM TIMELINE ====================
 
-export function Timeline({ t, termLabel }: { t: TermTimeline; termLabel: string }) {
+export function Timeline({ t, termLabel, nextLabel, nextOpens }: {
+  t: TermTimeline;
+  termLabel: string;
+  /** The next term, e.g. "Term 1 2027" (shown when schools are closed). */
+  nextLabel?: string;
+  /** Its opening date from the school calendar, or null when not set yet. */
+  nextOpens?: Date | null;
+}) {
   const color = { test: 'bg-blue-600', deadline: 'bg-rose-500', holiday: 'bg-emerald-500' } as const;
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-2xl font-bold text-slate-900">
-          Week {t.week} <span className="text-sm font-normal text-slate-500">of about {t.totalWeeks} · {termLabel}</span>
-        </p>
-        <p className="text-xs text-slate-600">{t.daysLeft} days to the end of term</p>
+        {t.closed ? (
+          <p className="text-2xl font-bold text-slate-900">
+            Schools closed <span className="text-sm font-normal text-slate-500">· {termLabel} has ended</span>
+          </p>
+        ) : (
+          <p className="text-2xl font-bold text-slate-900">
+            Week {t.week} <span className="text-sm font-normal text-slate-500">of about {t.totalWeeks} · {termLabel}</span>
+          </p>
+        )}
+        {t.closed ? (
+          <p className="text-xs text-slate-600">
+            {nextOpens
+              ? <>{nextLabel} opens {nextOpens.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</>
+              : <Link to="/dashboard/admin/settings" className="text-blue-700 underline">Set {nextLabel ?? 'the next term'}&rsquo;s opening date in Settings</Link>}
+          </p>
+        ) : (
+          <p className="text-xs text-slate-600">{t.daysLeft} days to the end of term</p>
+        )}
       </div>
       <div className="relative h-8" role="img" aria-label={`Term ${t.elapsed}% through. ${t.markers.map(m => `${m.label} ${m.date}`).join('; ')}`}>
         <div className="absolute inset-x-0 top-3.5 h-1.5 rounded-full bg-slate-100" />

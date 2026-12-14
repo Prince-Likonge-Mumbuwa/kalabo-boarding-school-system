@@ -9,6 +9,7 @@ import { doc, updateDoc, deleteDoc } from '@/lib/auditedFirestore';
 import { FaceRecognitionToggleCard } from '@/components/face/FaceRecognitionToggleCard';
 import { MyDepartmentsCard } from '@/components/departments/MyDepartmentsCard';
 import { SchoolStatementsCard } from '@/components/efile/SchoolStatementsCard';
+import { SchoolCalendarCard } from '@/components/settings/SchoolCalendarCard';
 import {
   User,
   Mail,
@@ -813,6 +814,9 @@ export default function Settings() {
               </button>
             </div>
           </div>
+
+          {/* School calendar (admins): when each term opens and closes */}
+          {user?.userType === 'admin' && <SchoolCalendarCard />}
 
           {/* Face recognition (admins): on/off only — enrolment and match
               levels are in Attendance → Face recognition */}

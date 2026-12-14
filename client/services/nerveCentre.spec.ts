@@ -141,6 +141,15 @@ describe('term timeline', () => {
     expect(t.next!.label).toBe('Week 8 test');
     expect(t.elapsed).toBeGreaterThan(55);
     expect(t.elapsed).toBeLessThan(60);
+    expect(t.closed).toBe(false);
+  });
+
+  it('after the closing date: schools closed, week stops at the last week', () => {
+    const t = termTimeline({ start: new Date(2026, 8, 8), end: new Date(2026, 11, 4), today: new Date(2026, 11, 14) });
+    expect(t.closed).toBe(true);
+    expect(t.week).toBe(t.totalWeeks);
+    expect(t.totalWeeks).toBe(13);
+    expect(t.daysLeft).toBe(0);
   });
 });
 

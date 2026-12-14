@@ -346,6 +346,7 @@ export interface TimelineMarker {
 }
 
 export interface TermTimeline {
+  /** Week of the term; stays at the last week once the term has closed. */
   week: number;
   totalWeeks: number;
   /** 0–100 */
@@ -354,6 +355,8 @@ export interface TermTimeline {
   markers: TimelineMarker[];
   /** The next marker still ahead, if any. */
   next: TimelineMarker | null;
+  /** True after the closing date: schools are closed for the holiday. */
+  closed: boolean;
 }
 
 export function termTimeline(input: {
@@ -386,13 +389,15 @@ export function termTimeline(input: {
   }
   for (const h of input.holidays ?? []) add(h.startDate, h.name, 'holiday');
   markers.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
+  const totalWeeks = Math.max(1, Math.ceil((span + 1) / 7));
   return {
-    week: Math.max(1, Math.floor(Math.max(0, dayIndex) / 7) + 1),
-    totalWeeks: Math.max(1, Math.ceil((span + 1) / 7)),
+    week: Math.min(totalWeeks, Math.max(1, Math.floor(Math.max(0, dayIndex) / 7) + 1)),
+    totalWeeks,
     elapsed: Math.round(posOf(today)),
     daysLeft: Math.max(0, Math.round((end.getTime() - today.getTime()) / 86_400_000)),
     markers,
     next: markers.find(m => !m.past) ?? null,
+    closed: today > end,
   };
 }
 

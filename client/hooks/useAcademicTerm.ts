@@ -1,6 +1,8 @@
 // @/hooks/useAcademicTerm.ts
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useSyncExternalStore } from 'react';
 import {
+  getSchoolCalendarVersion,
+  subscribeSchoolCalendar,
   getCurrentAcademicTerm,
   getPreviousAcademicTerm,
   getNextAcademicTerm,
@@ -11,6 +13,7 @@ import {
   getTermProgressPercentage,
   getTermDescription,
   isCurrentTerm,
+  isTermClosed,
   formatTermLabel,
   type AcademicTermInfo,
   type TermName,
@@ -69,8 +72,12 @@ export interface UseAcademicTermReturn {
   daysRemaining: number;
   /** Progress through the current term, 0–100 */
   progressPercentage: number;
-  /** Human-readable description, e.g. "Term 2 2025 • Week 3 of 16" */
+  /** Human-readable description, e.g. "Term 2 2025 • Week 3 of 16" or "Term 3 2026 • Schools closed" */
   description: string;
+  /** True after the current term's closing date, until the next term opens (holiday). */
+  schoolsClosed: boolean;
+  /** The next term, with its opening date (from the school calendar if set). */
+  nextTerm: AcademicTermInfo;
 
   // ── Utility ────────────────────────────────────────────────────────────
   /** Check whether a given term/year pair is the current one */
@@ -82,6 +89,15 @@ export interface UseAcademicTermReturn {
 // ─────────────────────────────────────────────────────────────────────────────
 // Hook
 // ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Re-renders the component when the admin's school calendar arrives or
+ * changes (see utils/academicTerm.ts and services/schoolCalendarService.ts).
+ * Returns a number that goes up on each change, handy as a useMemo dependency.
+ */
+export function useSchoolCalendarVersion(): number {
+  return useSyncExternalStore(subscribeSchoolCalendar, getSchoolCalendarVersion, getSchoolCalendarVersion);
+}
 
 /**
  * React hook that provides real-time academic term information.
@@ -111,7 +127,8 @@ export function useAcademicTerm(
   // ── "Tick" state forces re-render when the day changes ─────────────────
   // We don't store the date itself — we just bump this counter to trigger
   // a fresh `getCurrentAcademicTerm()` computation.
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
+  const calendarVersion = useSchoolCalendarVersion();
 
   useEffect(() => {
     if (!watchForChanges || dateOverride) return;
@@ -140,17 +157,18 @@ export function useAcademicTerm(
   }, [watchForChanges, dateOverride]);
 
   // ── Compute current term ───────────────────────────────────────────────
-  // Recomputes on every render. Cheap (a few Date operations).
+  // Recomputed at midnight (tick) and when the school calendar changes.
   const current = useMemo<AcademicTermInfo>(
     () => getCurrentAcademicTerm(dateOverride),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dateOverride, /* tick via re-render */]
+    [dateOverride, tick, calendarVersion]
   );
 
   // ── All terms for the current academic year ────────────────────────────
   const availableTerms = useMemo<AcademicTermInfo[]>(
     () => getAllTermsForYear(current.year),
-    [current.year]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [current.year, calendarVersion]
   );
 
   // ── Timing helpers ─────────────────────────────────────────────────────
@@ -169,6 +187,8 @@ export function useAcademicTerm(
     [current]
   );
 
+  const schoolsClosed = isTermClosed(current, dateOverride ?? new Date());
+
   // ── Stable callbacks (bound to the current term) ───────────────────────
   const getPrevious = useMemo(
     () => () => getPreviousAcademicTerm(current),
@@ -183,7 +203,8 @@ export function useAcademicTerm(
   const getByName = useMemo(
     () => (term: TermName, year?: number) =>
       getTermByName(term, year ?? current.year),
-    [current.year]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [current.year, calendarVersion]
   );
 
   const isCurrent = useMemo(
@@ -217,6 +238,8 @@ export function useAcademicTerm(
     daysRemaining,
     progressPercentage,
     description,
+    schoolsClosed,
+    nextTerm: getNext(),
 
     // Utility
     isCurrent,
@@ -242,7 +265,9 @@ export function useCurrentTermIdentity(): {
   year: number;
   label: string;
 } {
-  const current = useMemo(() => getCurrentAcademicTerm(), []);
+  const calendarVersion = useSchoolCalendarVersion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const current = useMemo(() => getCurrentAcademicTerm(), [calendarVersion]);
   return {
     term: current.term,
     year: current.year,
@@ -263,9 +288,11 @@ export function useTermsForRange(
   fromYear: number,
   toYear: number
 ): AcademicTermInfo[] {
+  const calendarVersion = useSchoolCalendarVersion();
   return useMemo(
     () => getAllTermsForRange(fromYear, toYear),
-    [fromYear, toYear]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fromYear, toYear, calendarVersion]
   );
 }
 
@@ -283,6 +310,7 @@ export function useTermNavigation(): {
   current: AcademicTermInfo;
   next: AcademicTermInfo;
 } {
+  const calendarVersion = useSchoolCalendarVersion();
   return useMemo(() => {
     const current = getCurrentAcademicTerm();
     return {
@@ -290,5 +318,6 @@ export function useTermNavigation(): {
       current,
       next: getNextAcademicTerm(current),
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calendarVersion]);
 }

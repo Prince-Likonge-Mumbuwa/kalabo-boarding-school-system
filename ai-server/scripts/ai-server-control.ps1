@@ -12,6 +12,7 @@
 param([Parameter(Mandatory = $true)][ValidateSet('install', 'uninstall', 'start', 'stop', 'restart', 'status')][string]$Action)
 
 $ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $TaskName = 'Kalabo AI server'
 $Root = Split-Path -Parent $PSScriptRoot           # ...\ai-server
 $Supervisor = Join-Path $Root 'scripts\supervisor.mjs'
@@ -54,11 +55,35 @@ function Stop-Server {
   Start-Sleep -Seconds 2
 }
 
+# The Cloudflare tunnel (Windows service "cloudflared") is how kalaboboarding.com reaches this
+# computer. Without it the AI server runs but teachers cannot reach it.
+function Start-Tunnel {
+  $tunnel = Get-Service -Name 'cloudflared' -ErrorAction SilentlyContinue
+  if (-not $tunnel) { Say 'No Cloudflare tunnel service ("cloudflared") on this computer: teachers cannot reach the AI server from the website.' 'Yellow'; return }
+  if ($tunnel.StartType -ne 'Automatic') { Set-Service -Name 'cloudflared' -StartupType Automatic }
+  # If the tunnel ever crashes, Windows starts it again after 30 seconds (every time).
+  & sc.exe failure cloudflared reset= 86400 actions= restart/30000/restart/30000/restart/30000 *> $null
+  if ($tunnel.Status -ne 'Running') {
+    Say 'Starting the Cloudflare tunnel...'
+    try {
+      Start-Service -Name 'cloudflared'
+      (Get-Service -Name 'cloudflared').WaitForStatus('Running', [TimeSpan]::FromSeconds(30))
+      Say 'The Cloudflare tunnel is running.' 'Green'
+    } catch {
+      Say "The Cloudflare tunnel would not start: $($_.Exception.Message)" 'Red'
+      Say 'Check it in Services (services.msc) -> Cloudflared, or reinstall it with your tunnel token from the Cloudflare dashboard.' 'Yellow'
+      $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'cloudflared' } -MaxEvents 5 -ErrorAction SilentlyContinue
+      foreach ($e in $events) { Write-Host "    $($e.TimeCreated)  $($e.Message)" }
+    }
+  }
+}
+
 function Start-Server {
   if (-not (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue)) {
     Say 'The AI server is not set to start with Windows yet. Run install-ai-autostart.bat first.' 'Yellow'
     return $false
   }
+  Start-Tunnel
   Start-ScheduledTask -TaskName $TaskName
   Say 'Starting (ChromaDB first, then the AI server). This takes up to a minute...'
   for ($i = 0; $i -lt 60; $i++) {
@@ -66,7 +91,7 @@ function Start-Server {
     Start-Sleep -Seconds 2
   }
   Say 'It has not answered yet. Look at the last lines of the log:' 'Yellow'
-  if (Test-Path $Log) { Get-Content $Log -Tail 15 | ForEach-Object { Write-Host "    $_" } }
+  if (Test-Path $Log) { Get-Content $Log -Encoding UTF8 -Tail 15 | ForEach-Object { Write-Host "    $_" } }
   return $false
 }
 
@@ -90,9 +115,10 @@ function Show-Status {
   } else {
     Say 'Cloudflare tunnel   : no "cloudflared" service found on this computer' 'Yellow'
   }
+  if ($tunnel -and $tunnel.Status -ne 'Running') { Say 'Teachers cannot reach the AI server while the tunnel is stopped. Run restart-ai-server.bat (it starts the tunnel).' 'Yellow' }
   Write-Host ''
   Say 'Last lines of storage\ai-server.log:'
-  if (Test-Path $Log) { Get-Content $Log -Tail 12 | ForEach-Object { Write-Host "    $_" } }
+  if (Test-Path $Log) { Get-Content $Log -Encoding UTF8 -Tail 12 | ForEach-Object { Write-Host "    $_" } }
 }
 
 switch ($Action) {
@@ -120,7 +146,7 @@ switch ($Action) {
     Stop-Server
     if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false }
 
-    $action = New-ScheduledTaskAction -Execute $node -Argument "`"$Supervisor`"" -WorkingDirectory $Root
+    $taskAction = New-ScheduledTaskAction -Execute $node -Argument "`"$Supervisor`"" -WorkingDirectory $Root
     $trigger = New-ScheduledTaskTrigger -AtStartup
     $trigger.Delay = 'PT30S'   # give the network 30 seconds after the computer starts
     $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
@@ -128,15 +154,10 @@ switch ($Action) {
     # If the supervisor itself ever stops, Windows starts it again every minute.
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
       -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings `
+    Register-ScheduledTask -TaskName $TaskName -Action $taskAction -Trigger $trigger -Principal $principal -Settings $settings `
       -Description 'Kalabo Boarding AI server (ChromaDB + AI server), kept running by ai-server\scripts\supervisor.mjs. Logs: ai-server\storage\ai-server.log' | Out-Null
     Say "Done: the AI server now starts by itself whenever this computer turns on (Node: $node)." 'Green'
 
-    $tunnel = Get-Service -Name 'cloudflared' -ErrorAction SilentlyContinue
-    if ($tunnel -and $tunnel.StartType -ne 'Automatic') {
-      Set-Service -Name 'cloudflared' -StartupType Automatic
-      Say 'The Cloudflare tunnel service was not set to start with Windows; it is now.' 'Green'
-    }
     Write-Host ''
     [void](Start-Server)
     Write-Host ''
