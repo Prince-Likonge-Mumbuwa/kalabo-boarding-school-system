@@ -817,7 +817,13 @@ export default function TeacherDashboard() {
               <span className="inline-flex items-center gap-1.5 text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full text-xs font-medium border border-blue-200">
                 <Calendar size={12} />
                 {academicTerm.label}
-                {academicTerm.daysRemaining > 0 && (
+                {academicTerm.schoolsClosed ? (
+                  <span className="text-blue-500">
+                    • Schools closed{academicTerm.nextTerm.datesSet
+                      ? ` · ${academicTerm.nextTerm.label} opens ${academicTerm.nextTerm.startDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+                      : ''}
+                  </span>
+                ) : academicTerm.daysRemaining > 0 && (
                   <span className="text-blue-500">
                     • {academicTerm.daysRemaining}d left
                   </span>

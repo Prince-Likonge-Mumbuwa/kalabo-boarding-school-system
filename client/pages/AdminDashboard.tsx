@@ -160,10 +160,10 @@ export default function AdminDashboard() {
     });
     return { att, lessons, config, timeline, trend, latest, forms, subjects, atRisk, staff, enrol, sponsors, dq, deadlines, attention };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nc.registers.data, nc.classes.data, nc.learners.data, board, nc.configs.data, nc.holidays.data, nc.rowsThis.data, nc.rowsLast.data, nc.teachers.data, nc.slots.data, nc.sponsorList, nc.monitor.deadlines, nc.monitor.teacherProgress, nc.monitor.isLoading, nc.sms.data, nc.codes.data, now, schoolDay]);
+  }, [nc.registers.data, nc.classes.data, nc.learners.data, board, nc.configs.data, nc.holidays.data, nc.rowsThis.data, nc.rowsLast.data, nc.teachers.data, nc.slots.data, nc.sponsorList, nc.monitor.deadlines, nc.monitor.teacherProgress, nc.monitor.isLoading, nc.sms.data, nc.codes.data, now, schoolDay, nc.term.label, nc.term.startDate.getTime(), nc.term.endDate.getTime()]);
 
   const openDeadline = d.deadlines.find(x => x.total > 0 && x.done < x.total) ?? null;
-  const brief = dailyBrief({ schoolName: SCHOOL, date: now, termLabel: nc.term.label, week: d.timeline.week, attendance: d.att, attention: d.attention, latest: d.latest });
+  const brief = dailyBrief({ schoolName: SCHOOL, date: now, termLabel: nc.term.label, week: d.timeline.closed ? null : d.timeline.week, attendance: d.att, attention: d.attention, latest: d.latest });
   const copyBrief = async () => {
     try {
       await navigator.clipboard.writeText(brief);
@@ -252,7 +252,7 @@ export default function AdminDashboard() {
   const term = (
     <div className="space-y-4">
       <Panel title="Term" icon={<CalendarClock size={16} className="text-indigo-600" />} to="/dashboard/admin/exams" toLabel="Exam set-up" loading={nc.configs.isLoading}>
-        <Timeline t={d.timeline} termLabel={nc.term.label} />
+        <Timeline t={d.timeline} termLabel={nc.term.label} nextLabel={nc.next?.label} nextOpens={nc.next?.datesSet ? nc.next.startDate : null} />
       </Panel>
 
       <Panel title="Results entry" icon={<ClipboardCheck size={16} className="text-blue-600" />} to="/dashboard/admin/results-monitor" toLabel="Monitor" loading={nc.monitor.isLoading} error={nc.monitor.error}>
@@ -416,7 +416,9 @@ export default function AdminDashboard() {
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{greeting(now)}, {user?.fullName?.split(' ')[0] || 'Admin'}</h1>
               <p className="mt-0.5 text-sm text-slate-300">
-                {nc.term.label} · week {d.timeline.week} · {d.timeline.daysLeft} days to the end of term
+                {d.timeline.closed
+                  ? <>{nc.term.label} · schools closed · {nc.next?.datesSet ? `${nc.next.label} opens ${nc.next.startDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}` : <Link to="/dashboard/admin/settings" className="underline">set {nc.next?.label ?? 'the next term'}&rsquo;s opening date</Link>}</>
+                  : <>{nc.term.label} · week {d.timeline.week} · {d.timeline.daysLeft} days to the end of term</>}
                 {board?.holiday ? ` · ${board.holiday.name}` : board && board.dayOfWeek === null ? ' · weekend' : ''}
               </p>
             </div>

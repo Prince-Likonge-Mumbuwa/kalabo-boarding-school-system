@@ -12,6 +12,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { SessionGuard } from "@/components/app/SessionGuard";
+import { SchoolCalendarSync } from "@/components/app/SchoolCalendarSync";
 import { UpdateNotice } from "@/components/app/UpdateNotice";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { adminWorkspaceRoutes } from "@/routes/adminWorkspaceRoutes";
@@ -96,6 +97,7 @@ const App = () => (
         <DemoBanner />
         <AuthProvider>
           <SessionGuard />
+          <SchoolCalendarSync />
           <UpdateNotice />
           <PWAInstallPrompt />
           <Suspense fallback={<PageLoading />}>
@@ -333,4 +335,4 @@ const App = () => (
   </QueryClientProvider>
 );
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<App />);

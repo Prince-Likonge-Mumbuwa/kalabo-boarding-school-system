@@ -6,7 +6,8 @@
 
 import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getCurrentAcademicTerm, getPreviousAcademicTerm } from '@/utils/academicTerm';
+import { getCurrentAcademicTerm, getNextAcademicTerm, getPreviousAcademicTerm } from '@/utils/academicTerm';
+import { useSchoolCalendarVersion } from '@/hooks/useAcademicTerm';
 import { formatLocalYMD } from '@/services/timetableService';
 import { useSchoolDayBoard } from '@/hooks/useTimetable';
 import { useResultsEntryMonitor } from '@/hooks/useResultsEntryMonitor';
@@ -31,8 +32,10 @@ export const NERVE_KEY = ['nerve-centre'] as const;
 
 export function useNerveCentre(now: Date = new Date()) {
   const qc = useQueryClient();
+  useSchoolCalendarVersion(); // redraw when the admin's term dates arrive or change
   const term = getCurrentAcademicTerm(now);
   const prev = getPreviousAcademicTerm(term);
+  const next = getNextAcademicTerm(term);
   const today = formatLocalYMD(now);
   // Registers: this term so far, at most the last 60 days (for at-risk attendance).
   const from = ymd(new Date(Math.max(term.startDate.getTime(), now.getTime() - 60 * 86_400_000)));
@@ -57,7 +60,7 @@ export function useNerveCentre(now: Date = new Date()) {
   const configs = useQuery({ queryKey: [...NERVE_KEY, 'configs', term.term, term.year], queryFn: () => loadTermConfigs(term.term, term.year), staleTime: 5 * MIN, ...opt });
   const teachers = useQuery({ queryKey: [...NERVE_KEY, 'teachers'], queryFn: loadTeachersLite, staleTime: 30 * MIN, ...opt });
   const slots = useQuery({ queryKey: [...NERVE_KEY, 'slots'], queryFn: () => loadSlotsLite(), staleTime: 30 * MIN, ...opt });
-  const holidays = useQuery({ queryKey: [...NERVE_KEY, 'holidays', term.term, term.year], queryFn: () => loadHolidaysBetween(ymd(term.startDate), ymd(term.endDate)), staleTime: 60 * MIN, ...opt });
+  const holidays = useQuery({ queryKey: [...NERVE_KEY, 'holidays', term.term, term.year, ymd(term.startDate), ymd(term.endDate)], queryFn: () => loadHolidaysBetween(ymd(term.startDate), ymd(term.endDate)), staleTime: 60 * MIN, ...opt });
   const sms = useQuery({ queryKey: [...NERVE_KEY, 'sms'], queryFn: () => loadSmsFailures(7), staleTime: 10 * MIN, ...opt });
   const activity = useQuery({ queryKey: [...NERVE_KEY, 'activity'], queryFn: () => loadRecentActivity(12), staleTime: 5 * MIN, refetchInterval: 10 * MIN, ...opt });
   const codes = useQuery({ queryKey: [...NERVE_KEY, 'codes'], queryFn: () => loadSponsorCodesExpiring(3), staleTime: 30 * MIN, ...opt });
@@ -72,6 +75,7 @@ export function useNerveCentre(now: Date = new Date()) {
     today,
     term,
     prev,
+    next,
     classes,
     learners,
     registers,
