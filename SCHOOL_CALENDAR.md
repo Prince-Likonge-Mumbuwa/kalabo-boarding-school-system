@@ -5,13 +5,36 @@ The system used fixed months for the terms (Term 1 = Jan–Apr, Term 2 = May–A
 Term 3 = Sep–Jan). It had no idea when schools really open or close, so after
 schools closed in December the dashboard kept counting: "Week 15".
 
+## Built in: the Ministry of Education calendar (2026–2030)
+`client/utils/academicTerm.ts` has the Ministry's Early Childhood, Primary and
+Secondary School Calendar 2026–2030 built in (`MINISTRY_CALENDAR`). Any term
+the admin has not set uses these dates, so the system is right even if nobody
+touches Settings.
+
+| Year | Term 1 | Term 2 | Term 3 |
+|---|---|---|---|
+| 2026 | Mon 12 Jan – Fri 10 Apr | Mon 11 May – Fri 7 Aug* | Mon 7 Sep – Fri 4 Dec |
+| 2027 | Mon 11 Jan – Fri 9 Apr | Mon 10 May – Fri 6 Aug* | Mon 6 Sep – Fri 3 Dec |
+| 2028 | Mon 10 Jan – Fri 7 Apr | Mon 8 May – Fri 4 Aug* | Mon 4 Sep – Fri 1 Dec |
+| 2029 | Mon 8 Jan – Fri 6 Apr | Mon 7 May – Fri 3 Aug* | Mon 3 Sep – Fri 30 Nov |
+| 2030 | Mon 14 Jan – Fri 12 Apr* | Mon 13 May – Fri 9 Aug* | Mon 9 Sep – Fri 6 Dec |
+
+\* Worked out, not read: the copy of the calendar found online showed Term 1
+and Term 3 (and Term 1 closing only up to 2029). The missing dates follow the
+calendar's own rules (every term 89 days, 30-day holidays), and they match
+the 2026 reopening on 11 May. Check them against the Ministry's circular.
+When the Ministry publishes changes, edit `MINISTRY_CALENDAR` (one place).
+
+Order of precedence for each term: **admin's dates → Ministry calendar → old fixed months**.
+
 ## What the admin does
 **Settings → School calendar (term dates)** (admins only).
 Pick the year (last year, this year, next year) and enter, for each term, the
 **opening date** and the **closing date**. Press **Save school calendar**.
 
-- A term left empty keeps the old fixed months, so nothing breaks if a year is
-  not filled in.
+- A term left empty follows the Ministry calendar (shown under each term).
+  **Fill in the Ministry dates to edit them** copies them into the boxes so the
+  school can change a date (e.g. a later opening) and save.
 - The card checks the dates before saving: both dates needed, closing after
   opening, and no term opening before the previous one closes (also across the
   new year: Term 1 2027 must open after Term 3 2026 closes).

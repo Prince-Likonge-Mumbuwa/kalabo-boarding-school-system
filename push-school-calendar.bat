@@ -22,7 +22,7 @@ git add -- client/utils/academicTerm.ts client/utils/academicTerm.spec.ts client
 git diff --cached --name-only | findstr /i /r "\.env$ ai-server/storage/" >nul
 if not errorlevel 1 goto :secrets
 git diff --cached --stat>>"%LOG%" 2>&1
-git commit -m "School calendar: admin sets term opening and closing dates" -m "Settings -> School calendar lets an admin enter the opening and closing date of each term, per year (Firestore system/school_calendar). The current term is now the latest term that has opened and stays current over the holiday; the week counts from the opening day and stops at the last week; after the closing date the dashboards show Schools closed and when the next term opens, instead of Week 15. Terms without dates keep the old fixed months." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" >>"%LOG%" 2>&1
+git commit -m "School calendar: Ministry of Education term dates built in (2026-2030); admin can still set and change them" -m "Settings -> School calendar lets an admin enter the opening and closing date of each term, per year (Firestore system/school_calendar). The current term is now the latest term that has opened and stays current over the holiday; the week counts from the opening day and stops at the last week; after the closing date the dashboards show Schools closed and when the next term opens, instead of Week 15. Terms without dates keep the old fixed months." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" >>"%LOG%" 2>&1
 if errorlevel 1 goto :failed
 git push origin %BRANCH% >>"%LOG%" 2>&1
 if errorlevel 1 goto :pushfailed
