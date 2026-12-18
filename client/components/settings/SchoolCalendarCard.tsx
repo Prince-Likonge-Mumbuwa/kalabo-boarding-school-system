@@ -200,7 +200,7 @@ export function SchoolCalendarCard() {
                           : ministry && !sameAsMinistry
                             ? `Ministry calendar: ${longDate(parseYmd(ministry.start)!)} to ${longDate(parseYmd(ministry.end)!)}.`
                             : ministry ? 'Same as the Ministry calendar.' : ''}
-                      {ministry && isMinistryEstimate(name, year) ? ' (Worked out from the Ministry calendar's 89-day terms and 30-day holidays — check the circular.)' : ''}
+                      {ministry && isMinistryEstimate(name, year) ? " (Worked out from the Ministry calendar's 89-day terms and 30-day holidays — check the circular.)" : ''}
                     </p>
                   </fieldset>
                 );
