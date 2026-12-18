@@ -10,7 +10,11 @@ import {
   getSchoolCalendarVersion,
   getSchoolStatus,
   getTermWeek,
+  isMinistryEstimate,
+  MINISTRY_CALENDAR,
+  parseYmd,
   setSchoolCalendar,
+  TERM_NAMES,
   subscribeSchoolCalendar,
 } from './academicTerm';
 
@@ -27,13 +31,41 @@ const CAL = {
 
 afterEach(() => setSchoolCalendar({}));
 
-describe('without a school calendar (old fixed months)', () => {
-  it('works exactly as before', () => {
-    expect(getCurrentAcademicTerm(day(2026, 3, 15)).label).toBe('Term 1 2026');
-    expect(getCurrentAcademicTerm(day(2026, 6, 1)).label).toBe('Term 2 2026');
-    expect(getCurrentAcademicTerm(day(2026, 12, 14)).label).toBe('Term 3 2026');
-    expect(getCurrentAcademicTerm(day(2027, 1, 5)).label).toBe('Term 1 2027');
-    expect(getCurrentAcademicTerm(day(2026, 12, 14)).datesSet).toBe(false);
+describe('without a school calendar: the Ministry of Education calendar', () => {
+  it('uses the Ministry dates for 2026–2030', () => {
+    const t = getCurrentAcademicTerm(day(2026, 12, 14));
+    expect(t.label).toBe('Term 3 2026');
+    expect(t.source).toBe('ministry');
+    expect(t.datesSet).toBe(true);
+    const s = getSchoolStatus(day(2026, 12, 18));
+    expect(s.state).toBe('closed');
+    expect(s.next.label).toBe('Term 1 2027');
+    expect(s.next.startDate.getDate()).toBe(11); // Mon 11 Jan 2027
+    expect(getCurrentAcademicTerm(day(2027, 1, 8)).label).toBe('Term 3 2026');
+    expect(getCurrentAcademicTerm(day(2027, 1, 11, 8)).label).toBe('Term 1 2027');
+    expect(getCurrentAcademicTerm(day(2027, 5, 10, 8)).label).toBe('Term 2 2027');
+  });
+
+  it('every Ministry term is 89 days, opens on a Monday and closes on a Friday', () => {
+    for (const [year, terms] of Object.entries(MINISTRY_CALENDAR)) {
+      for (const name of TERM_NAMES) {
+        const t = terms[name]!;
+        const a = parseYmd(t.start)!, b = parseYmd(t.end)!;
+        expect(a.getDay(), `${year} ${name} opens`).toBe(1);
+        expect(b.getDay(), `${year} ${name} closes`).toBe(5);
+        expect(Math.round((b.getTime() - a.getTime()) / 86_400_000) + 1).toBe(89);
+      }
+      expect(checkYearDates(Number(year), terms)).toEqual([]);
+    }
+    expect(isMinistryEstimate('Term 2', 2027)).toBe(true);
+    expect(isMinistryEstimate('Term 3', 2027)).toBe(false);
+  });
+
+  it('falls back to the old fixed months outside 2026–2030', () => {
+    expect(getCurrentAcademicTerm(day(2032, 3, 15)).label).toBe('Term 1 2032');
+    expect(getCurrentAcademicTerm(day(2032, 6, 1)).label).toBe('Term 2 2032');
+    expect(getCurrentAcademicTerm(day(2032, 12, 14)).label).toBe('Term 3 2032');
+    expect(getCurrentAcademicTerm(day(2032, 12, 14)).source).toBe('default');
   });
 });
 
@@ -42,7 +74,7 @@ describe('with the school calendar', () => {
     setSchoolCalendar(CAL);
     const t = getCurrentAcademicTerm(day(2026, 12, 14));
     expect(t.label).toBe('Term 3 2026');
-    expect(t.datesSet).toBe(true);
+    expect(t.source).toBe('school');
     // Before, 1 January flipped to Term 1. Now it waits for the opening day.
     expect(getCurrentAcademicTerm(day(2027, 1, 5)).label).toBe('Term 3 2026');
     expect(getCurrentAcademicTerm(day(2027, 1, 12, 0)).label).toBe('Term 1 2027');
@@ -80,17 +112,18 @@ describe('with the school calendar', () => {
     expect(getSchoolStatus(day(2026, 12, 5, 8)).state).toBe('closed');
   });
 
-  it('mixes set and unset terms, and previous/next follow the calendar', () => {
-    setSchoolCalendar({ '2026': { 'Term 3': { start: '2026-09-08', end: '2026-12-04' } } });
+  it('admin dates win; terms the admin left empty use the Ministry calendar', () => {
+    setSchoolCalendar({ '2026': { 'Term 3': { start: '2026-09-08', end: '2026-11-27' } } });
     const t3 = getCurrentAcademicTerm(day(2026, 12, 14));
-    expect(t3.endDate.getDate()).toBe(4);
+    expect(t3.source).toBe('school');
+    expect(t3.endDate.getDate()).toBe(27);
     const next = getNextAcademicTerm(t3);
     expect(next.label).toBe('Term 1 2027');
-    expect(next.datesSet).toBe(false); // not set: default 1 January
-    expect(getPreviousAcademicTerm(t3).startDate.getMonth()).toBe(4); // Term 2 default, 1 May
-    expect(getAllTermsForYear(2026).map(t => t.datesSet)).toEqual([false, false, true]);
-    // Not set, so 1 Jan 2027 is Term 1 as before.
-    expect(getCurrentAcademicTerm(day(2027, 1, 2)).label).toBe('Term 1 2027');
+    expect(next.source).toBe('ministry');
+    expect(getPreviousAcademicTerm(t3).startDate.getDate()).toBe(11); // Ministry: Mon 11 May 2026
+    expect(getAllTermsForYear(2026).map(t => t.source)).toEqual(['ministry', 'ministry', 'school']);
+    // Outside the Ministry years and not set by the admin: fixed months.
+    expect(getAllTermsForYear(2031).map(t => t.source)).toEqual(['default', 'default', 'default']);
   });
 
   it('ignores broken entries and tells listeners about changes', () => {
@@ -98,7 +131,7 @@ describe('with the school calendar', () => {
     const off = subscribeSchoolCalendar(() => { calls++; });
     const v = getSchoolCalendarVersion();
     setSchoolCalendar({ '2026': { 'Term 3': { start: '2026-12-04', end: '2026-09-08' } }, nonsense: 1 });
-    expect(getCurrentAcademicTerm(day(2026, 12, 14)).datesSet).toBe(false);
+    expect(getCurrentAcademicTerm(day(2026, 12, 14)).source).toBe('ministry'); // broken entry ignored
     setSchoolCalendar(CAL);
     setSchoolCalendar(CAL); // same again: no change
     off();

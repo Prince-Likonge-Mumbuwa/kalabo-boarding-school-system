@@ -3,19 +3,23 @@
 // The whole system then knows the current term, the week of the term, and
 // when schools are closed for the holiday (utils/academicTerm.ts).
 // Saved in Firestore system/school_calendar (services/schoolCalendarService.ts).
-// A term left empty uses the old fixed months (Jan–Apr, May–Aug, Sep–Jan).
+// A term left empty uses the Ministry of Education calendar built into
+// utils/academicTerm.ts (MINISTRY_CALENDAR, 2026–2030); the admin can copy
+// those dates in with one button and change any of them.
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CalendarDays, Loader2, Save, X } from 'lucide-react';
+import { CalendarDays, Landmark, Loader2, Save, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSchoolCalendarVersion } from '@/hooks/useAcademicTerm';
 import { SCHOOL_CALENDAR_QUERY, useSchoolCalendarDoc } from '@/components/app/SchoolCalendarSync';
 import { saveSchoolCalendar } from '@/services/schoolCalendarService';
 import {
   checkYearDates,
+  getMinistryTermDates,
   getSchoolStatus,
   getTermByName,
+  isMinistryEstimate,
   parseYmd,
   TERM_NAMES,
   type SchoolCalendar,
@@ -57,6 +61,8 @@ function weeksBetween(t: Partial<TermDates> | undefined): number | null {
   return Math.ceil((Math.round((e.getTime() - s.getTime()) / 86_400_000) + 1) / 7);
 }
 
+const SOURCE_NOTE = { school: '', ministry: ' (Ministry calendar)', default: ' (default date, not set yet)' } as const;
+
 /** What the system says about today, from the SAVED calendar. */
 function TodayLine() {
   useSchoolCalendarVersion(); // re-draw after saving
@@ -69,7 +75,7 @@ function TodayLine() {
       {s.state === 'closed' ? (
         <>Today the system shows <strong>{s.term.label} — schools closed</strong> (closed {longDate(s.term.endDate)}). {opens}</>
       ) : (
-        <>Today the system shows <strong>{s.term.label}, week {s.week} of {s.totalWeeks}</strong> — closes {longDate(s.term.endDate)}{s.term.datesSet ? '' : ' (default date, not set yet)'}.</>
+        <>Today the system shows <strong>{s.term.label}, week {s.week} of {s.totalWeeks}</strong> — closes {longDate(s.term.endDate)}{SOURCE_NOTE[s.term.source]}.</>
       )}
     </div>
   );
@@ -93,6 +99,18 @@ export function SchoolCalendarCard() {
 
   const setDate = (name: TermName, field: keyof TermDates, value: string) =>
     setDraft(d => ({ ...d, [year]: { ...(d[String(year)] ?? {}), [name]: { ...(d[String(year)]?.[name] ?? { start: '', end: '' }), [field]: value } } }));
+  /** Copies the Ministry's dates into every term of this year the admin has not filled in. */
+  const fillFromMinistry = () =>
+    setDraft(d => {
+      const y = { ...(d[String(year)] ?? {}) };
+      for (const name of TERM_NAMES) {
+        const m = getMinistryTermDates(name, year);
+        if (m && !y[name]?.start && !y[name]?.end) y[name] = { ...m };
+      }
+      return { ...d, [year]: y };
+    });
+  const ministryYear = TERM_NAMES.some(n => getMinistryTermDates(n, year));
+  const missingFromDraft = TERM_NAMES.some(n => getMinistryTermDates(n, year) && !draft[String(year)]?.[n]?.start && !draft[String(year)]?.[n]?.end);
   const clearTerm = (name: TermName) =>
     setDraft(d => { const y = { ...(d[String(year)] ?? {}) }; delete y[name]; return { ...d, [year]: y }; });
 
@@ -138,11 +156,23 @@ export function SchoolCalendarCard() {
               ))}
             </div>
 
+            {ministryYear && missingFromDraft && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                <span>Terms left empty follow the Ministry of Education calendar for {year}.</span>
+                <button type="button" onClick={fillFromMinistry} className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-sm font-medium text-sky-700 hover:bg-sky-100">
+                  <Landmark size={14} /> Fill in the Ministry dates to edit them
+                </button>
+              </div>
+            )}
+
             <div className="space-y-3">
               {TERM_NAMES.map(name => {
                 const t = draft[String(year)]?.[name];
                 const fallback = getTermByName(name, year);
+                const ministry = getMinistryTermDates(name, year);
                 const weeks = weeksBetween(t);
+                const empty = !t?.start && !t?.end;
+                const sameAsMinistry = !!ministry && t?.start === ministry.start && t?.end === ministry.end;
                 return (
                   <fieldset key={name} className="rounded-xl border border-gray-200 p-3 sm:p-4">
                     <legend className="px-1 text-sm font-semibold text-gray-900">{name} {year}</legend>
@@ -162,11 +192,15 @@ export function SchoolCalendarCard() {
                       ) : <span />}
                     </div>
                     <p className="mt-2 text-xs text-gray-500">
-                      {weeks
-                        ? `${weeks} weeks.`
-                        : fallback && !fallback.datesSet && !t?.start && !t?.end
+                      {weeks ? `${weeks} weeks. ` : ''}
+                      {empty && ministry
+                        ? `Not set — using the Ministry calendar: ${longDate(parseYmd(ministry.start)!)} to ${longDate(parseYmd(ministry.end)!)}.`
+                        : empty && fallback
                           ? `Not set — the system assumes ${longDate(fallback.startDate)} to ${longDate(fallback.endDate)}.`
-                          : ''}
+                          : ministry && !sameAsMinistry
+                            ? `Ministry calendar: ${longDate(parseYmd(ministry.start)!)} to ${longDate(parseYmd(ministry.end)!)}.`
+                            : ministry ? 'Same as the Ministry calendar.' : ''}
+                      {ministry && isMinistryEstimate(name, year) ? ' (Worked out from the Ministry calendar's 89-day terms and 30-day holidays — check the circular.)' : ''}
                     </p>
                   </fieldset>
                 );

@@ -6,12 +6,14 @@
  * Works out which term the school is in, the term's dates, the week of the
  * term, and whether schools are open or closed for the holiday.
  *
- * WHERE THE DATES COME FROM
+ * WHERE THE DATES COME FROM (first one that has the term wins)
  *   1. The SCHOOL CALENDAR an admin sets in Settings → School calendar
  *      (opening and closing date of each term, per year). It is stored in
  *      Firestore system/school_calendar (services/schoolCalendarService.ts)
  *      and handed to this file with setSchoolCalendar() when the app starts.
- *   2. If a term has no dates set, the old fixed months are used:
+ *   2. The MINISTRY OF EDUCATION calendar for 2026–2030, built in below
+ *      (MINISTRY_CALENDAR). Used for any term the admin has not set.
+ *   3. If neither has the term (before 2026, after 2030), the old fixed months:
  *        • Term 1: January 1   – April 30
  *        • Term 2: May 1       – August 31
  *        • Term 3: September 1 – January 31 (next year)
@@ -54,8 +56,10 @@ export interface AcademicTermInfo {
   shortLabel: string;
   /** Whether this is the currently active term */
   isCurrent: boolean;
-  /** True when an admin set this term's dates in the school calendar; false = default months. */
+  /** True when the dates are real (set by the admin or from the Ministry calendar); false = fixed default months. */
   datesSet: boolean;
+  /** Where the dates came from: 'school' (admin), 'ministry' (built-in Ministry calendar) or 'default' (fixed months). */
+  source: 'school' | 'ministry' | 'default';
 }
 
 /** One term's dates as the admin enters them: 'YYYY-MM-DD'. */
@@ -82,6 +86,67 @@ export interface SchoolStatus {
   next: AcademicTermInfo;
   /** Days until the next term opens (only meaningful when closed). */
   daysToOpen: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The Ministry of Education calendar (built in)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Republic of Zambia, Ministry of Education: Early Childhood, Primary and
+ * Secondary School Calendar 2026 to 2030. Looked up on 18 Dec 2026.
+ *
+ * - Term 1 and Term 3 opening and closing dates are from that calendar.
+ *   (Confirmed by the Ministry's reopening notices: 12 Jan 2026 and
+ *   7 Sep 2026; Term 2 2026 reopened on 11 May 2026.)
+ * - Term 2 dates were worked out from the calendar's own rules (every term
+ *   89 days, 30-day holidays between terms), so check them against the
+ *   Ministry's circular each year. MINISTRY_ESTIMATED lists them.
+ *
+ * The admin can override any term in Settings → School calendar. When the
+ * Ministry publishes a new calendar, update this table.
+ */
+export const MINISTRY_CALENDAR: SchoolCalendar = {
+  '2026': {
+    'Term 1': { start: '2026-01-12', end: '2026-04-10' },
+    'Term 2': { start: '2026-05-11', end: '2026-08-07' },
+    'Term 3': { start: '2026-09-07', end: '2026-12-04' },
+  },
+  '2027': {
+    'Term 1': { start: '2027-01-11', end: '2027-04-09' },
+    'Term 2': { start: '2027-05-10', end: '2027-08-06' },
+    'Term 3': { start: '2027-09-06', end: '2027-12-03' },
+  },
+  '2028': {
+    'Term 1': { start: '2028-01-10', end: '2028-04-07' },
+    'Term 2': { start: '2028-05-08', end: '2028-08-04' },
+    'Term 3': { start: '2028-09-04', end: '2028-12-01' },
+  },
+  '2029': {
+    'Term 1': { start: '2029-01-08', end: '2029-04-06' },
+    'Term 2': { start: '2029-05-07', end: '2029-08-03' },
+    'Term 3': { start: '2029-09-03', end: '2029-11-30' },
+  },
+  '2030': {
+    'Term 1': { start: '2030-01-14', end: '2030-04-12' },
+    'Term 2': { start: '2030-05-13', end: '2030-08-09' },
+    'Term 3': { start: '2030-09-09', end: '2030-12-06' },
+  },
+};
+
+/** Ministry dates that were worked out rather than read from the calendar ("2027 Term 2"). */
+export const MINISTRY_ESTIMATED = new Set<string>([
+  '2026 Term 2 end', '2027 Term 2', '2028 Term 2', '2029 Term 2', '2030 Term 2', '2030 Term 1 end',
+]);
+
+/** Is any part of this term's Ministry dates an estimate? */
+export function isMinistryEstimate(term: TermName, year: number): boolean {
+  return MINISTRY_ESTIMATED.has(`${year} ${term}`) || MINISTRY_ESTIMATED.has(`${year} ${term} end`);
+}
+
+/** The Ministry's dates for a term, if the built-in calendar has it. */
+export function getMinistryTermDates(term: TermName, year: number): TermDates | null {
+  return MINISTRY_CALENDAR[String(year)]?.[term] ?? null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -177,19 +242,25 @@ function defaultDates(term: TermName, year: number): { start: Date; end: Date } 
   }
 }
 
-/** A term's dates: the admin's if set, otherwise the defaults. */
-function datesFor(term: TermName, year: number): { start: Date; end: Date; datesSet: boolean } {
-  const set = calendar[String(year)]?.[term];
-  const start = parseYmd(set?.start);
-  const end = parseYmd(set?.end);
-  if (start && end && end >= start) {
-    return { start, end: endOfDay(end.getFullYear(), end.getMonth(), end.getDate()), datesSet: true };
+/** A term's dates: the admin's if set, then the Ministry calendar, then the fixed months. */
+function datesFor(term: TermName, year: number): { start: Date; end: Date; source: AcademicTermInfo['source'] } {
+  const sources: [AcademicTermInfo['source'], TermDates | null | undefined][] = [
+    ['school', calendar[String(year)]?.[term]],
+    ['ministry', getMinistryTermDates(term, year)],
+  ];
+  for (const [source, set] of sources) {
+    const start = parseYmd(set?.start);
+    const end = parseYmd(set?.end);
+    if (start && end && end >= start) {
+      return { start, end: endOfDay(end.getFullYear(), end.getMonth(), end.getDate()), source };
+    }
   }
-  return { ...defaultDates(term, year), datesSet: false };
+  return { ...defaultDates(term, year), source: 'default' };
 }
 
 function buildTermInfo(term: TermName, year: number, isCurrent = false): AcademicTermInfo {
-  const { start, end, datesSet } = datesFor(term, year);
+  const { start, end, source } = datesFor(term, year);
+  const datesSet = source !== 'default';
   return {
     term,
     year,
@@ -199,6 +270,7 @@ function buildTermInfo(term: TermName, year: number, isCurrent = false): Academi
     shortLabel: `${term.replace('Term ', 'T')} ${year}`,
     isCurrent,
     datesSet,
+    source,
   };
 }
 
