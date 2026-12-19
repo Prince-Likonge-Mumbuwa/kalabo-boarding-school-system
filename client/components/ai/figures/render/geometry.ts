@@ -1,7 +1,7 @@
 // @/components/ai/figures/render/geometry.ts — bearings and trigonometry
 // figures like ECZ's: points on level ground or the corners of a triangle or
 // quadrilateral, sides with their lengths, angle marks, right angles, equal
-// sides, and north lines with bearing arcs. Points are placed from real
+// sides, north lines with bearing arcs, and vectors (sides with a middle arrowhead). Points are placed from real
 // bearings, angles and distances (figureMath.planeLayout), so the drawing is
 // to scale and the server can measure every bearing and angle in it.
 import type { GeometrySpec } from '../spec';
@@ -36,13 +36,20 @@ export function renderGeometry(spec: GeometrySpec): { svg: string; problems: str
   };
 
   // 1. Lines: sides and north lines.
-  const labelled: { a: XY; b: XY; label: string }[] = [];
+  const labelled: { a: XY; b: XY; label: string; bold?: boolean }[] = [];
   for (const s of spec.sides ?? []) {
     const a = get(s.from), b = get(s.to);
     if (!a || !b) continue;
     parts.push(seg(a, b, { dashed: s.dashed, width: 1.5 }));
     drawn.push([a, b]);
-    if (s.label) labelled.push({ a, b, label: s.label });
+    if (s.arrow) {
+      // A vector: a filled arrowhead at the middle of the line, pointing from → to.
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+      const tip = { x: (a.x + b.x) / 2 + ux * 5, y: (a.y + b.y) / 2 + uy * 5 };
+      const back = { x: tip.x - ux * 10, y: tip.y - uy * 10 };
+      parts.push(`<path d="M${n(tip.x)},${n(tip.y)} L${n(back.x - uy * 4.5)},${n(back.y + ux * 4.5)} L${n(back.x + uy * 4.5)},${n(back.y - ux * 4.5)} z" fill="${INK}"/>`);
+    }
+    if (s.label) labelled.push({ a, b, label: s.label, bold: !!s.arrow });
   }
   for (const k of spec.north ?? []) {
     const p = get(k);
@@ -67,7 +74,7 @@ export function renderGeometry(spec: GeometrySpec): { svg: string; problems: str
     parts.push(pointLabel(p, k, dir, 11));
     reserveLetter(space, p, k, dir, 11);
   }
-  for (const { a, b, label } of labelled) {
+  for (const { a, b, label, bold } of labelled) {
     // Beside the middle of the side, on the outside first; then further along it.
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     let nrm = { x: -(b.y - a.y) / len, y: (b.x - a.x) / len };
@@ -78,7 +85,7 @@ export function renderGeometry(spec: GeometrySpec): { svg: string; problems: str
       const q = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
       cands.push({ x: q.x + side * d * nrm.x, y: q.y + side * d * nrm.y });
     }
-    parts.push(placeLabel(cands, label, space));
+    parts.push(placeLabel(cands, label, space, { bold, size: bold ? 14 : 12 }));
   }
   const isNorth = (k: string) => k.toLowerCase() === 'north' || (k === 'N' && !pos.N);
   const marks = (spec.angles ?? []).map((m) => {

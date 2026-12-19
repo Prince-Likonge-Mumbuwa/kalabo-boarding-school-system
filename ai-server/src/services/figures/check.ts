@@ -8,6 +8,7 @@ import { compile } from "mathjs";
 import type { ClimateSpec, CurveSpec, FigureCheck, FigureSpec, FoodWebSpec, GeneticCrossSpec, GraphSpec, MapSpec, PopulationSpec, SceneSpec } from "./spec.js";
 import { cross, parseGenotype, phenotype, ratio, show } from "./geneticsMath.js";
 import { SCENES } from "./sceneCatalog.js";
+import { buildTopo, topoFacts } from "./topoMath.js";
 import { REGIONS, type GeoNames } from "./geoNames.js";
 import { lookupCompound } from "./pubchem.js";
 import { checkCircle, checkConstruction, checkGeometry, checkGlobe, checkInequalities, checkPlane, checkSolid, checkVenn } from "./checkMaths.js";
@@ -259,6 +260,8 @@ function checkScene(spec: SceneSpec, text: string | undefined, problems: string[
     if (LETTER.test(words.trim()) && !(spec.scene === "orthographic" && /\d/.test(words))) { letters.push(words.trim()); answers[words.trim()] = foodLevel(spec, part) ?? chemistryPartDetail(spec.scene, spec.variant, part, spec.items) ?? info.parts[part]; }
     if (spec.scene === "food-pyramid" && Number(part.split("-")[1]) > (spec.items?.length || 4)) problems.push(`The food pyramid has only ${spec.items?.length || 4} levels, so it has no "${part}".`);
   }
+  for (const part of Object.keys(spec.values ?? {}))
+    if (!(part in info.parts)) problems.push(`${spec.scene} has no part "${part}" to write a value on. Its parts are: ${Object.keys(info.parts).join(", ")}.`);
   if (info.items && spec.items && spec.items.length < 2) problems.push(`${spec.scene} needs at least two items.`);
   if (info.items && spec.items && /pyramid|chain/.test(spec.scene) && spec.scene !== "food-pyramid") {
     const levels = ["producer", "primary consumer", "secondary consumer", "tertiary consumer", "quaternary consumer"];
@@ -540,6 +543,10 @@ export async function checkFigure(spec: FigureSpec, ctx: CheckContext): Promise<
       break;
     case "climate":
       checkClimate(spec, answers);
+      break;
+    case "topo":
+      // The map is rebuilt from its seed; everything a learner can read from it goes to the key.
+      Object.assign(answers, topoFacts(buildTopo(spec.seed)).answers);
       break;
     case "population":
       checkPopulation(spec, problems, answers);

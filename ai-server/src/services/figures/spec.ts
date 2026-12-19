@@ -185,7 +185,7 @@ export const geometrySchema = z.object({
   ...base,
   type: z.literal("geometry"),
   points: z.array(z.object({ id: pid, x: num.optional(), y: num.optional(), from: pid.optional(), bearing: num.optional(), angle: num.optional(), distance: num.positive().optional() })).min(2).max(12),
-  sides: z.array(z.object({ from: pid, to: pid, label: z.string().max(20).optional(), dashed: z.boolean().optional() })).max(20).optional(),
+  sides: z.array(z.object({ from: pid, to: pid, label: z.string().max(20).optional(), dashed: z.boolean().optional(), arrow: z.boolean().optional() })).max(20).optional(),
   angles: z.array(angleMark).max(12).optional(),
   north: z.array(pid).max(6).optional(),
   equal: z.array(z.tuple([pid, pid])).max(8).optional(),
@@ -212,6 +212,17 @@ export const sceneSchema = z.object({
   variant: z.string().trim().max(30).optional(),
   labels: z.record(z.string().max(30), z.string().max(40)).optional(),
   items: z.array(z.string().trim().min(1).max(30)).max(6).optional(),
+  /** The question's own values written beside parts: part key -> "30 m", "78 °C", "250 cm³". */
+  values: z.record(z.string().max(30), z.string().trim().max(24)).optional(),
+  /** How this copy is drawn (mirror image, label positions); picked by the server, shared by a question and its key. */
+  view: z.object({ flip: z.boolean().optional(), seed: z.number().int().min(0).max(100000).optional() }).optional(),
+});
+
+/** A 1:50 000 topographical map extract built from a seed (topoMath.ts). */
+export const topoSchema = z.object({
+  ...base,
+  type: z.literal("topo"),
+  seed: z.number().int().min(1).max(2147483647),
 });
 
 /** Climate graph: 12 monthly rainfall bars (mm) and temperatures (°C). */
@@ -534,7 +545,7 @@ export const statesSchema = z.object({
   particles: z.boolean().optional(),
 });
 
-export const figureSchema = z.union([graphSchema, chartSchema, diagramSchema, timelineSchema, treeSchema, mapSchema, moleculeSchema, imageSchema, circleSchema, globeSchema, vennSchema, planeSchema, geometrySchema, solidSchema, sceneSchema, climateSchema, populationSchema, curveSchema, foodWebSchema, geneticCrossSchema, constructionSchema, circuitSchema, raysSchema, instrumentSchema, logicSchema, waveSchema, magnetSchema, machineSchema,
+export const figureSchema = z.union([graphSchema, chartSchema, diagramSchema, timelineSchema, treeSchema, mapSchema, moleculeSchema, imageSchema, circleSchema, globeSchema, vennSchema, planeSchema, geometrySchema, solidSchema, sceneSchema, topoSchema, climateSchema, populationSchema, curveSchema, foodWebSchema, geneticCrossSchema, constructionSchema, circuitSchema, raysSchema, instrumentSchema, logicSchema, waveSchema, magnetSchema, machineSchema,
   periodicSchema, atomSchema, bondingSchema, energyProfileSchema, chromatogramSchema, particlesSchema, structureSchema, latticeSchema, statesSchema]);
 export type FigureSpec = z.infer<typeof figureSchema>;
 export type CircleSpec = z.infer<typeof circleSchema>;
@@ -547,6 +558,7 @@ export type SolidSpec = z.infer<typeof solidSchema>;
 export type MapSpec = z.infer<typeof mapSchema>;
 export type GraphSpec = z.infer<typeof graphSchema>;
 export type SceneSpec = z.infer<typeof sceneSchema>;
+export type TopoSpec = z.infer<typeof topoSchema>;
 export type ClimateSpec = z.infer<typeof climateSchema>;
 export type PopulationSpec = z.infer<typeof populationSchema>;
 export type CurveSpec = z.infer<typeof curveSchema>;

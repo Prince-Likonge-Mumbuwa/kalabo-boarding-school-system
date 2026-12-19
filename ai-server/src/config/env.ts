@@ -20,7 +20,7 @@ const num = (name: string, fallback: number) => {
 };
 
 /** The jobs the writer does, and how much thinking and text each needs. */
-export const JOBS = ["lessonPlan", "schemeOfWork", "assessment", "recordOfWork", "learnerNotes", "keyCheck", "evaluation", "workPlan", "syllabusGrid", "figureRepair", "remedialWork"] as const;
+export const JOBS = ["lessonPlan", "schemeOfWork", "assessment", "recordOfWork", "learnerNotes", "keyCheck", "evaluation", "workPlan", "syllabusGrid", "figureRepair", "remedialWork", "topicCheck", "topicRepair"] as const;
 export type Job = (typeof JOBS)[number];
 export type Effort = "off" | "low" | "full";
 const JOB_DEFAULTS: Record<Job, { effort: Effort; maxTokens: number; fast: boolean }> = {
@@ -38,6 +38,9 @@ const JOB_DEFAULTS: Record<Job, { effort: Effort; maxTokens: number; fast: boole
   workPlan: { effort: "off", maxTokens: 5000, fast: true },
   syllabusGrid: { effort: "off", maxTokens: 12000, fast: false },
   figureRepair: { effort: "low", maxTokens: 4000, fast: false },
+  // Tests: which questions left the selected topics (a short JSON list, light model), then new questions for those only.
+  topicCheck: { effort: "off", maxTokens: 800, fast: true },
+  topicRepair: { effort: "low", maxTokens: 5000, fast: false },
 };
 function jobSettings(effort: string, tokens: string): Record<Job, { effort: Effort; maxTokens: number; fast: boolean }> {
   const out = structuredClone(JOB_DEFAULTS);
@@ -52,6 +55,10 @@ export const config = {
   /** Web addresses allowed to call this server from a browser. */
   clientOrigins: str("CLIENT_ORIGIN", "http://localhost:8080").split(",").map((o) => o.trim()).filter(Boolean),
   firebaseProjectId: str("FIREBASE_PROJECT_ID"),
+  /** Other Firebase projects whose teachers may use the AI (e.g. the Catalyst AI teacher app), comma-separated. */
+  firebaseExtraProjectIds: str("FIREBASE_EXTRA_PROJECT_IDS").split(",").map((p) => p.trim()).filter(Boolean),
+  /** Firebase accounts (emails) that may open the superAdmin console in the Catalyst AI app, comma-separated. */
+  superAdminFirebaseEmails: str("SUPERADMIN_FIREBASE_EMAILS").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
   dataDir: path.resolve(AI_SERVER_ROOT, str("DATA_DIR", "./storage")),
   maxFileSizeMb: num("MAX_FILE_SIZE_MB", 25),
   sessionHours: num("SESSION_HOURS", 8),

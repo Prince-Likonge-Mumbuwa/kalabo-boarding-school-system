@@ -94,14 +94,19 @@ type Spec = () => { w: number; h: number; body: string; anchors: Record<string, 
 function specialised(id: string): Record<string, Spec> {
   return {
     'root-hair': () => {
-      const d = 'M45,110 L150,110 C205,104 265,72 370,30 A12,12 0 0 1 382,52 C280,92 220,122 198,148 L198,186 Q198,192 192,192 L45,192 Q40,192 40,186 L40,116 Q40,110 45,110 Z';
-      let b = `<path d="${d}" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><path d="${d}" fill="${fill(id, 'sand')}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`;
-      b += blob([[95, 140], [150, 128], [215, 112], [300, 80], [352, 50], [360, 56], [290, 95], [205, 140], [180, 172], [120, 176], [92, 168]], '#fff', 1);
-      b += nucleus(id, 66, 150, 13, 16);
-      for (const [x, y, r] of [[290, 130, 14], [240, 40, 11], [330, 100, 9], [120, 70, 12]] as const) b += blob(oval(x, y, r * 1.3, r, 7, 0.15, x), fill(id, 'dots'), 1);
+      // An epidermal cell drawn out into a long hair between soil particles: wall, a thin
+      // layer of cytoplasm with the nucleus, and a large vacuole running into the hair.
+      const d = 'M46,112 L150,112 C205,106 262,74 366,32 A13,13 0 0 1 378,56 C280,96 222,126 200,150 L200,186 Q200,194 192,194 L46,194 Q38,194 38,186 L38,120 Q38,112 46,112 Z';
+      const clip = `${id}-rh`;
+      let b = `<defs><clipPath id="${clip}"><path d="${d}"/></clipPath></defs>`;
+      // Vacuole: the cell outline pulled in by the cytoplasm layer (a thin line is the vacuole membrane).
+      b += `<g clip-path="url(#${clip})"><path d="${d}" fill="none" stroke="${INK}" stroke-width="17" stroke-linejoin="round"/><path d="${d}" fill="#fff" stroke="${fill(id, 'sand')}" stroke-width="16" stroke-linejoin="round"/></g>`;
+      b += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`;
+      b += ellipse(70, 166, 22, 16, { fill: fill(id, 'sand'), width: 0 }) + nucleus(id, 70, 166, 12, 10);
+      for (const [x, y, r] of [[292, 132, 15], [238, 40, 11], [334, 104, 10], [120, 72, 13], [392, 92, 12]] as const) b += blob(oval(x, y, r * 1.3, r, 7, 0.15, x), fill(id, 'dots'), 1);
       return { w: 420, h: 215, body: b, anchors: {
-        'root-hair': { x: 320, y: 46, side: 'r' }, 'cell-wall': { x: 37, y: 140, side: 'l' }, 'cell-membrane': { x: 43, y: 175, side: 'l' },
-        cytoplasm: { x: 80, y: 182, side: 'l' }, vacuole: { x: 220, y: 125, side: 'r' }, nucleus: { x: 66, y: 150, side: 'l' }, 'soil-particle': { x: 290, y: 130, side: 'r' },
+        'root-hair': { x: 330, y: 46, side: 'r' }, 'cell-wall': { x: 38, y: 140, side: 'l' }, 'cell-membrane': { x: 45, y: 186, side: 'l' },
+        cytoplasm: { x: 120, y: 187, side: 'l' }, vacuole: { x: 150, y: 150, side: 'r' }, nucleus: { x: 70, y: 166, side: 'l' }, 'soil-particle': { x: 292, y: 132, side: 'r' },
       } };
     },
     palisade: () => {

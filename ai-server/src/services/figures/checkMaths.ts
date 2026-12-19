@@ -224,6 +224,83 @@ export function checkPlane(spec: PlaneSpec, { problems, answers }: Out) {
 
 // ─────────────────────────── Bearings and trigonometry ───────────────────────────
 
+
+// ─────────────────────────── Vectors ───────────────────────────
+// A geometry figure is a vector figure when two of its sides carry arrows labelled
+// with multiples of two letters ("a", "2b", "-3a"). Every other vector XY in the
+// figure is then a·a + β·b with exact fractions, worked out from the drawing.
+
+type Frac = [number, number];
+const gcd = (x: number, y: number): number => (y ? gcd(y, x % y) : Math.abs(x));
+/** The fraction p/q (q ≤ 24) nearest to v, or null when none is within 1e-6. */
+export function toFrac(v: number): Frac | null {
+  for (let q = 1; q <= 24; q++) {
+    const p = Math.round(v * q);
+    if (Math.abs(p / q - v) < 1e-6) { const g = gcd(p, q) || 1; return [p / g, q / g]; }
+  }
+  return null;
+}
+/** ECZ style: "b - a", "2a + 3b", "(1/3)(a + 2b)", "0". */
+export function vectorText(x: Frac, y: Frac, la = "a", lb = "b"): string {
+  const d = (x[1] * y[1]) / gcd(x[1], y[1]);
+  const P = (x[0] * d) / x[1], Q = (y[0] * d) / y[1];
+  const term = (c: number, l: string) => (c === 0 ? "" : `${Math.abs(c) === 1 ? "" : Math.abs(c)}${l}`);
+  let out: string;
+  if (P && Q) out = P > 0 ? `${term(P, la)} ${Q > 0 ? "+" : "-"} ${term(Q, lb)}` : Q > 0 ? `${term(Q, lb)} - ${term(P, la)}` : `-${term(P, la)} - ${term(Q, lb)}`;
+  else if (P) out = `${P < 0 ? "-" : ""}${term(P, la)}`;
+  else if (Q) out = `${Q < 0 ? "-" : ""}${term(Q, lb)}`;
+  else return "0";
+  if (d === 1) return out;
+  // Take out the common factor: (1/7)(3b - 6a) is written (3/7)(b - 2a).
+  const g = gcd(Math.abs(P), Math.abs(Q)) || 1, gd = gcd(g, d);
+  const inner = vectorText([P / g, 1], [Q / g, 1], la, lb), num = g / gd, den = d / gd;
+  if (den === 1) return vectorText([P / d, 1], [Q / d, 1], la, lb);
+  return !P || !Q ? `(${num}/${den})${inner.replace(/^-?/, (sgn) => sgn)}`.replace(/^\((\d+)\/(\d+)\)-/, "-($1/$2)") : `(${num}/${den})(${inner})`;
+}
+const vecLabel = (s?: string) => {
+  const m = /^\s*(-?)\s*(\d*)\s*([a-z])\s*$/.exec(s ?? "");
+  return m ? { k: (m[1] ? -1 : 1) * (m[2] ? Number(m[2]) : 1), l: m[3] } : null;
+};
+
+function checkVectors(spec: GeometrySpec, text: string | undefined, pos: Record<string, Pt>, problems: string[], answers: Record<string, string>): boolean {
+  const arrows = (spec.sides ?? []).filter((s) => s.arrow && vecLabel(s.label) && pos[s.from] && pos[s.to]);
+  const letters = [...new Set(arrows.map((s) => vecLabel(s.label)!.l))];
+  if (letters.length < 2) return false;
+  const base = letters.slice(0, 2).map((l) => {
+    const s = arrows.find((x) => vecLabel(x.label)!.l === l)!, k = vecLabel(s.label)!.k;
+    return { l, v: { x: (pos[s.to].x - pos[s.from].x) / k, y: (pos[s.to].y - pos[s.from].y) / k } };
+  });
+  const [A, B] = base, det = A.v.x * B.v.y - A.v.y * B.v.x;
+  if (Math.abs(det) < 1e-9) { problems.push(`The vectors ${A.l} and ${B.l} are drawn parallel; draw them in different directions.`); return true; }
+  const solve = (from: string, to: string): [Frac, Frac] | null => {
+    const dx = pos[to].x - pos[from].x, dy = pos[to].y - pos[from].y;
+    const x = toFrac((dx * B.v.y - dy * B.v.x) / det), y = toFrac((A.v.x * dy - A.v.y * dx) / det);
+    return x && y ? [x, y] : null;
+  };
+  for (const s of arrows) {
+    const lab = vecLabel(s.label)!;
+    if (!letters.slice(0, 2).includes(lab.l)) { problems.push(`Side ${s.from}${s.to} is labelled ${s.label}; use only the vectors ${A.l} and ${B.l}.`); continue; }
+    const r = solve(s.from, s.to), want: [Frac, Frac] = lab.l === A.l ? [[lab.k, 1], [0, 1]] : [[0, 1], [lab.k, 1]];
+    if (!r || r[0][0] * want[0][1] !== want[0][0] * r[0][1] || r[1][0] * want[1][1] !== want[1][0] * r[1][1])
+      problems.push(`Side ${s.from}${s.to} is labelled ${s.label} but in the figure it is ${r ? vectorText(r[0], r[1], A.l, B.l) : "not a simple multiple"}.`);
+  }
+  // Ratios the question states between three points on one line: "AC : CB = 2 : 1", "OB : OD = 1 : 3".
+  for (const m of (text ?? "").matchAll(/\b([A-Z])([A-Z])\s*:\s*([A-Z])([A-Z])\s*=\s*(\d+)\s*:\s*(\d+)/g)) {
+    const [, p, q, r2, t, u, w] = m;
+    if (![p, q, r2, t].every((k) => pos[k])) continue;
+    const l1 = dist(pos[p], pos[q]), l2 = dist(pos[r2], pos[t]);
+    if (l2 > 1e-9 && !close(l1 / l2, Number(u) / Number(w), 0.01)) problems.push(`The question says ${p}${q} : ${r2}${t} = ${u} : ${w}, but in the figure it is ${fmt(l1 / l2, 2)} : 1.`);
+  }
+  for (const q of spec.find ?? []) {
+    const m = /^vector\s+([A-Z])([A-Z])$/i.exec(q.trim());
+    if (!m || !pos[m[1]] || !pos[m[2]]) continue;
+    const r = solve(m[1], m[2]);
+    if (r) answers[`Vector ${m[1]}${m[2]}`] = vectorText(r[0], r[1], A.l, B.l);
+    else problems.push(`Vector ${m[1]}${m[2]} is not a simple combination of ${A.l} and ${B.l} in the figure; place the points at the stated ratios.`);
+  }
+  return true;
+}
+
 export function checkGeometry(spec: GeometrySpec, text: string | undefined, { problems, answers }: Out) {
   const { pos, problems: layout } = planeLayout(spec.points);
   problems.push(...layout);
@@ -259,8 +336,10 @@ export function checkGeometry(spec: GeometrySpec, text: string | undefined, { pr
   }
   const unit = (spec.sides ?? []).map((sd) => /\d\s*(mm|cm|km|m)\s*$/.exec(sd.label ?? "")?.[1]).find(Boolean);
   const withUnit = (v: number, squared = false) => `${fmt(v)}${unit ? ` ${unit}${squared ? "²" : ""}` : ""}`;
+  checkVectors(spec, text, pos, problems, answers);
   for (const q of spec.find ?? []) {
     const f = q.trim();
+    if (/^vector\s+[A-Z]{2}$/i.test(f)) continue;
     let m = /^bearing of\s+(\S+)\s+from\s+(\S+)$/i.exec(f);
     if (m) {
       const [a, b] = [pos[m[2]], pos[m[1]]];
@@ -281,7 +360,7 @@ export function checkGeometry(spec: GeometrySpec, text: string | undefined, { pr
       const ids = splitIds(m[1], Object.keys(pos));
       if (ids && ids.length >= 3) { answers[`Area of ${m[1]}`] = withUnit(polygonArea(ids.map((k) => pos[k])), true); continue; }
     }
-    problems.push(`Cannot work out "${f}" (write "bearing of K from M", "angle LKM", "length LN" or "area of LMN").`);
+    problems.push(`Cannot work out "${f}" (write "bearing of K from M", "angle LKM", "length LN", "area of LMN" or "vector AB").`);
   }
 }
 

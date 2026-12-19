@@ -253,7 +253,7 @@ export interface GeometrySpec extends Base {
   type: 'geometry';
   points: PlanePoint[];
   /** Sides with optional length labels ("23.7 m"). */
-  sides?: { from: string; to: string; label?: string; dashed?: boolean }[];
+  sides?: { from: string; to: string; label?: string; dashed?: boolean; arrow?: boolean }[];
   angles?: AngleMark[];
   /** Points with a north line drawn through them. */
   north?: string[];
@@ -298,6 +298,25 @@ export interface SceneSpec extends Base {
   labels?: Record<string, string>;
   /** Lists some scenes take (the organisms of a pyramid or food chain). */
   items?: string[];
+  /** The question's own values written beside parts: part key -> "30 m", "78 °C", "250 cm³". */
+  values?: Record<string, string>;
+  /**
+   * How this copy is drawn. The AI server picks it for each new figure so the same
+   * diagram looks different from test to test; a question and its marking key share it.
+   * flip: mirror image (only diagrams where left and right mean nothing); seed: label
+   * positions and natural shapes. Missing (older documents) = the classic drawing.
+   */
+  view?: { flip?: boolean; seed?: number };
+}
+
+/**
+ * A 1:50 000 topographical map extract built from a seed (topoMath.ts). The AI server
+ * picks the seed and lists what is on the map (grid references, heights, distances,
+ * directions, gradients, drainage and settlement); the app draws the same map.
+ */
+export interface TopoSpec extends Base {
+  type: 'topo';
+  seed: number;
 }
 
 /**
@@ -662,10 +681,10 @@ export interface StatesSpec extends Base {
 }
 
 export type FigureSpec = GraphSpec | ChartSpec | DiagramSpec | TimelineSpec | TreeSpec | MapSpec | MoleculeSpec | ImageSpec
-  | CircleSpec | GlobeSpec | VennSpec | PlaneSpec | GeometrySpec | SolidSpec | SceneSpec | ClimateSpec | PopulationSpec | CurveSpec | FoodWebSpec | GeneticCrossSpec | ConstructionSpec
+  | CircleSpec | GlobeSpec | VennSpec | PlaneSpec | GeometrySpec | SolidSpec | SceneSpec | TopoSpec | ClimateSpec | PopulationSpec | CurveSpec | FoodWebSpec | GeneticCrossSpec | ConstructionSpec
   | CircuitSpec | RaysSpec | InstrumentSpec | LogicSpec | WaveSpec | MagnetSpec | MachineSpec
   | PeriodicSpec | AtomSpec | BondingSpec | EnergyProfileSpec | ChromatogramSpec | ParticlesSpec | StructureSpec | LatticeSpec | StatesSpec;
-export const FIGURE_TYPES = ['graph', 'chart', 'diagram', 'timeline', 'tree', 'map', 'molecule', 'image', 'circle', 'globe', 'venn', 'plane', 'geometry', 'solid', 'scene', 'climate', 'population', 'curve', 'food-web', 'genetic-cross', 'construction', 'circuit', 'rays', 'instrument', 'logic', 'wave', 'magnet', 'machine', 'periodic', 'atom', 'bonding', 'energy-profile', 'chromatogram', 'particles', 'structure', 'lattice', 'states'] as const;
+export const FIGURE_TYPES = ['graph', 'chart', 'diagram', 'timeline', 'tree', 'map', 'molecule', 'image', 'circle', 'globe', 'venn', 'plane', 'geometry', 'solid', 'scene', 'topo', 'climate', 'population', 'curve', 'food-web', 'genetic-cross', 'construction', 'circuit', 'rays', 'instrument', 'logic', 'wave', 'magnet', 'machine', 'periodic', 'atom', 'bonding', 'energy-profile', 'chromatogram', 'particles', 'structure', 'lattice', 'states'] as const;
 
 /** Reads a figure block's text. Returns null for anything that is not a figure description. */
 export function parseFigure(text: string): FigureSpec | null {

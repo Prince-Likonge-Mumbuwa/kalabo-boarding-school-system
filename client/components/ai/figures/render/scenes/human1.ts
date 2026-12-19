@@ -4,7 +4,7 @@
 // person's left on the reader's right).
 import { INK, n } from '../svg';
 import { fill, path, words, type Drawer, type Drawn } from './kit';
-import { blob, circle, curve, ellipse, roundRect, tube, type Pt } from './biokit';
+import { blob, circle, curve, ellipse, roundRect, smooth as smoothPath, tube, type Pt } from './biokit';
 
 const ar = (id: string) => `${id}-arr`;
 
@@ -12,52 +12,58 @@ const ar = (id: string) => `${id}-arr`;
 // The person's right is on the reader's left. Thin-walled right ventricle,
 // thick left ventricle and septum; the four valves; the four main vessels
 // with arrows for the direction of blood.
-export const heart: Drawer = ({ id }): Drawn => {
+export const heart: Drawer = ({ id, variant }): Drawn => {
+  // Front view of a longitudinal section, as O Level books and ECZ draw it: the heart's right side
+  // is on the viewer's left. Muscle is stippled, blood spaces are white, vessels are open tubes.
   const muscle = fill(id, 'sand');
-  // Veins behind the heart first, so the heart wall covers their ends.
-  let b = tube([[124, 6], [124, 70], [126, 140]], 30);                        // superior vena cava, into the right atrium
-  b += tube([[36, 330], [70, 282], [112, 214]], 28);                          // inferior vena cava, from below
-  b += tube([[444, 170], [400, 168], [336, 172]], 16) + tube([[444, 208], [400, 206], [336, 200]], 16); // pulmonary veins
-  // The heart: muscle stippled, chambers white.
-  const outer: Pt[] = [[90, 150], [110, 122], [160, 112], [214, 120], [276, 114], [336, 124], [366, 164], [366, 236], [338, 306], [282, 370], [232, 408], [198, 392], [136, 330], [98, 262], [84, 200]];
-  b += blob(outer, muscle, 2);
-  const RA: Pt[] = [[104, 156], [116, 132], [140, 126], [162, 140], [166, 180], [156, 208], [124, 212], [104, 192]];
-  const LA: Pt[] = [[276, 150], [296, 134], [328, 138], [348, 166], [344, 200], [318, 212], [282, 208], [272, 180]];
-  const RV: Pt[] = [[108, 238], [156, 230], [202, 236], [204, 292], [210, 348], [186, 346], [144, 300], [112, 266]];
-  const LV: Pt[] = [[242, 240], [290, 234], [324, 250], [320, 300], [282, 350], [240, 380], [230, 330], [234, 282]];
+  const band = (pts: Pt[], w: number) => `<path d="${smoothPath(pts)}" fill="none" stroke="#fff" stroke-width="${n(w)}" stroke-linecap="butt" stroke-linejoin="round"/>`;
+  let b = '';
+  // Behind the heart: the descending aorta (the body's left = the viewer's right), the pulmonary veins, the venae cavae.
+  b += tube([[404, 118], [410, 170], [412, 236]], 26);
+  b += tube([[456, 182], [420, 184], [372, 190]], 14) + tube([[456, 222], [422, 222], [370, 218]], 14);
+  b += tube([[130, 120], [132, 166]], 30);
+  b += tube([[26, 330], [62, 296], [100, 258], [114, 240]], 26);
+  // The heart: outer wall, then the four chambers. The left ventricle's wall is about three times the right's.
+  const outer: Pt[] = [[98, 176], [122, 150], [170, 146], [226, 158], [290, 150], [350, 146], [384, 172], [394, 234], [380, 306], [340, 378], [284, 436], [252, 454], [224, 436], [160, 374], [110, 306], [90, 240]];
+  b += blob(outer, muscle, 2.2);
+  const RA: Pt[] = [[108, 186], [134, 162], [176, 164], [200, 188], [200, 232], [178, 252], [130, 254], [106, 222]];
+  const LA: Pt[] = [[286, 176], [320, 160], [358, 168], [376, 198], [368, 234], [336, 250], [298, 246], [282, 210]];
+  const RV: Pt[] = [[112, 280], [156, 270], [204, 276], [214, 312], [220, 372], [214, 414], [184, 394], [138, 340], [114, 306]];
+  const LV: Pt[] = [[264, 284], [300, 276], [336, 286], [344, 318], [328, 360], [294, 396], [264, 410], [252, 370], [254, 316]];
   for (const c of [RA, LA, RV, LV]) b += blob(c, '#fff', 1.3);
-  // Each atrium opens into its ventricle through a valve.
-  const opening = (x1: number, y1: number, x2: number, y2: number, w: number) =>
-    `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" stroke="#fff" stroke-width="${n(w)}" stroke-linecap="butt"/>`;
-  b += opening(134, 200, 134, 244, 46) + opening(308, 200, 308, 246, 50);
-  // Veins open into the atria.
-  b += opening(126, 116, 126, 144, 28) + opening(98, 230, 114, 204, 26) + opening(328, 172, 352, 172, 14) + opening(328, 200, 352, 200, 14);
-  // Aorta: out of the left ventricle, up between the atria, arching over to the body.
-  b += tube([[256, 228], [256, 170], [258, 96], [278, 50], [324, 30], [372, 42], [394, 78], [396, 120]], 26);
-  b += opening(256, 226, 256, 252, 24);
-  // Pulmonary artery: out of the right ventricle, in front of the aorta, to both lungs.
-  b += tube([[184, 224], [184, 170], [182, 118], [170, 94], [136, 86], [80, 86], [24, 88]], 22);
-  b += tube([[184, 110], [222, 98], [300, 98]], 14);
-  b += opening(184, 222, 184, 246, 20);
-  // Valves: flaps (thick) held by tendons (thin) to small muscle bumps on the ventricle walls.
-  const flap = (x1: number, y1: number, x2: number, y2: number) => path(`M${x1},${y1} Q${(x1 + x2) / 2 + (x2 > x1 ? -4 : 4)},${(y1 + y2) / 2} ${x2},${y2}`, { width: 3.2 });
-  const tendon = (x1: number, y1: number, x2: number, y2: number) => path(`M${x1},${y1} L${x2},${y2}`, { width: 0.8 });
-  const papilla = (x: number, y: number, rot: number) => ellipse(x, y, 7, 5, { fill: muscle, width: 1.1, rot });
-  b += flap(111, 214, 126, 254) + flap(157, 212, 142, 254) + tendon(126, 254, 132, 296) + tendon(142, 254, 156, 298) + papilla(132, 300, 30) + papilla(160, 302, -30);
-  b += flap(283, 212, 298, 256) + flap(333, 212, 318, 258) + tendon(298, 256, 286, 302) + tendon(318, 258, 306, 302) + papilla(286, 306, 20) + papilla(308, 306, -20);
-  // Semilunar valves: pocket-shaped flaps where the two arteries leave the ventricles.
-  b += path('M243,240 Q249,252 256,240 M256,240 Q262,252 269,240', { width: 1.7 });
-  b += path('M173,236 Q178,248 184,236 M184,236 Q190,248 195,236', { width: 1.7 });
-  // Direction of blood flow.
-  const ar = (d: string) => path(d, { width: 1.3, arrow: `${id}-arr` });
-  b += ar('M124,16 L124,48') + ar('M46,316 L62,292') + ar('M436,170 L412,169') + ar('M436,208 L412,207');
-  b += ar('M396,88 L396,118') + ar('M120,86 L50,87') + ar('M232,98 L276,98') + ar('M256,206 L256,150') + ar('M184,206 L184,150');
-  b += ar('M134,178 L134,226') + ar('M308,180 L308,228');
-  return { w: 450, h: 412, body: b, edge: true, anchors: {
-    'vena-cava': { x: 124, y: 60, side: 'l' }, 'pulmonary-artery': { x: 90, y: 87, side: 'l' }, 'right-atrium': { x: 150, y: 165, side: 'l' },
-    'tricuspid-valve': { x: 118, y: 232, side: 'l' }, 'inferior-vena-cava': { x: 66, y: 290, side: 'l' }, tendons: { x: 129, y: 276, side: 'l' }, 'right-ventricle': { x: 176, y: 304, side: 'l' },
-    aorta: { x: 340, y: 34, side: 'r' }, 'pulmonary-vein': { x: 380, y: 207, side: 'r' }, 'left-atrium': { x: 330, y: 186, side: 'r' }, 'semilunar-valve': { x: 262, y: 246, side: 'r' },
-    'bicuspid-valve': { x: 328, y: 234, side: 'r' }, 'left-ventricle': { x: 268, y: 320, side: 'r' }, septum: { x: 220, y: 330, side: 'r' }, 'muscle-wall': { x: 346, y: 276, side: 'r' },
+  // Openings: atrium into ventricle (through the valves), veins into the atria.
+  b += band([[154, 246], [156, 280]], 42) + band([[316, 242], [314, 286]], 40);
+  b += band([[131, 146], [132, 176]], 28) + band([[106, 246], [120, 232]], 22) + band([[356, 190], [380, 190]], 12) + band([[354, 218], [378, 218]], 12);
+  // Ascending aorta: out of the top of the left ventricle, up between the atria, arching over to the body's left.
+  b += tube([[272, 300], [270, 240], [266, 170], [270, 112], [292, 70], [336, 50], [380, 62], [400, 94], [404, 122]], 26);
+  b += band([[272, 302], [271, 276]], 24);
+  b += tube([[304, 62], [300, 34], [298, 6]], 9) + tube([[334, 52], [334, 26], [336, 4]], 9) + tube([[364, 54], [370, 28], [376, 6]], 9);
+  // Pulmonary artery: out of the right ventricle, in front of the aorta, then one branch to each lung.
+  b += tube([[196, 296], [198, 240], [204, 180], [216, 138], [236, 116]], 22);
+  b += tube([[226, 124], [190, 106], [140, 100], [70, 102]], 14) + tube([[232, 118], [270, 122], [306, 128], [338, 134]], 14);
+  b += band([[196, 298], [196, 270]], 20);
+  // The right pulmonary artery passes behind the superior vena cava.
+  b += tube([[130, 4], [130, 128]], 30);
+  // Atrioventricular valves: flaps held by tendons to papillary muscles on the ventricle wall.
+  const flap = (x1: number, y1: number, x2: number, y2: number, bend: number) => path(`M${x1},${y1} Q${(x1 + x2) / 2 + bend},${(y1 + y2) / 2} ${x2},${y2}`, { width: 3.4 });
+  const cord = (x1: number, y1: number, x2: number, y2: number) => path(`M${x1},${y1} L${x2},${y2}`, { width: 0.8 });
+  const papilla = (x: number, y: number, rot: number) => ellipse(x, y, 8, 5, { fill: muscle, width: 1.1, rot });
+  b += flap(133, 254, 146, 292, -3) + flap(178, 252, 166, 294, 3) + cord(146, 292, 148, 330) + cord(166, 294, 172, 332) + papilla(148, 335, 35) + papilla(176, 337, -30);
+  b += flap(296, 246, 304, 290, -3) + flap(336, 250, 324, 292, 3) + cord(304, 290, 294, 326) + cord(324, 292, 314, 328) + papilla(292, 331, 25) + papilla(316, 333, -25);
+  // Semilunar valves: pockets at the bases of the two arteries.
+  b += path('M260,276 Q266,288 272,276 M272,276 Q278,288 284,276', { width: 1.8 });
+  b += path('M185,270 Q190,282 196,270 M196,270 Q202,282 207,270', { width: 1.8 });
+  if (variant === 'flow') {
+    // Direction of blood flow: deoxygenated blood (dashed) through the right side, oxygenated (solid) through the left.
+    const ar = (d: string, dash?: string) => path(d, { width: 1.4, arrow: `${id}-arr`, dash });
+    b += ar('M130,20 L130,60', '4 3') + ar('M36,322 L66,294', '4 3') + ar('M154,222 L156,262', '4 3') + ar('M190,372 L198,312', '4 3') + ar('M199,246 L203,190', '4 3') + ar('M140,101 L84,102', '4 3');
+    b += ar('M448,182 L424,184') + ar('M448,222 L424,222') + ar('M326,212 L318,260') + ar('M276,370 L272,306') + ar('M270,240 L267,182') + ar('M402,94 L404,118');
+  }
+  return { w: 460, h: 458, body: b, edge: true, anchors: {
+    'vena-cava': { x: 130, y: 40, side: 'l' }, 'pulmonary-artery': { x: 92, y: 102, side: 'l' }, 'right-atrium': { x: 152, y: 204, side: 'l' },
+    'tricuspid-valve': { x: 138, y: 270, side: 'l' }, tendons: { x: 147, y: 312, side: 'l' }, 'right-ventricle': { x: 180, y: 366, side: 'l' }, 'inferior-vena-cava': { x: 50, y: 308, side: 'l' },
+    aorta: { x: 356, y: 54, side: 'r' }, 'pulmonary-vein': { x: 440, y: 222, side: 'r' }, 'left-atrium': { x: 340, y: 212, side: 'r' }, 'semilunar-valve': { x: 280, y: 280, side: 'r' },
+    'bicuspid-valve': { x: 330, y: 268, side: 'r' }, 'left-ventricle': { x: 302, y: 340, side: 'r' }, septum: { x: 236, y: 400, side: 'r' }, 'muscle-wall': { x: 362, y: 316, side: 'r' },
   } };
 };
 
@@ -84,32 +90,41 @@ export const circulation: Drawer = ({ id }): Drawn => {
 
 // ── Digestive system ──
 export const digestiveSystem: Drawer = ({ id }): Drawn => {
+  // Front view, as ECZ draws the alimentary canal: the body's right on the viewer's left.
+  const sand = fill(id, 'sand'), dots = fill(id, 'dots');
   let b = '';
-  // Head outline with mouth and salivary gland (simple side profile above the tract)
-  b += curve([[120, 70], [118, 40], [140, 18], [175, 14], [196, 30], [200, 52], [192, 58], [196, 70], [186, 74], [180, 92], [160, 98]], 1.4);
-  b += path('M196,62 L186,62', { width: 1.4 }) + ellipse(170, 70, 9, 6, { fill: fill(id, 'dots'), width: 1 });
-  // Large intestine frame (ascending, transverse, descending colon), rectum, anus
-  b += tube([[110, 455], [104, 380], [106, 318], [150, 306], [240, 306], [290, 318], [292, 400], [280, 450], [225, 462], [212, 488]], 22);
-  b += tube([[212, 480], [212, 512]], 14);
-  b += tube([[98, 468], [92, 490], [96, 502]], 7); // appendix
-  // Small intestine coils
-  b += tube([[196, 290], [200, 330], [170, 340], [140, 336], [140, 360], [250, 360], [255, 382], [140, 382], [140, 405], [250, 405], [252, 428], [180, 432], [130, 438], [118, 452]], 10);
-  // Oesophagus, stomach, duodenum
-  b += tube([[160, 92], [166, 140], [178, 182]], 12);
-  b += blob([[172, 176], [205, 158], [252, 166], [266, 205], [250, 248], [210, 266], [182, 258], [200, 238], [216, 212], [200, 194], [176, 192]], '#fff', 1.6);
-  b += tube([[184, 258], [168, 268], [166, 292], [196, 296]], 11);
-  // Pancreas
-  b += blob([[176, 276], [230, 268], [282, 262], [290, 272], [232, 284], [184, 290]], fill(id, 'dots'), 1.2);
-  // Liver over the top of the stomach, gall bladder under it, bile duct to the duodenum
-  b += blob([[56, 160], [150, 140], [196, 152], [182, 196], [120, 214], [68, 200]], fill(id, 'sand'), 1.5);
-  b += ellipse(138, 220, 10, 14, { fill: '#fff', width: 1.3, rot: -20 }) + path('M144,232 Q156,252 168,272', { width: 1.6 });
-  return { w: 340, h: 520, body: b, edge: true, anchors: {
-    mouth: { x: 191, y: 62, side: 'r' }, 'salivary-gland': { x: 168, y: 70, side: 'l' }, oesophagus: { x: 164, y: 120, side: 'l' },
-    liver: { x: 100, y: 180, side: 'l' }, 'gall-bladder': { x: 132, y: 222, side: 'l' }, 'bile-duct': { x: 158, y: 258, side: 'l' }, duodenum: { x: 167, y: 280, side: 'l' },
-    stomach: { x: 240, y: 200, side: 'r' }, pancreas: { x: 270, y: 268, side: 'r' }, 'small-intestine': { x: 250, y: 393, side: 'r' },
-    'large-intestine': { x: 292, y: 340, side: 'r' }, appendix: { x: 93, y: 492, side: 'l' }, rectum: { x: 212, y: 495, side: 'r' }, anus: { x: 212, y: 512, side: 'r' },
+  // A stippled organ on a white base, so nothing behind it shows through.
+  const solid = (pts: Pt[], f: string, w = 1.5) => blob(pts, '#fff', w) + blob(pts, f, w);
+  // Head (front) with the mouth and the salivary glands below the ears.
+  b += blob([[180, 10], [212, 18], [226, 52], [220, 90], [200, 112], [180, 118], [160, 112], [140, 90], [134, 52], [148, 18]], '#fff', 1.5);
+  b += path('M166,92 Q180,100 194,92', { width: 1.6 }) + path('M168,92 Q180,96 192,92', { width: 0.8 });
+  for (const s of [-1, 1]) b += ellipse(180 + s * 40, 92, 9, 13, { fill: sand, width: 1.2, rot: s * 10 });
+  // Oesophagus down the neck and chest, behind the liver, into the stomach.
+  b += tube([[180, 104], [182, 160], [188, 220], [204, 252]], 11);
+  // Large intestine: caecum, ascending, transverse, descending colon, then the rectum and anus.
+  b += tube([[124, 500], [114, 450], [110, 400], [118, 378], [170, 372], [230, 370], [262, 378], [266, 420], [262, 470], [240, 506], [204, 516], [190, 536], [190, 570]], 24);
+  b += tube([[118, 506], [124, 522], [134, 532]], 7);                                       // appendix
+  b += path('M182,572 L198,572', { width: 2.2 });                                           // anus
+  // Small intestine (ileum): coiled in the middle, opening into the caecum.
+  b += tube([[212, 366], [238, 392], [206, 402], [150, 398], [140, 420], [216, 424], [240, 442], [190, 452], [146, 446], [140, 466], [182, 478], [228, 472], [214, 492], [160, 494], [134, 490]], 11);
+  // Duodenum: a C-shaped loop from the stomach, round the head of the pancreas.
+  b += tube([[222, 318], [204, 322], [186, 330], [178, 346], [188, 362], [212, 360]], 12);
+  // Pancreas in the loop of the duodenum, stretching across under the stomach.
+  b += solid([[188, 338], [210, 332], [244, 330], [272, 324], [278, 334], [250, 342], [214, 348], [194, 350]], dots, 1.3);
+  // Stomach: a J-shaped bag on the body's left.
+  b += blob([[200, 250], [226, 234], [264, 242], [282, 274], [272, 304], [244, 320], [220, 322], [214, 306], [234, 294], [240, 274], [220, 262]], '#fff', 1.5);
+  // Liver: the largest organ, on the body's right, over the top of the stomach; the gall bladder beneath it.
+  b += solid([[92, 236], [130, 212], [188, 208], [236, 220], [250, 240], [222, 254], [182, 264], [140, 280], [104, 276], [88, 256]], sand, 1.5);
+  b += blob([[146, 272], [160, 268], [168, 282], [160, 298], [146, 296], [142, 284]], '#fff', 1.2);
+  b += curve([[158, 298], [168, 314], [184, 328]], 2.2);                                    // bile duct into the duodenum
+  return { w: 360, h: 580, body: b, edge: true, anchors: {
+    mouth: { x: 194, y: 93, side: 'r' }, 'salivary-gland': { x: 140, y: 92, side: 'l' }, oesophagus: { x: 183, y: 170, side: 'l' }, liver: { x: 118, y: 248, side: 'l' },
+    'gall-bladder': { x: 152, y: 286, side: 'l' }, 'bile-duct': { x: 166, y: 311, side: 'l' }, duodenum: { x: 180, y: 346, side: 'l' }, 'large-intestine': { x: 112, y: 430, side: 'l' },
+    appendix: { x: 128, y: 526, side: 'l' }, stomach: { x: 260, y: 270, side: 'r' }, pancreas: { x: 262, y: 332, side: 'r' }, 'small-intestine': { x: 214, y: 424, side: 'r' },
+    rectum: { x: 190, y: 552, side: 'r' }, anus: { x: 198, y: 572, side: 'r' },
   } };
 };
+
 
 // ── Tooth (longitudinal section of a molar) ──
 export const tooth: Drawer = ({ id, variant }): Drawn => {

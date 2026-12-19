@@ -184,8 +184,9 @@ export const delta: Drawer = ({ id, variant }) => {
 };
 
 /** Drainage patterns, drawn from simple rules so each looks like its textbook sketch. */
-export const drainagePattern: Drawer = ({ id, variant }) => {
-  const rnd = seeded(variant.length * 97 + 11);
+export const drainagePattern: Drawer = ({ id, variant, seed }) => {
+  // seed 0 keeps the classic drawing; any other seed grows a new river network.
+  const rnd = seeded(variant.length * 97 + 11 + (seed ?? 0) * 7919);
   let body = '';
   const line = (pts: [number, number][], w: number) => path(`M${pts.map(([x, y]) => `${n(x)},${n(y)}`).join(' L')}`, { width: w });
   let confluence: [number, number] = [240, 150], tributary: [number, number] = [200, 100], main: [number, number] = [240, 230], centre: [number, number] = [240, 150];

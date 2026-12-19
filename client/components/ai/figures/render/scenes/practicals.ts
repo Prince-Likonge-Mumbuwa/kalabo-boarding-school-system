@@ -10,41 +10,62 @@ import { beaker } from './apparatus';
 
 // ── Compound light microscope (side view) ──
 export const microscope: Drawer = ({ id, variant }): Drawn => {
+  // Three-quarter view, as ECZ draws it: a horseshoe base and pillar; above the inclination joint,
+  // the arm, body tube, stage and mirror tilt back together. Metal is stippled; lenses and glass white.
   const metal = fill(id, 'sand');
-  // Base and arm (the arm is what you carry it by).
-  let b = `<path d="M60,404 L64,384 Q70,374 90,374 L262,374 Q282,374 286,384 L290,404 Z" fill="${metal}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`;
-  b += `<path d="M236,374 L232,330 Q228,300 240,270 Q262,214 254,150 Q248,108 214,92 L196,88 L196,120 L210,124 Q228,134 230,160 Q234,214 214,262 Q204,292 206,330 L208,374 Z" fill="${metal}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`;
-  // Body tube with the eyepiece on top.
-  b += roundRect(132, 74, 44, 130, 3, { width: 1.6 }) + roundRect(140, 34, 28, 42, 2, { width: 1.6 }) + path('M136,34 L172,34', { width: 3 });
-  b += path('M176,96 L198,96 M176,112 L198,112', { width: 1.2 });                                    // rack joining tube to arm
-  // Revolving nosepiece and three objective lenses (the middle one in use).
-  b += `<path d="M120,204 L188,204 L178,222 L130,222 Z" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
-  b += `<g transform="rotate(28 136 222)">${roundRect(128, 222, 14, 26, 2, { width: 1.3 })}</g><g transform="rotate(-28 172 222)">${roundRect(166, 222, 14, 30, 2, { width: 1.3 })}</g>`;
-  b += roundRect(146, 222, 16, 40, 2, { width: 1.5 }) + roundRect(149, 258, 10, 8, 1, { width: 1.2 });
-  // Focusing knobs on the arm: coarse (large) and fine (small).
-  b += circle(238, 176, 18, { width: 1.6 }) + circle(238, 176, 5, { fill: INK, width: 0 });
-  b += circle(222, 236, 10, { width: 1.5 }) + circle(222, 236, 3, { fill: INK, width: 0 });
-  // Stage with a slide held by clips; condenser and diaphragm below the hole in the stage.
-  b += roundRect(62, 282, 170, 10, 1, { fill: '#fff', width: 1.6 });
-  b += roundRect(108, 276, 92, 6, 1, { fill: '#fff', width: 1.1 }) + ellipse(154, 279, 10, 2.2, { fill: GREY, width: 0.8 });
-  b += path('M86,276 L124,272 M222,276 L184,272', { width: 2.2 }) + circle(86, 278, 3, { fill: INK, width: 0 }) + circle(222, 278, 3, { fill: INK, width: 0 });
-  b += roundRect(136, 292, 36, 12, 1, { width: 1.3 }) + roundRect(130, 304, 48, 8, 1, { width: 1.3 }) + path('M178,308 L194,312', { width: 1.6 });
-  // Light: a mirror on a fork, or a built-in lamp in the base.
-  if (variant === 'lamp') {
-    b += roundRect(128, 346, 52, 28, 4, { width: 1.4 }) + circle(154, 352, 9, { fill: '#fff', width: 1.2 });
-    b += path('M154,340 L154,316', { width: 1.1, arrow: `${id}-arr` });
-  } else {
-    b += path('M176,346 L194,346 L210,336', { width: 2.2 }) + ellipse(154, 346, 22, 7, { fill: '#fff', width: 1.6 }) + path('M136,350 Q154,356 172,350', { width: 1 });
-    b += path('M20,320 L130,342', { width: 1.1, dash: '5 3', arrow: `${id}-arr` }) + path('M154,338 L154,316', { width: 1.1, arrow: `${id}-arr` });
+  const P = (d: string, f = metal, w = 1.6) => `<path d="${d}" fill="${f}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  const JOINT = { x: 238, y: 336 }, TILT = -10;
+  let b = '';
+  // Fixed part: horseshoe base (top face and front edge) and the pillar up to the inclination joint.
+  b += P('M66,432 L74,406 Q82,390 116,388 L252,388 Q286,390 294,406 L302,432 Z');
+  b += P('M66,432 L302,432 L302,444 Q300,450 292,450 L76,450 Q68,450 66,444 Z', '#fff', 1.4);
+  b += P('M224,390 L222,344 Q222,334 232,332 L246,332 Q256,334 256,344 L254,390 Z');
+  // The tilting part, drawn upright and turned about the joint.
+  let t = '';
+  // Arm: from the joint, curving up behind the tube to the rack that holds it.
+  t += P('M226,340 Q214,302 222,262 Q232,214 226,166 Q220,144 196,144 L196,114 Q238,110 250,150 Q260,210 246,262 Q238,300 250,340 Z');
+  t += circle(JOINT.x, JOINT.y, 7, { fill: '#fff', width: 1.4 });
+  // Stage with its hole, the slide and two clips; condenser and iris diaphragm beneath.
+  t += P('M60,312 L200,312 L240,288 L100,288 Z', '#fff', 1.6) + P('M60,312 L200,312 L200,320 L60,320 Z', metal, 1.4) + P('M200,312 L240,288 L240,296 L200,320 Z', metal, 1.4);
+  t += P('M96,306 L178,306 L196,294 L114,294 Z', '#fff', 1.1) + ellipse(148, 300, 12, 3.4, { fill: GREY, width: 0.8 });
+  t += path('M80,302 L118,302 M190,296 L226,292', { width: 2.4 }) + circle(80, 302, 3.2, { fill: INK, width: 0 }) + circle(226, 292, 3.2, { fill: INK, width: 0 });
+  t += P('M134,320 L162,320 L160,336 L136,336 Z', '#fff', 1.3) + ellipse(148, 342, 22, 5, { fill: '#fff', width: 1.3 }) + path('M168,343 L188,348', { width: 1.8 });
+  // Light: a mirror on a fork (fixed to the arm), or a lamp in the base.
+  if (variant !== 'lamp') {
+    t += path('M228,352 L176,370', { width: 2 }) + path('M128,372 L122,362 M168,372 L174,362', { width: 1.8 });
+    t += ellipse(148, 374, 24, 8, { fill: '#fff', width: 1.7 }) + path('M128,379 Q148,387 168,379', { width: 1 });
+    t += path('M148,364 L148,350', { width: 1.1, arrow: `${id}-arr` });
   }
+  // Body tube with the eyepiece; the rack joins it to the arm.
+  t += P('M168,118 L198,118 L198,142 L168,142 Z', metal, 1.3);
+  t += P('M128,238 L168,238 L168,98 L128,98 Z', '#fff', 1.6);
+  t += P('M134,98 L162,98 L162,56 L134,56 Z', '#fff', 1.6) + path('M130,56 L166,56', { width: 3.2 });
+  // Revolving nosepiece and three objectives (the middle one in use).
+  t += P('M112,238 L184,238 L174,256 L122,256 Z', '#fff', 1.5);
+  t += `<g transform="rotate(26 128 256)">${P('M122,256 L136,256 L135,282 L123,282 Z', '#fff', 1.3)}</g>`;
+  t += `<g transform="rotate(-26 168 256)">${P('M160,256 L176,256 L175,284 L161,284 Z', '#fff', 1.3)}</g>`;
+  t += P('M140,256 L156,256 L155,276 L141,276 Z', '#fff', 1.5) + P('M143,276 L153,276 L152,282 L144,282 Z', '#fff', 1.1);
+  // Focusing knobs on the arm: coarse (large) and fine (small).
+  t += circle(236, 176, 19, { fill: '#fff', width: 1.7 }) + circle(236, 176, 7.5, { fill: metal, width: 1.2 }) + circle(236, 176, 2.4, { fill: INK, width: 0 });
+  t += circle(230, 232, 10.5, { fill: '#fff', width: 1.5 }) + circle(230, 232, 2.2, { fill: INK, width: 0 });
+  b += `<g transform="rotate(${TILT} ${JOINT.x} ${JOINT.y})">${t}</g>`;
+  if (variant === 'lamp') {
+    b += P('M124,390 L172,390 L170,376 L126,376 Z', '#fff', 1.3) + circle(148, 381, 7, { fill: '#fff', width: 1.1 });
+    b += path('M150,372 L154,352', { width: 1.1, arrow: `${id}-arr` });
+  } else b += path('M14,352 L122,388', { width: 1.1, dash: '5 3', arrow: `${id}-arr` });
+  // Anchors: given upright, turned like the drawing.
+  const turn = (x: number, y: number, side: 'l' | 'r') => {
+    const a = (TILT * Math.PI) / 180, dx = x - JOINT.x, dy = y - JOINT.y;
+    return { x: JOINT.x + dx * Math.cos(a) - dy * Math.sin(a), y: JOINT.y + dx * Math.sin(a) + dy * Math.cos(a), side };
+  };
   const anchors: Drawn['anchors'] = {
-    eyepiece: { x: 154, y: 50, side: 'l' }, 'body-tube': { x: 140, y: 140, side: 'l' }, nosepiece: { x: 124, y: 212, side: 'l' }, objective: { x: 132, y: 236, side: 'l' },
-    clip: { x: 92, y: 275, side: 'l' }, slide: { x: 112, y: 279, side: 'l' }, stage: { x: 70, y: 287, side: 'l' }, condenser: { x: 138, y: 300, side: 'l' },
-    mirror: { x: 140, y: 346, side: 'l' }, lamp: { x: 140, y: 360, side: 'l' }, base: { x: 90, y: 392, side: 'l' },
-    arm: { x: 244, y: 260, side: 'r' }, 'coarse-focus': { x: 252, y: 168, side: 'r' }, 'fine-focus': { x: 230, y: 242, side: 'r' }, diaphragm: { x: 186, y: 310, side: 'r' },
+    eyepiece: turn(136, 70, 'l'), 'body-tube': turn(130, 170, 'l'), nosepiece: turn(118, 247, 'l'), objective: turn(126, 270, 'l'),
+    clip: turn(92, 302, 'l'), slide: turn(112, 300, 'l'), stage: turn(72, 316, 'l'), condenser: turn(138, 328, 'l'),
+    mirror: turn(132, 375, 'l'), lamp: { x: 130, y: 383, side: 'l' }, base: { x: 96, y: 422, side: 'l' },
+    arm: turn(246, 262, 'r'), 'coarse-focus': turn(252, 170, 'r'), 'fine-focus': turn(238, 236, 'r'), diaphragm: turn(184, 346, 'r'),
   };
   delete anchors[variant === 'lamp' ? 'mirror' : 'lamp'];
-  return { w: 300, h: 410, body: b, edge: true, anchors };
+  return { w: 310, h: 454, body: b, edge: true, anchors };
 };
 
 // ── Photosynthesis ──
