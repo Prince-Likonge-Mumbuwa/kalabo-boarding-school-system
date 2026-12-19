@@ -58,6 +58,7 @@ import { GRID_SYSTEM, buildGridMessage } from "../services/generation/syllabusGr
 import { cleanDocument } from "../services/generation/cleanup.js";
 import { checkMarkingKey, isWorkedSubject, needsKeyCheck, splitKey } from "../services/generation/keyCheck.js";
 import { auditMarks, fixMarks } from "../services/generation/marksCheck.js";
+import { allowedTopics, checkTopics } from "../services/generation/topicCheck.js";
 import { addAnswerFigures, drawMissingFigures } from "../services/generation/answerFigures.js";
 import { completeKeyEntries, describeGaps, keyGaps } from "../services/generation/keyTasks.js";
 import { fixPaperTables, keyTables } from "../services/generation/valueTables.js";
@@ -313,6 +314,21 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
           else send({ type: "status", message: "Marks corrected: every question and section adds up." });
         }
       }
+      // Test papers: every question must stay inside the topics the teacher picked. The light model lists the
+      // ones that wander off; only those are written again (same number, marks and kind), before the key check
+      // answers them (topicCheck.ts). TOPIC_CHECK=off in .env turns this off.
+      if (feature === "assessment" && !cbcKindOf(inputs) && process.env.TOPIC_CHECK !== "off") {
+        send({ type: "status", message: "Checking that every question is on the selected topics…" });
+        const curriculum = await resolveCurriculum(maps, modules, inputs.subject ?? "", inputs.level ?? "").catch(() => null);
+        const topics = allowedTopics(inputs, curriculum);
+        const report = await checkTopics(generation.writer, content, inputs, topics, controller.signal, (message) => send({ type: "status", message }));
+        if (controller.signal.aborted) return;
+        content = report.content;
+        const list = (items: { n: number; why: string }[]) => items.map((o) => `Question ${o.n}${o.why ? ` (${o.why})` : ""}`).join("; ");
+        if (report.replaced.length) send({ type: "status", message: `Replaced ${report.replaced.length} question${report.replaced.length === 1 ? "" : "s"} that went outside the selected topics: ${list(report.replaced)}.` });
+        if (report.left.length) send({ type: "notice", message: `These questions may be outside the topics you selected; check or replace them before using this paper: ${list(report.left)}.` });
+        else if (report.checked && !report.replaced.length) send({ type: "status", message: "Every question is on the selected topics." });
+      }
       // Every test: the chief-examiner check re-solves every question and rewrites the key (worked steps for Mathematics and Physics).
       if (needsKeyCheck(feature, inputs)) {
         send({ type: "status", message: "Checking every answer in the marking key…" });
@@ -427,6 +443,7 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
         if (controller.signal.aborted) return;
         content = report.content;
         if (report.keyFixes?.length) send({ type: "status", message: `Corrected ${report.keyFixes.length} marking-key answer${report.keyFixes.length === 1 ? "" : "s"} to match the diagrams.` });
+        if (report.lettersRemoved) send({ type: "status", message: `Took ${report.lettersRemoved} unused letter${report.lettersRemoved === 1 ? "" : "s"} off the diagrams: only the parts the questions ask about are labelled.` });
       }
       const document = await efile.add(teacher.uid, {
         feature,

@@ -176,7 +176,7 @@ export const SCENES: Record<string, SceneInfo> = {
 
   // ── Biology: the human body ──
   heart: {
-    title: 'Longitudinal section through the human heart', parts: {
+    title: 'Longitudinal section through the human heart', variants: ['section', 'flow'], parts: {
       'right-atrium': 'right atrium', 'left-atrium': 'left atrium', 'right-ventricle': 'right ventricle', 'left-ventricle': 'left ventricle',
       septum: 'septum', 'tricuspid-valve': 'tricuspid valve', 'bicuspid-valve': 'bicuspid (mitral) valve', 'semilunar-valve': 'semilunar valve',
       tendons: 'tendons (chordae tendineae)', aorta: 'aorta', 'pulmonary-artery': 'pulmonary artery', 'pulmonary-vein': 'pulmonary vein',
@@ -278,9 +278,10 @@ export const SCENES: Record<string, SceneInfo> = {
     },
   },
   vertebra: {
-    title: 'A vertebra (front view)', variants: ['cervical', 'thoracic', 'lumbar'], parts: {
+    title: 'A vertebra (back view) or part of the vertebral column (section)', variants: ['thoracic', 'cervical', 'lumbar', 'column'], parts: {
       centrum: 'centrum', 'neural-canal': 'neural canal (spinal cord passes)', 'neural-spine': 'neural spine', 'transverse-process': 'transverse process',
-      facet: 'articulating facet', 'vertebrarterial-canal': 'vertebrarterial canal', 'rib-facet': 'facet for the rib',
+      facet: 'articulating facet', 'vertebrarterial-canal': 'vertebrarterial canal (cervical only)', 'rib-facet': 'facet for the rib (thoracic only)',
+      disc: 'intervertebral disc (cartilage; column only)', 'spinal-cord': 'spinal cord (column only)',
     },
   },
   'arm-muscles': {
@@ -291,6 +292,12 @@ export const SCENES: Record<string, SceneInfo> = {
   'synovial-joint': {
     title: 'A synovial joint', parts: {
       bone: 'bone', cartilage: 'cartilage', ligament: 'ligament', capsule: 'capsule', 'synovial-membrane': 'synovial membrane', 'synovial-fluid': 'synovial fluid',
+    },
+  },
+  'fish-gill': {
+    title: 'A gill of a bony fish', parts: {
+      'gill-filaments': 'gill filaments (large surface area for gaseous exchange)', 'gill-rakers': 'gill rakers (strain food particles, protect the filaments)',
+      'gill-arch': 'gill arch (supports the gill)', 'blood-vessels': 'blood vessels (bring deoxygenated blood, take oxygenated blood away)',
     },
   },
   'reflex-arc': {
@@ -387,6 +394,18 @@ export const SCENES: Record<string, SceneInfo> = {
     title: 'Formation of tissue fluid and lymph', parts: {
       'body-cell': 'body cell', 'tissue-fluid': 'tissue fluid', capillary: 'blood capillary', 'red-blood-cell': 'red blood cell (too large to leave)',
       'fluid-out': 'fluid forced out at the arterial end (high pressure)', 'fluid-in': 'fluid returns at the venous end', 'lymph-vessel': 'lymph vessel (blind-ended)', lymph: 'lymph',
+    },
+  },
+  rhizopus: {
+    title: 'Rhizopus (bread mould) growing on bread', variants: ['whole', 'burst'], parts: {
+      sporangium: 'sporangium', spores: 'spores', columella: 'columella', sporangiophore: 'sporangiophore', stolon: 'stolon',
+      rhizoids: 'rhizoids (release enzymes and absorb food)', hypha: 'hypha (part of the mycelium)', substrate: 'bread (the food it grows on)',
+    },
+  },
+  'mammal-teeth': {
+    title: 'Jaws and teeth of a mammal', variants: ['herbivore', 'carnivore'], parts: {
+      incisor: 'incisor', canine: 'canine', premolar: 'premolar', molar: 'molar', carnassial: 'carnassial tooth', diastema: 'diastema (gap)',
+      pad: 'horny pad', 'upper-jaw': 'upper jaw (skull)', 'lower-jaw': 'lower jaw (mandible)', 'jaw-joint': 'jaw joint', 'eye-socket': 'eye socket (orbit)',
     },
   },
   insect: {

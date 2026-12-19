@@ -17,9 +17,10 @@ import type { Writer } from "../ai/NemotronProvider.js";
 import { logError } from "../../utils/errors.js";
 import { checkFigure, type CheckContext } from "./check.js";
 import { figureSchema, type FigureCheck } from "./spec.js";
+import { pruneUnusedLetters } from "./letters.js";
 
 const BLOCK = /```figure[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```/g;
-const FIGURE_TYPES = ["graph", "chart", "diagram", "timeline", "tree", "map", "molecule", "image", "circle", "globe", "venn", "plane", "geometry", "solid", "scene", "climate", "population", "curve", "food-web", "genetic-cross", "construction", "circuit", "rays", "instrument", "logic", "wave", "magnet", "machine", "periodic", "atom", "bonding", "energy-profile", "chromatogram", "particles", "structure", "lattice", "states"];
+const FIGURE_TYPES = ["graph", "chart", "diagram", "timeline", "tree", "map", "molecule", "image", "circle", "globe", "venn", "plane", "geometry", "solid", "scene", "topo", "climate", "population", "curve", "food-web", "genetic-cross", "construction", "circuit", "rays", "instrument", "logic", "wave", "magnet", "machine", "periodic", "atom", "bonding", "energy-profile", "chromatogram", "particles", "structure", "lattice", "states"];
 
 /**
  * The AI sometimes fences a figure as ```json or plain ``` instead of
@@ -296,20 +297,52 @@ export interface FigureReport {
   repaired: boolean;
   /** Marking-key entries corrected to match lettered diagrams. */
   keyFixes?: KeyFix[];
+  /** Letters taken off diagrams because no question asks about those parts (letters.ts). */
+  lettersRemoved?: number;
 }
 
 /**
  * Checks, repairs (once, if `writer` is given) and annotates every figure.
  * `onStatus` reports progress to the browser.
  */
+/**
+ * Gives every textbook diagram ("scene") in a new document its own look: a
+ * mirror image or not, and a seed that moves the letters and reshapes natural
+ * features (the app ignores the mirror for diagrams where left and right
+ * matter, such as the heart). So the same waterfall or distillation set-up
+ * looks different from test to test. A diagram that appears twice (in the
+ * question and again in the marking key) gets the same look both times.
+ * A view already written is kept, so a saved document never changes.
+ */
+export function assignSceneViews(content: string, random: () => number = Math.random): string {
+  const views = new Map<string, { flip: boolean; seed: number }>();
+  const read = (raw: string) => { try { return readJson(raw) as Record<string, unknown> | null; } catch { return null; } };
+  // First the views already there (a repaired block may have lost its own; it takes its twin's).
+  for (const m of content.matchAll(BLOCK)) {
+    const data = read(m[1]);
+    if (data?.type === "scene" && typeof data.scene === "string" && data.view && typeof data.view === "object" && !views.has(data.scene))
+      views.set(data.scene, data.view as { flip: boolean; seed: number });
+  }
+  return content.replace(BLOCK, (whole, raw: string) => {
+    const data = read(raw);
+    if (!data || data.type !== "scene" || typeof data.scene !== "string" || data.view) return whole;
+    let view = views.get(data.scene);
+    if (!view) { view = { flip: random() < 0.5, seed: 1 + Math.floor(random() * 9973) }; views.set(data.scene, view); }
+    return "```figure\n" + JSON.stringify({ ...data, view }) + "\n```";
+  });
+}
+
 export async function processFigures(
   content: string,
   ctx: CheckContext,
   opts: { writer?: Writer; signal?: AbortSignal; onStatus?: (message: string) => void; keep?: string[] } = {},
 ): Promise<FigureReport> {
-  content = normaliseFigureFences(content);
+  // Only the parts a question asks about keep a letter (letters.ts); then each scene gets its own look.
+  const pruned = pruneUnusedLetters(normaliseFigureFences(content));
+  content = assignSceneViews(pruned.content);
+  const lettersRemoved = pruned.removed.reduce((t, r) => t + r.letters.length, 0);
   let analysed = await analyse(content, ctx);
-  if (!analysed.length) return { content, figures: 0, withProblems: 0, repaired: false };
+  if (!analysed.length) return { content, figures: 0, withProblems: 0, repaired: false, lettersRemoved };
   let repaired = false;
   // Figures the server built from the question's own numbers (answerFigures.ts) are never rewritten by the AI.
   const broken = analysed.filter((a) => a.fixable && !opts.keep?.some((k) => a.raw.includes(k)));
@@ -318,7 +351,7 @@ export async function processFigures(
     try {
       const fixed = await repair(content, broken, opts.writer, opts.signal);
       if (fixed !== content) {
-        content = fixed;
+        content = assignSceneViews(fixed);
         repaired = true;
         analysed = await analyse(content, ctx);
       }
@@ -341,5 +374,5 @@ export async function processFigures(
   }
   let out = content;
   for (const a of analysed) if (a.output) out = out.replace(a.raw, () => a.output!);
-  return { content: out, figures: analysed.length, withProblems: analysed.filter((a) => a.problems.length || !a.output).length, repaired, keyFixes: [...aligned.fixes, ...measured.fixes] };
+  return { content: out, figures: analysed.length, withProblems: analysed.filter((a) => a.problems.length || !a.output).length, repaired, keyFixes: [...aligned.fixes, ...measured.fixes], lettersRemoved };
 }

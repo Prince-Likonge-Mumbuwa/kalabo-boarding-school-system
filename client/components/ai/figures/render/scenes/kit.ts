@@ -16,8 +16,12 @@ export interface Drawn {
   /** Letters go in the side columns with long pointer lines, as ECZ Biology papers do (busy drawings: cells, organs). */
   edge?: boolean;
 }
-/** `labels`: what the question puts on each part (drawers that write labels themselves read it). */
-export interface SceneInput { variant: string; items: string[]; id: string; labels: Record<string, string> }
+/**
+ * `labels`: what the question puts on each part (drawers that write labels themselves read it).
+ * `seed`: a number picked for this figure (0 = the classic drawing); drawers that draw
+ * natural shapes (rivers, drainage) can use it with seeded() so each question gets its own drawing.
+ */
+export interface SceneInput { variant: string; items: string[]; id: string; labels: Record<string, string>; seed?: number }
 export type Drawer = (o: SceneInput) => Drawn;
 
 export const GREY = '#e6e6e6';
@@ -119,7 +123,8 @@ export function seeded(seed: number) {
  * fewer) next to their part with a short pointer line; words in columns
  * at the sides with leader lines. Returns the SVG and any unknown parts.
  */
-export function withLabels(d: Drawn, labels: Record<string, string>, title: string, defs: string): { svg: string; problems: string[] } {
+export function withLabels(d: Drawn, labels: Record<string, string>, title: string, defs: string,
+  extra: { seed?: number; values?: Record<string, string> } = {}): { svg: string; problems: string[] } {
   const problems: string[] = [];
   const letters: [Anchor, string][] = [], wordsL: [Anchor, string][] = [], wordsR: [Anchor, string][] = [], wordsTB: [Anchor, string][] = [];
   for (const [key, label] of Object.entries(labels)) {
@@ -134,12 +139,19 @@ export function withLabels(d: Drawn, labels: Record<string, string>, title: stri
     else if (isLetter) letters.push([a, label.trim()]);
     else (side === 'l' ? wordsL : side === 'r' ? wordsR : wordsTB).push([a, label.trim()]);
   }
+  // Values from the question ("30 m", "78 °C", "250 cm³") written in a small box beside their part.
+  const values: [Anchor, string][] = [];
+  for (const [key, value] of Object.entries(extra.values ?? {})) {
+    const a = d.anchors[key];
+    if (!a) { problems.push(`This diagram has no part "${key}" to put "${value}" on.`); continue; }
+    if (value.trim()) values.push([a, value.trim()]);
+  }
   const SIZE = 11.5;
   const isLetterLabel = (s: string) => /^([A-Za-z]{1,2}\d{0,2}|\d{1,2}|[ivx]{1,4})$/.test(s);
   const widthOf = (s: string) => (isLetterLabel(s) ? 14 : s.length * SIZE * 0.52 + 6);
   const ML = wordsL.length ? Math.min(240, Math.max(...wordsL.map(([, s]) => widthOf(s)))) + 22 : 10;
   const MR = wordsR.length ? Math.min(240, Math.max(...wordsR.map(([, s]) => widthOf(s)))) + 22 : 10;
-  const MT = wordsTB.some(([a]) => a.side === 't') ? 26 : 7, MB = wordsTB.some(([a]) => a.side === 'b') ? 26 : 7;
+  const MT = wordsTB.some(([a]) => a.side === 't') || values.length ? 26 : 7, MB = wordsTB.some(([a]) => a.side === 'b') || values.length ? 26 : 7;
   const W = ML + d.w + MR, H = d.h + MT + MB;
   const parts: string[] = [defs, `<g transform="translate(${ML},${MT})">${d.body}</g>`];
   const at = (a: Anchor) => ({ x: a.x + ML, y: a.y + MT });
@@ -166,11 +178,17 @@ export function withLabels(d: Drawn, labels: Record<string, string>, title: stri
   // Letters (and words that sit above or below their part): beside the part,
   // where they touch no other label, with a short pointer.
   const space: LabelSpace = { taken: [], segs: [] };
-  const pointed = [...letters.map(([a, s]) => ({ a, s, letter: true })), ...wordsTB.map(([a, s]) => ({ a, s, letter: false }))];
-  for (const { a, s, letter } of pointed) {
+  const pointed = [...letters.map(([a, s]) => ({ a, s, letter: true, boxed: false })), ...wordsTB.map(([a, s]) => ({ a, s, letter: false, boxed: false })),
+    ...values.map(([a, s]) => ({ a, s, letter: false, boxed: true }))];
+  // Which side a letter tries first turns with the seed, so the same diagram is lettered differently in different questions.
+  const ANGLES = [-45, -135, 45, 135, -90, 90, 0, 180];
+  const turn = (extra.seed ?? 0) % ANGLES.length;
+  const angles = [...ANGLES.slice(turn), ...ANGLES.slice(0, turn)];
+  for (const { a, s, letter, boxed } of pointed) {
     const p = at(a);
     const cands: { x: number; y: number }[] = [];
-    if (letter) for (const r of [20, 28, 36]) for (const ang of [-45, -135, 45, 135, -90, 90, 0, 180]) cands.push({ x: p.x + r * Math.cos((ang * Math.PI) / 180), y: p.y + r * Math.sin((ang * Math.PI) / 180) });
+    if (letter) for (const r of [20, 28, 36]) for (const ang of angles) cands.push({ x: p.x + r * Math.cos((ang * Math.PI) / 180), y: p.y + r * Math.sin((ang * Math.PI) / 180) });
+    else if (boxed) for (const dy of [22, 32, 42]) for (const dx of [0, -30, 30, -60, 60]) for (const sgn of [-1, 1]) cands.push({ x: p.x + dx, y: p.y + sgn * dy });
     else for (const dy of [20, 30, 40]) for (const dx of [0, -25, 25, -50, 50]) cands.push({ x: p.x + dx, y: p.y + (a.side === 't' ? -dy : dy) });
     const before = space.taken.length;
     const half = s.length * 3.3;
@@ -178,6 +196,7 @@ export function withLabels(d: Drawn, labels: Record<string, string>, title: stri
     const inside = cands.filter((c) => c.x - (letter ? 6 : half) > 2 && c.x + (letter ? 6 : half) < W - 2 && c.y > 8 && c.y < H - 4);
     const label = placeLabel(inside.length ? inside : cands, s, space, letter ? { size: 15, bold: true } : { size: 11.5 });
     const b = space.taken[before];
+    if (boxed && b) parts.push(`<rect x="${n(b.x0 - 3)}" y="${n(b.y0 - 2)}" width="${n(b.x1 - b.x0 + 6)}" height="${n(b.y1 - b.y0 + 4)}" rx="3" fill="#fff" stroke="${INK}" stroke-width="0.9"/>`);
     if (b) {
       const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
       const len = Math.hypot(p.x - cx, p.y - cy) || 1, ux = (p.x - cx) / len, uy = (p.y - cy) / len;

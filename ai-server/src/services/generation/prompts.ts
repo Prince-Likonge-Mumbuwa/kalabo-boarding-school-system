@@ -442,7 +442,7 @@ ${eczStyleFor(i.subject)}
 For multiple choice: four options A–D on separate lines, one clearly correct answer, plausible wrong options, never "all of the above".
 For show-your-working questions: state clearly what must be shown, and leave the answer to be calculated.
 
-${figureGuide(i.subject, i.diagrams, ctx.figures)}
+${figureGuide(i.subject, i.diagrams, { ...ctx.figures, fresh: true })}
 
 ## Marking Key
 ${isWorkedSubject(i.subject) ? `A worked solution for every question, set out exactly as below. Every answer must be correct: solve each question fully before writing it down.
@@ -454,7 +454,24 @@ ${keyFormatFor(i.subject)}`}
 A table: Question | Marks | Specific Competence (code) | Learning Objective Tested | Level
 One row per question (not per part). Level is Knowledge, Comprehension, Application or Analysis. ${
     ctx.module ? 'Learning Objective Tested names the module activity (e.g. "A3 Performing arithmetic operations using formulas") or, for a sub-topic without one, the syllabus learning activity.' : "Learning Objective Tested names the syllabus learning activity."
-  } Under the table, one line: the total marks per level.`;
+  } Under the table, one line: the total marks per level.
+
+${topicLock(i, ctx)}`;
+}
+
+/**
+ * Said last in every test prompt, because the model follows what it read last
+ * best. The subject guides, ECZ style notes and figure examples above mention
+ * many topics (genetics, climate graphs, circle theorems…) as examples of HOW
+ * ECZ asks; without this the model sets questions on them (topicCheck.ts then
+ * catches what still slips through).
+ */
+function topicLock(i: Inputs, ctx: PromptContext): string {
+  return `TOPIC LOCK (the most important rule of this paper). Test ONLY these topics: ${i.topics}${i.topicCodes ? ` (syllabus codes ${i.topicCodes})` : ""}.
+- Every question, every sub-part, every multiple-choice item, every figure and every scenario must need knowledge of these topics and nothing else${ctx.syllabus ? ": their sub-topics and specific competences in the OFFICIAL SYLLABUS above" : ""}.
+- The subject notes, ECZ style notes and figure examples above show HOW ECZ sets questions. The topics in their examples are NOT to be tested unless they are listed here. Where an ECZ paper usually puts another topic in a section, write that section's questions on the listed topics instead.
+- The curriculum excerpts may also contain neighbouring topics: ignore those parts.
+- Before you write the Specification Grid, check each question against this list and rewrite any that is outside it.`;
 }
 
 /** A CBC scenario task with a 4-level rubric, as in the modules' "Examples of Formative/Summative" assessments. */
@@ -486,7 +503,7 @@ A short, realistic situation in Zambia (local names and places) in which learner
 ${tasks}
 Every task must draw on ${objectives(ctx)}; never ask for content outside them.
 
-${figureGuide(i.subject, i.diagrams, ctx.figures)}
+${figureGuide(i.subject, i.diagrams, { ...ctx.figures, fresh: true })}
 
 ## Rubric
 A table with exactly these columns: Criteria | Exceeding (4) | Meeting (3) | Approaching (2) | Beginning (1)
@@ -498,7 +515,9 @@ Exactly ${criteria} rows, one per criterion; each criterion is a skill the tasks
 - That the process and reasoning count, not only the final product.
 
 ## Competence Coverage
-A table: Task | Rubric Criterion | Specific Competence (code) | Learning Activity it draws on`;
+A table: Task | Rubric Criterion | Specific Competence (code) | Learning Activity it draws on
+
+${topicLock(i, ctx)}`;
 }
 
 /** One line about the class, so the plan can suit its size (group work, materials, marking load). */

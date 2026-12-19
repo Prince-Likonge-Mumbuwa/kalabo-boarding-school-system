@@ -6,16 +6,18 @@
 import type { SceneSpec } from '../spec';
 import { SCENES } from '../sceneCatalog';
 import { placeholder, uid } from './svg';
-import { sceneDefs, withLabels, type Drawer } from './scenes/kit';
+import { sceneDefs, withLabels, type Anchor, type Drawer, type Drawn } from './scenes/kit';
 import { dayNight, earthLayers, earthSunRays, eclipse, seasons, solarSystem } from './scenes/earth';
 import { blockMountain, fold, landslide, riftValley, soilCreep, volcanicFeatures, volcano } from './scenes/landforms';
 import { hep, irrigation, mining } from './scenes/economy';
 import { flower, germination, leafSection, rootSection, rootTip, seed, stemSection } from './scenes/plants';
 import { alveolus, circulation, digestiveSystem, heart, kidney, nephron, respiratorySystem, tooth } from './scenes/human1';
-import { armMuscles, brain, ear, endocrineGlands, eye, femaleReproductive, foetus, maleReproductive, neurone, reflexArc, skin, synovialJoint, vertebra } from './scenes/human2';
+import { armMuscles, brain, ear, endocrineGlands, eye, femaleReproductive, foetus, maleReproductive, neurone, reflexArc, skin } from './scenes/human2';
+import { fishGill, synovialJoint, vertebra } from './scenes/skeleton';
 import { choiceChamber, germinationFlasks, menstrualCycle, osmometer, potometer, respirationApparatus, soilDrainage } from './scenes/apparatus';
 import { foodTest, microscope, photosynthesis } from './scenes/practicals';
 import { bloodVessels, insect, tissueFluid, villus } from './scenes/structures';
+import { mammalTeeth, rhizopus } from './scenes/fungi';
 import { animalCell, bacterialCell, mitosis, osmosisCells, plantCell, specialisedCell } from './scenes/cells';
 import { aluminiumCell, blastFurnace, chromatographySetup, conductivityTest, crudeOilColumn, crystallisation, diffusion, distillation, electrolysis, filtration, gasCollection, gasPreparation, rateApparatus, simpleCell, thermalDecomposition, titration } from './scenes/chemlab';
 import { apparatusSet, candleProducts, crucibleHeating, gasTestTubes, metalsInAcid, reductionTube, rusting, separatingFunnel, sublimation, waterBaths } from './scenes/chemlab2';
@@ -45,9 +47,9 @@ const DRAWERS: Record<string, Drawer> = {
   flower, 'leaf-section': leafSection, 'root-section': rootSection, 'stem-section': stemSection, seed, germination, 'root-tip': rootTip,
   heart, circulation, 'digestive-system': digestiveSystem, tooth, 'respiratory-system': respiratorySystem, alveolus, kidney, nephron,
   eye, ear, brain, skin, 'endocrine-glands': endocrineGlands, 'female-reproductive': femaleReproductive, 'male-reproductive': maleReproductive, foetus,
-  vertebra, 'arm-muscles': armMuscles, 'synovial-joint': synovialJoint, 'reflex-arc': reflexArc, neurone,
+  vertebra, 'arm-muscles': armMuscles, 'synovial-joint': synovialJoint, 'fish-gill': fishGill, 'reflex-arc': reflexArc, neurone,
   osmometer, potometer, 'respiration-apparatus': respirationApparatus, 'germination-flasks': germinationFlasks, 'choice-chamber': choiceChamber, 'soil-drainage': soilDrainage, 'menstrual-cycle': menstrualCycle,
-  microscope, photosynthesis, 'food-test': foodTest, villus, 'blood-vessels': bloodVessels, 'tissue-fluid': tissueFluid, insect,
+  microscope, photosynthesis, 'food-test': foodTest, villus, 'blood-vessels': bloodVessels, 'tissue-fluid': tissueFluid, insect, rhizopus, 'mammal-teeth': mammalTeeth,
   'rainfall-relief': rainfallRelief, 'rainfall-convectional': rainfallConvectional, 'rainfall-frontal': rainfallFrontal,
   distillation, filtration, crystallisation, 'chromatography-setup': chromatographySetup, 'gas-preparation': gasPreparation, 'gas-collection': gasCollection,
   titration, 'thermal-decomposition': thermalDecomposition, electrolysis, 'aluminium-cell': aluminiumCell, 'blast-furnace': blastFurnace, 'simple-cell': simpleCell,
@@ -71,6 +73,56 @@ const DRAWERS: Record<string, Drawer> = {
   'perspective-scene': perspectiveScene, 'shading-techniques': shadingTechniques, 'colour-wheel': colourWheel, loom, 'pattern-repeats': patternRepeats,
 };
 
+/**
+ * Diagrams that may be drawn as a mirror image. Left and right mean nothing in
+ * these (a waterfall, a flask, a plant cell, a hammer). Left out on purpose:
+ * body organs (the heart, the reproductive systems), maps and plans (north),
+ * the Earth and the Sun (the direction of spin), anything read left to right
+ * (stages, cycles, profiles, the menstrual cycle), a laid table (fork left,
+ * knife right), screw threads, orthographic projection and symbols.
+ */
+const MIRROR_SAFE = new Set([
+  // Landforms, rivers, rain, economy
+  'fold', 'rift-valley', 'block-mountain', 'volcanic-features', 'volcano', 'soil-creep', 'landslide', 'water-cycle', 'waterfall', 'meander', 'oxbow-lake',
+  'floodplain', 'v-valley', 'delta', 'drainage-pattern', 'irrigation', 'hep', 'mining', 'rainfall-relief', 'rainfall-convectional', 'rainfall-frontal', 'eclipse',
+  // Biology
+  'plant-cell', 'animal-cell', 'bacterial-cell', 'specialised-cell', 'flower', 'leaf-section', 'root-section', 'stem-section', 'seed', 'root-tip', 'tooth',
+  'alveolus', 'nephron', 'neurone', 'villus', 'insect', 'blood-vessels', 'osmometer', 'potometer', 'choice-chamber', 'soil-drainage', 'photosynthesis',
+  'food-test', 'microscope', 'synovial-joint', 'vertebra', 'skin', 'rhizopus', 'fish-gill',
+  // Agricultural Science
+  'root-systems', 'vegetative-propagation', 'soil-sedimentation', 'soil-capillarity', 'top-bar-hive', 'fish-pond', 'maize-crib', 'knapsack-sprayer',
+  'cultivator', 'mouldboard-plough', 'disc-plough',
+  // Chemistry
+  'distillation', 'filtration', 'crystallisation', 'chromatography-setup', 'gas-preparation', 'gas-collection', 'titration', 'thermal-decomposition',
+  'electrolysis', 'simple-cell', 'conductivity-test', 'diffusion', 'rate-apparatus', 'separating-funnel', 'rusting', 'reduction-tube', 'sublimation',
+  'crucible-heating', 'candle-products', 'aluminium-cell', 'blast-furnace',
+  // Design and Technology
+  'claw-hammer', 'try-square', 'marking-gauge', 'tenon-saw', 'wood-chisel', 'hacksaw', 'file', 'bench-vice', 'odd-leg-calipers', 'hammer', 'chisel',
+  'marking-knife', 'combination-square', 'saw', 'tin-snips', 'pincers', 'screwdriver', 'machine-vice', 'hinge', 'rivet', 'nut-bolt', 'wood-joint',
+  'cam-follower', 'crank-slider', 'belt-pulley', 'chain-sprocket', 'linkage', 'windlass', 'car-brake', 'structure',
+  // Food and Nutrition, Hospitality, Art
+  'kitchen-layout', 'refrigerator', 'pressure-cooker', 'hen-egg', 'wheat-grain', 'glassware', 'hair-shaft', 'nail', 'heat-transfer', 'perspective-scene', 'loom',
+]);
+
+/**
+ * The mirror image of a drawn scene. The drawing is flipped; every word in it
+ * is flipped back on its own spot so it still reads left to right; the parts'
+ * points move across and their label columns swap sides.
+ */
+function mirror(d: Drawn): Drawn {
+  const body = d.body.replace(/<text ([^>]*)>/g, (_m, attrs: string) => {
+    const x = Number(/\bx="(-?[\d.]+)"/.exec(attrs)?.[1] ?? 0);
+    const swapped = attrs.replace(/text-anchor="(start|end)"/, (_a, v: string) => `text-anchor="${v === 'start' ? 'end' : 'start'}"`);
+    return `<text ${swapped} transform="matrix(-1,0,0,1,${2 * x},0)">`;
+  });
+  const anchors = Object.fromEntries(Object.entries(d.anchors).map(([k, a]): [string, Anchor] =>
+    [k, { ...a, x: d.w - a.x, side: a.side === 'l' ? 'r' : a.side === 'r' ? 'l' : a.side }]));
+  return { ...d, body: `<g transform="matrix(-1,0,0,1,${d.w},0)">${body}</g>`, anchors };
+}
+
+/** Diagrams that can be drawn as a mirror image (for the AI server and tests). */
+export const MIRRORABLE_SCENES = [...MIRROR_SAFE];
+
 export function renderScene(spec: SceneSpec): { svg: string; problems: string[] } {
   const info = SCENES[spec.scene];
   const draw = DRAWERS[spec.scene];
@@ -82,9 +134,13 @@ export function renderScene(spec: SceneSpec): { svg: string; problems: string[] 
   // No "labels" at all: a fully labelled textbook diagram (every part named).
   // An empty "labels": {} gives the bare diagram (for "Draw and label…" keys or learners to label).
   const allNames = Object.fromEntries(Object.entries(info.parts).map(([k, v]) => [k, nice(v)]));
-  const drawn = draw({ variant, items: spec.items ?? [], id, labels: spec.labels ?? allNames });
+  // The view the AI server picked for this figure (none in older documents: the classic drawing).
+  const seed = Math.abs(Math.round(spec.view?.seed ?? 0));
+  const flip = Boolean(spec.view?.flip) && MIRROR_SAFE.has(spec.scene);
+  const plain = draw({ variant, items: spec.items ?? [], id, labels: spec.labels ?? allNames, seed });
+  const drawn = flip ? mirror(plain) : plain;
   const labels = spec.labels ?? Object.fromEntries(Object.keys(drawn.anchors).filter((k) => info.parts[k]).map((k) => [k, allNames[k]]));
-  const out = withLabels(drawn, labels, spec.title ?? info.title, sceneDefs(id));
+  const out = withLabels(drawn, labels, spec.title ?? info.title, sceneDefs(id), { seed, values: spec.values });
   for (const k of Object.keys(spec.labels ?? {})) if (drawn.inline?.includes(k) && !drawn.anchors[k]) out.problems.push(`This diagram has no part "${k}".`);
   return { svg: out.svg, problems: [...problems, ...out.problems] };
 }

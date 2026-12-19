@@ -1,6 +1,6 @@
 // @/components/ai/figures/render/scenes/human2.ts — the human body, part 2:
 // sense organs (eye, ear), brain, skin, endocrine glands, reproduction,
-// skeleton and muscles, nerves (reflex arc, neurones).
+// arm muscles, nerves (reflex arc, neurones). Vertebrae and the synovial joint are in skeleton.ts.
 import { INK, n } from '../svg';
 import { fill, path, words, type Anchor, type Drawer, type Drawn } from './kit';
 import { blob, circle, curve, ellipse, nucleus, roundRect, tube, type Pt } from './biokit';
@@ -128,24 +128,42 @@ export const skin: Drawer = ({ id }): Drawn => {
 
 // ── Endocrine glands on a body outline ──
 export const endocrineGlands: Drawer = ({ id, variant }): Drawn => {
+  // Front view of the body: a clean outline, the main organs faint (dashed) for position, the glands solid.
   const male = variant === 'male';
-  let b = circle(150, 52, 32, { width: 1.5 });
-  b += curve([[138, 84], [136, 100], [92, 112], [70, 140], [62, 230], [70, 300], [82, 300], [90, 230], [96, 180], [98, 260], [94, 330], [106, 450]], 1.5);
-  b += curve([[162, 84], [164, 100], [208, 112], [230, 140], [238, 230], [230, 300], [218, 300], [210, 230], [204, 180], [202, 260], [206, 330], [194, 450]], 1.5);
-  b += curve([[150, 345], [150, 450]], 1.2);
-  b += ellipse(150, 60, 6, 5, { fill: INK, width: 0 });
-  b += path('M138,114 Q143,104 150,112 Q157,104 162,114 Q157,124 150,116 Q143,124 138,114 Z', { fill: fill(id, 'sand'), width: 1.2 });
-  for (const s of [-1, 1]) { b += ellipse(150 + s * 28, 228, 11, 18, { fill: '#fff', width: 1.1 }); b += path(`M${150 + s * 20},${210} Q${150 + s * 28},${200} ${150 + s * 36},${212}`, { width: 4 }); }
-  b += blob([[120, 250], [150, 244], [185, 246], [188, 254], [150, 258], [122, 260]], fill(id, 'dots'), 1.2);
-  if (male) { for (const s of [-1, 1]) b += ellipse(150 + s * 9, 360, 7, 10, { fill: fill(id, 'sand'), width: 1.2 }); }
-  else for (const s of [-1, 1]) b += ellipse(150 + s * 30, 305, 9, 6, { fill: fill(id, 'sand'), width: 1.2 });
+  const sand = fill(id, 'sand');
+  const faint = (pts: Pt[]) => blob(pts, 'none', 0.8, '3 3');
+  let b = '';
+  // Body outline: head, neck, shoulders, arms, trunk and legs, as one smooth contour each side.
+  b += blob([[150, 14], [178, 22], [190, 50], [184, 82], [168, 100], [150, 104], [132, 100], [116, 82], [110, 50], [122, 22]], '#fff', 1.6);
+  const side = (s: number) => curve([[150 + s * 14, 102], [150 + s * 16, 118], [150 + s * 46, 128], [150 + s * 76, 140], [150 + s * 90, 170], [150 + s * 98, 240], [150 + s * 104, 310], [150 + s * 108, 340],
+    [150 + s * 96, 342], [150 + s * 86, 300], [150 + s * 78, 230], [150 + s * 68, 196], [150 + s * 66, 270], [150 + s * 72, 330], [150 + s * 64, 420], [150 + s * 56, 500], [150 + s * 58, 530], [150 + s * 30, 532], [150 + s * 24, 470], [150 + s * 12, 380], [150, 356]], 1.6);
+  b += side(-1) + side(1);
+  // Faint organs for reference: brain, trachea, kidneys, stomach, and the uterus or the scrotum.
+  b += faint([[124, 40], [138, 26], [162, 26], [176, 40], [176, 58], [160, 66], [140, 66], [124, 58]]);
+  b += path('M146,104 L146,150 M154,104 L154,150', { width: 0.8, dash: '3 3' });
+  for (const s of [-1, 1]) b += faint([[150 + s * 22, 236], [150 + s * 30, 220], [150 + s * 42, 222], [150 + s * 46, 246], [150 + s * 40, 268], [150 + s * 28, 268], [150 + s * 24, 254]]);
+  b += faint([[150, 196], [168, 186], [190, 192], [196, 214], [180, 232], [160, 232], [146, 220]]);
+  if (!male) b += faint([[138, 318], [150, 312], [162, 318], [160, 340], [150, 348], [140, 340]]);
+  // Pituitary gland: a pea-sized body under the brain.
+  b += ellipse(150, 70, 6, 5, { fill: INK, width: 0 });
+  // Thyroid gland: two lobes joined across the windpipe.
+  b += path('M134,124 Q136,112 146,118 L154,118 Q164,112 166,124 Q164,138 154,132 L146,132 Q136,138 134,124 Z', { fill: sand, width: 1.3 });
+  // Adrenal glands: caps on top of the kidneys.
+  for (const s of [-1, 1]) b += path(`M${150 + s * 26},${222} Q${150 + s * 32},${206} ${150 + s * 44},${214} Q${150 + s * 40},${224} ${150 + s * 30},${224} Z`, { fill: sand, width: 1.3 });
+  // Pancreas: a long lobed gland lying below the stomach.
+  b += blob([[118, 246], [134, 238], [156, 240], [178, 236], [196, 240], [192, 250], [170, 252], [146, 254], [122, 256]], sand, 1.3);
+  // Gonads: ovaries either side of the uterus, or testes in the scrotum below the trunk.
+  if (male) {
+    b += blob([[138, 356], [150, 352], [162, 356], [166, 378], [150, 390], [134, 378]], '#fff', 1.3);
+    for (const s of [-1, 1]) b += ellipse(150 + s * 8, 372, 6, 9, { fill: sand, width: 1.2 });
+  } else for (const s of [-1, 1]) b += ellipse(150 + s * 24, 322, 8, 5.5, { fill: sand, width: 1.2 });
   const anchors: Record<string, Anchor> = {
-    'pituitary-gland': { x: 150, y: 60, side: 'l' }, 'thyroid-gland': { x: 150, y: 114, side: 'l' }, 'adrenal-gland': { x: 178, y: 208, side: 'r' },
-    pancreas: { x: 175, y: 252, side: 'r' },
+    'pituitary-gland': { x: 150, y: 70, side: 'l' }, 'thyroid-gland': { x: 138, y: 124, side: 'l' }, 'adrenal-gland': { x: 186, y: 216, side: 'r' },
+    pancreas: { x: 182, y: 245, side: 'r' },
   };
-  if (male) anchors.testis = { x: 159, y: 362, side: 'r' };
-  else anchors.ovary = { x: 180, y: 305, side: 'r' };
-  return { w: 300, h: 460, body: b, anchors, edge: true };
+  if (male) anchors.testis = { x: 158, y: 374, side: 'r' };
+  else anchors.ovary = { x: 176, y: 322, side: 'r' };
+  return { w: 300, h: 540, body: b, anchors, edge: true };
 };
 
 // ── Reproductive systems ──
@@ -219,31 +237,6 @@ export const foetus: Drawer = ({ id }): Drawn => {
 };
 
 // ── Skeleton and muscles ──
-export const vertebra: Drawer = ({ id, variant }): Drawn => {
-  const cx = 180;
-  let b = '';
-  const big = variant === 'lumbar', neck = variant === 'cervical';
-  const crx = big ? 70 : neck ? 46 : 55, cry = big ? 42 : neck ? 28 : 38;
-  // Neural arch with transverse processes and the neural spine
-  const tp = neck ? 70 : big ? 105 : 85, spineTop = variant === 'thoracic' ? 30 : neck ? 72 : 55;
-  const arch: Pt[] = [[cx - 40, 190], [cx - 44, 150], [cx - tp, 140], [cx - tp, 120], [cx - 40, 118], [cx - 18, 95], [cx - (neck ? 18 : 10), spineTop], [cx + (neck ? 18 : 10), spineTop], [cx + 18, 95], [cx + 40, 118], [cx + tp, 120], [cx + tp, 140], [cx + 44, 150], [cx + 40, 190]];
-  b += blob(arch, '#fff', 1.6);
-  if (neck) b += path(`M${cx},${spineTop + 2} L${cx},${spineTop + 14}`, { width: 1.6 });
-  const cyC = 184 + cry;
-  b += ellipse(cx, cyC, crx, cry, { fill: fill(id, 'dots'), width: 1.8 });
-  b += circle(cx, 150, 28, { width: 1.4 });
-  for (const s of [-1, 1]) b += ellipse(cx + s * 32, 112, 10, 6, { fill: fill(id, 'hatch'), width: 1 });
-  if (neck) for (const s of [-1, 1]) b += circle(cx + s * 58, 132, 8, { width: 1.3 });
-  if (variant === 'thoracic') for (const s of [-1, 1]) b += ellipse(cx + s * (tp - 8), 130, 7, 6, { fill: fill(id, 'hatch'), width: 1 });
-  const anchors: Record<string, Anchor> = {
-    centrum: { x: cx - crx + 10, y: cyC + 6, side: 'l' }, 'neural-canal': { x: cx - 10, y: 150, side: 'l' }, 'neural-spine': { x: cx + 8, y: spineTop + 8, side: 'r' },
-    'transverse-process': { x: cx + tp - 6, y: 130, side: 'r' }, facet: { x: cx - 32, y: 112, side: 'l' },
-  };
-  if (neck) anchors['vertebrarterial-canal'] = { x: cx + 58, y: 132, side: 'r' };
-  if (variant === 'thoracic') anchors['rib-facet'] = { x: cx - tp + 8, y: 130, side: 'l' };
-  return { w: 360, h: 280, body: b, anchors, edge: true };
-};
-
 export const armMuscles: Drawer = ({ id }): Drawn => {
   // Side view, elbow bent: the biceps in front of the humerus pulls on the radius (flexes),
   // the triceps behind it pulls on the ulna's point at the elbow (extends). An antagonistic pair.
@@ -261,21 +254,6 @@ export const armMuscles: Drawer = ({ id }): Drawn => {
   return { w: 420, h: 290, body: b, edge: true, anchors: {
     scapula: { x: 60, y: 60, side: 'l' }, triceps: { x: 96, y: 150, side: 'l' }, ulna: { x: 300, y: 268, side: 'r' }, humerus: { x: 129, y: 120, side: 'l' },
     biceps: { x: 182, y: 140, side: 'r' }, tendon: { x: 184, y: 226, side: 'r' }, radius: { x: 330, y: 246, side: 'r' }, 'elbow-joint': { x: 132, y: 236, side: 'l' },
-  } };
-};
-
-export const synovialJoint: Drawer = ({ id }): Drawn => {
-  let b = `<path d="M130,20 L130,150 A40,40 0 0 0 210,150 L210,20" fill="${fill(id, 'dots')}" stroke="${INK}" stroke-width="1.6"/>`;
-  b += `<path d="M130,150 A40,40 0 0 0 210,150 A44,40 0 0 1 126,150 Z" fill="#fff" stroke="${INK}" stroke-width="1.2"/>`;
-  b += `<path d="M130,380 L130,232 Q170,214 210,232 L210,380" fill="${fill(id, 'dots')}" stroke="${INK}" stroke-width="1.6"/>`;
-  b += `<path d="M130,232 Q170,214 210,232 L210,242 Q170,224 130,242 Z" fill="#fff" stroke="${INK}" stroke-width="1.2"/>`;
-  b += `<path d="M126,130 Q92,190 126,262 M214,130 Q248,190 214,262" fill="none" stroke="${INK}" stroke-width="3"/>`;
-  b += `<path d="M130,140 Q104,190 130,250 M210,140 Q236,190 210,250" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="3 2"/>`;
-  b += `<path d="M131,178 Q170,202 209,178 Q214,205 209,225 Q170,212 131,225 Q126,205 131,178 Z" fill="#e8e8e8" stroke="none"/>`;
-  for (const s of [-1, 1]) b += roundRect(s < 0 ? 98 : 232, 120, 10, 150, 4, { fill: fill(id, 'vlines'), width: 1 });
-  return { w: 340, h: 390, body: b, edge: true, anchors: {
-    bone: { x: 150, y: 60, side: 'l' }, cartilage: { x: 135, y: 165, side: 'l' }, ligament: { x: 103, y: 200, side: 'l' },
-    capsule: { x: 233, y: 170, side: 'r' }, 'synovial-membrane': { x: 222, y: 220, side: 'r' }, 'synovial-fluid': { x: 175, y: 203, side: 'r' },
   } };
 };
 
@@ -307,28 +285,46 @@ export const reflexArc: Drawer = ({ id }): Drawn => {
 };
 
 export const neurone: Drawer = ({ id, variant }): Drawn => {
+  // Drawn large enough to read, as textbooks draw them: a cell body with its nucleus, branching
+  // dendrites, and an axon wrapped in myelin (Schwann cells) broken by nodes of Ranvier.
+  const sand = fill(id, 'sand');
   let b = '';
-  const myelin = (x0: number, x1: number, y: number) => { let g = ''; for (let x = x0; x < x1 - 30; x += 46) g += roundRect(x, y - 9, 40, 18, 8, { fill: fill(id, 'sand'), width: 1.1 }); return g; };
+  /** Myelin sheath along y from x0 to x1: Schwann cells with a nucleus each, gaps (nodes) between. */
+  const myelin = (x0: number, x1: number, y: number) => {
+    let g = '';
+    for (let x = x0; x + 52 <= x1; x += 60) g += roundRect(x, y - 11, 52, 22, 10, { fill: sand, width: 1.2 }) + ellipse(x + 26, y - 6, 6, 3, { fill: '#fff', width: 0.8 });
+    return g;
+  };
+  /** A branching process (dendrite) from (x, y) in direction a (degrees), length l, `depth` forks. */
+  const branch = (x: number, y: number, a: number, l: number, w: number, depth: number): string => {
+    const r = (a * Math.PI) / 180, x2 = x + l * Math.cos(r), y2 = y + l * Math.sin(r);
+    let g = curve([[x, y], [x + (l / 2) * Math.cos(r + 0.15), y + (l / 2) * Math.sin(r + 0.15)], [x2, y2]], w);
+    if (depth > 0) for (const da of [-28, 26]) g += branch(x2, y2, a + da, l * 0.62, Math.max(0.8, w * 0.65), depth - 1);
+    return g;
+  };
   if (variant === 'sensory') {
-    b += path('M20,110 L470,110', { width: 1.8 }) + myelin(60, 230, 110) + myelin(280, 450, 110);
-    b += path('M20,110 l-10,-12 M20,110 l-12,0 M20,110 l-10,12', { width: 1.3 });
-    b += path('M255,110 L255,60', { width: 1.6 }) + blob([[235, 30], [255, 18], [276, 30], [275, 58], [255, 66], [236, 58]], '#fff', 1.6) + nucleus(id, 256, 42, 9, 9);
-    for (const dy of [-14, 0, 14]) b += path(`M470,110 L490,${110 + dy}`, { width: 1.2 }) + circle(492, 110 + dy, 3, { fill: INK, width: 0 });
-    return { w: 510, h: 150, body: b, edge: true, anchors: {
-      receptor: { x: 14, y: 110, side: 'l' }, dendron: { x: 100, y: 101, side: 'l' }, 'cell-body': { x: 268, y: 30, side: 'r' }, nucleus: { x: 256, y: 42, side: 'l' },
-      axon: { x: 305, y: 101, side: 'r' }, 'myelin-sheath': { x: 400, y: 101, side: 'r' }, 'node-of-ranvier': { x: 147, y: 110, side: 'l' }, 'axon-terminals': { x: 492, y: 124, side: 'r' },
+    const y = 150;
+    b += path(`M40,${y} L520,${y}`, { width: 2.2 }) + myelin(66, 250, y) + myelin(310, 500, y);
+    for (const a of [-150, 180, 150]) b += branch(40, y, a, 22, 1.4, 1);                    // receptor endings
+    b += curve([[280, y], [280, 110], [282, 86]], 2) + blob([[254, 52], [280, 36], [308, 50], [310, 82], [282, 94], [254, 82]], '#fff', 1.7);
+    b += ellipse(282, 66, 12, 10, { fill: '#fff', width: 1.2 }) + circle(282, 66, 3.2, { fill: INK, width: 0 });
+    for (const da of [-24, 0, 24]) b += branch(520, y, da, 26, 1.3, 1);                      // axon terminals
+    return { w: 580, h: 200, body: b, edge: true, anchors: {
+      receptor: { x: 24, y, side: 'l' }, dendron: { x: 120, y: y - 11, side: 'l' }, 'cell-body': { x: 300, y: 50, side: 'r' }, nucleus: { x: 282, y: 66, side: 'l' },
+      axon: { x: 290, y, side: 'r' }, 'myelin-sheath': { x: 400, y: y - 11, side: 'r' }, 'node-of-ranvier': { x: 189, y, side: 'l' }, 'axon-terminals': { x: 548, y: y + 6, side: 'r' },
     } };
   }
-  b += blob([[40, 90], [70, 70], [100, 80], [112, 110], [98, 140], [65, 148], [42, 130]], '#fff', 1.6) + nucleus(id, 76, 110, 12, 12);
-  for (const [dx, dy] of [[-1, -1], [-1, 0.3], [-0.4, 1], [0.2, -1.2], [-1, 1]] as const) {
-    const x = 75 + dx * 36, y = 110 + dy * 36;
-    b += path(`M${75 + dx * 20},${110 + dy * 20} L${x},${y} L${x + dx * 14 - 6},${y + dy * 14 - 6} M${x},${y} L${x + dx * 14 + 6},${y + dy * 14 + 6}`, { width: 1.2 });
-  }
-  b += path('M110,110 L430,110', { width: 1.8 }) + myelin(125, 430, 110);
-  b += roundRect(430, 140, 70, 30, 6, { fill: fill(id, 'vlines'), width: 1.2 });
-  for (const dx of [-14, 0, 14]) b += path(`M430,110 L${452 + dx},140`, { width: 1.2 }) + `<rect x="${448 + dx}" y="137" width="9" height="4" fill="${INK}"/>`;
-  return { w: 510, h: 180, body: b, edge: true, anchors: {
-    dendrite: { x: 40, y: 75, side: 'l' }, 'cell-body': { x: 50, y: 130, side: 'l' }, nucleus: { x: 76, y: 110, side: 'l' }, axon: { x: 118, y: 110, side: 'l' },
-    'myelin-sheath': { x: 190, y: 101, side: 'r' }, 'node-of-ranvier': { x: 167, y: 110, side: 'r' }, 'motor-end-plate': { x: 466, y: 139, side: 'r' }, muscle: { x: 490, y: 155, side: 'r' },
+  const cy = 130;
+  // Cell body: a star-shaped cell with a large nucleus and nucleolus.
+  b += blob([[70, 96], [100, 86], [126, 100], [144, 124], [132, 152], [104, 168], [74, 160], [58, 132]], '#fff', 1.8);
+  b += ellipse(100, 128, 16, 14, { fill: '#fff', width: 1.3 }) + circle(102, 128, 4, { fill: INK, width: 0 });
+  for (const [x, y, a] of [[72, 98, -130], [100, 87, -88], [126, 100, -45], [60, 132, 180], [76, 160, 130], [104, 168, 95]] as const) b += branch(x, y, a, 34, 2, 2);
+  // Axon: from the cell body to the muscle, in its myelin sheath; then the motor end plates on the muscle fibre.
+  b += path(`M144,${cy - 4} Q160,${cy} 180,${cy} L470,${cy}`, { width: 2.4 }) + myelin(184, 470, cy);
+  b += `<rect x="452" y="${cy + 44}" width="108" height="40" rx="8" fill="#fff" stroke="${INK}" stroke-width="1.3"/>` + `<rect x="452" y="${cy + 44}" width="108" height="40" rx="8" fill="${fill(id, 'vlines')}" stroke="${INK}" stroke-width="1.3"/>`;
+  for (const dx of [-26, 0, 26]) b += curve([[470, cy], [490 + dx * 0.4, cy + 22], [506 + dx, cy + 40]], 1.4) + `<rect x="${498 + dx}" y="${cy + 38}" width="16" height="6" rx="2" fill="${INK}"/>`;
+  return { w: 580, h: 240, body: b, edge: true, anchors: {
+    dendrite: { x: 52, y: 66, side: 'l' }, 'cell-body': { x: 66, y: 146, side: 'l' }, nucleus: { x: 100, y: 128, side: 'l' }, axon: { x: 178, y: cy, side: 'l' },
+    'myelin-sheath': { x: 270, y: cy - 11, side: 'r' }, 'node-of-ranvier': { x: 239, y: cy, side: 'r' }, 'motor-end-plate': { x: 506, y: cy + 41, side: 'r' }, muscle: { x: 540, y: cy + 70, side: 'r' },
   } };
 };

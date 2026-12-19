@@ -35,33 +35,45 @@ export const flower: Drawer = ({ id, variant }): Drawn => {
       bract: { x: cx - 36, y: 160, side: 'l' }, ovary: { x: cx, y: 205, side: 'r' }, pedicel: { x: cx + 4, y: 300, side: 'r' },
     } };
   }
+  // Insect-pollinated half flower, cut down the middle: the cut wall of the ovary shows its ovules.
   const cx = 220;
-  let b = `<path d="M${cx - 7},335 L${cx - 7},255 M${cx + 7},335 L${cx + 7},255" stroke="${INK}" stroke-width="1.4"/>`;
-  // Petals (side view of the cut half), then sepals below them
-  const petal: Pt[] = [[cx - 30, 242], [cx - 95, 220], [cx - 170, 150], [cx - 185, 90], [cx - 150, 100], [cx - 95, 160], [cx - 42, 212]];
-  b += blob(petal, '#fff', 1.4) + blob(mirror(petal, cx), '#fff', 1.4);
-  const sepal: Pt[] = [[cx - 26, 252], [cx - 70, 258], [cx - 120, 250], [cx - 80, 240], [cx - 34, 240]];
-  b += blob(sepal, fill(id, 'dots'), 1.2) + blob(mirror(sepal, cx), fill(id, 'dots'), 1.2);
-  // Receptacle
-  b += blob([[cx - 40, 240], [cx, 228], [cx + 40, 240], [cx + 24, 260], [cx, 262], [cx - 24, 260]], fill(id, 'sand'), 1.3);
-  // Nectaries
-  b += ellipse(cx - 32, 236, 6, 4, { fill: INK }) + ellipse(cx + 32, 236, 6, 4, { fill: INK });
-  // Stamens
-  for (const s of [-1, 1]) for (const [bx, tx, ty] of [[22, 60, 120], [12, 34, 100]] as const) {
-    b += curve([[cx + s * bx, 236], [cx + s * (bx + 18), 180], [cx + s * tx, ty + 14]], 1.3);
-    b += ellipse(cx + s * tx, ty, 7, 14, { fill: fill(id, 'sand'), width: 1.3, rot: s * 12 });
+  const sand = fill(id, 'sand'), dots = fill(id, 'dots');
+  // Flower stalk (pedicel) with a small bract.
+  let b = `<path d="M${cx - 7},352 L${cx - 7},286 M${cx + 7},352 L${cx + 7},286" stroke="${INK}" stroke-width="1.4"/>`;
+  b += blob([[cx + 7, 334], [cx + 20, 318], [cx + 38, 304], [cx + 50, 300], [cx + 42, 314], [cx + 24, 328], [cx + 7, 342]], dots, 1.1);
+  // Back petals (the uncut half behind), drawn lighter so the section stands out.
+  const back: Pt[] = [[cx - 18, 262], [cx - 44, 214], [cx - 50, 150], [cx - 30, 110], [cx - 10, 150], [cx - 6, 230]];
+  b += blob(back, '#fff', 0.9) + blob(mirror(back, cx), '#fff', 0.9);
+  // Sepals: small, green (dotted), curling down below the petals.
+  const sepal: Pt[] = [[cx - 28, 272], [cx - 58, 270], [cx - 86, 282], [cx - 98, 300], [cx - 78, 294], [cx - 50, 288], [cx - 26, 286]];
+  b += blob(sepal, dots, 1.2) + blob(mirror(sepal, cx), dots, 1.2);
+  // Petals of the cut half: broad, curving up and out into a cup.
+  const petal: Pt[] = [[cx - 34, 270], [cx - 84, 252], [cx - 140, 206], [cx - 176, 140], [cx - 180, 92], [cx - 156, 104], [cx - 128, 158], [cx - 88, 214], [cx - 44, 250]];
+  b += blob(petal, '#fff', 1.5) + blob(mirror(petal, cx), '#fff', 1.5);
+  // Veins on the petals.
+  b += curve([[cx - 60, 254], [cx - 118, 200], [cx - 164, 112]], 0.7) + curve([[cx + 60, 254], [cx + 118, 200], [cx + 164, 112]], 0.7);
+  // Receptacle: the swollen top of the stalk that carries every part.
+  b += blob([[cx - 46, 268], [cx - 20, 258], [cx + 20, 258], [cx + 46, 268], [cx + 30, 288], [cx, 294], [cx - 30, 288]], sand, 1.4);
+  // Nectaries at the bases of the petals.
+  b += blob([[cx - 44, 262], [cx - 32, 254], [cx - 24, 262], [cx - 34, 268]], INK, 0.8) + blob([[cx + 44, 262], [cx + 32, 254], [cx + 24, 262], [cx + 34, 268]], INK, 0.8);
+  // Stamens: filaments curving out of the receptacle, each with a two-lobed anther.
+  const anther = (x: number, y: number, rot: number) =>
+    `<g transform="rotate(${rot} ${x} ${y})">${ellipse(x - 4, y, 5, 13, { fill: sand, width: 1.3 })}${ellipse(x + 4, y, 5, 13, { fill: sand, width: 1.3 })}</g>`;
+  for (const s of [-1, 1]) for (const [bx, mx, my, tx, ty] of [[26, 54, 200, 82, 142], [18, 34, 190, 50, 124]] as const) {
+    b += curve([[cx + s * bx, 262], [cx + s * mx, my], [cx + s * tx, ty + 14]], 1.4);
+    b += anther(cx + s * tx, ty, s * 14);
   }
-  // Carpel: ovary with ovules, style, stigma
-  b += ellipse(cx, 205, 26, 30, { width: 1.5 });
-  for (const dy of [-14, 0, 14]) { b += ellipse(cx - 9, 205 + dy, 6, 4.5, { fill: fill(id, 'sand'), width: 1 }) + ellipse(cx + 9, 205 + dy, 6, 4.5, { fill: fill(id, 'sand'), width: 1 }); }
-  b += `<line x1="${cx}" y1="186" x2="${cx}" y2="224" stroke="${INK}" stroke-width="1"/>`;
-  b += `<path d="M${cx - 4},176 L${cx - 4},80 M${cx + 4},176 L${cx + 4},80" stroke="${INK}" stroke-width="1.3"/>`;
-  b += ellipse(cx, 74, 14, 8, { fill: fill(id, 'dots'), width: 1.4 });
-  return { w: 440, h: 345, body: b, edge: true, anchors: {
-    stigma: { x: cx + 12, y: 72, side: 'r' }, style: { x: cx + 4, y: 140, side: 'r' }, ovary: { x: cx + 26, y: 205, side: 'r' }, ovule: { x: cx + 9, y: 219, side: 'r' },
-    receptacle: { x: cx + 28, y: 252, side: 'r' }, pedicel: { x: cx + 7, y: 305, side: 'r' },
-    petal: { x: cx - 160, y: 130, side: 'l' }, anther: { x: cx - 60, y: 120, side: 'l' }, filament: { x: cx - 52, y: 170, side: 'l' },
-    sepal: { x: cx - 100, y: 251, side: 'l' }, nectary: { x: cx - 32, y: 236, side: 'l' },
+  // Carpel: ovary (cut, with ovules on the central placenta), style, lobed stigma.
+  b += blob([[cx - 20, 262], [cx - 28, 232], [cx - 22, 204], [cx, 190], [cx + 22, 204], [cx + 28, 232], [cx + 20, 262]], sand, 1.6);
+  b += blob([[cx - 13, 254], [cx - 19, 232], [cx - 14, 210], [cx, 202], [cx + 14, 210], [cx + 19, 232], [cx + 13, 254]], '#fff', 1.1);
+  b += `<line x1="${cx}" y1="206" x2="${cx}" y2="252" stroke="${INK}" stroke-width="1.2"/>`;
+  for (const [dy, s] of [[-18, -1], [-4, 1], [10, -1], [24, 1], [-18, 1], [10, 1]] as const) b += ellipse(cx + s * 8, 230 + dy * 0.9, 5, 4, { fill: '#fff', width: 1 }) + `<line x1="${cx}" y1="${230 + dy * 0.9}" x2="${cx + s * 3}" y2="${230 + dy * 0.9}" stroke="${INK}" stroke-width="0.8"/>`;
+  b += `<path d="M${cx - 4},192 Q${cx - 5},140 ${cx - 4},92 M${cx + 4},192 Q${cx + 5},140 ${cx + 4},92" stroke="${INK}" stroke-width="1.4" fill="#fff"/>`;
+  b += blob([[cx - 18, 88], [cx - 10, 74], [cx, 82], [cx + 10, 74], [cx + 18, 88], [cx, 96]], dots, 1.5);
+  return { w: 440, h: 356, body: b, edge: true, anchors: {
+    stigma: { x: cx + 10, y: 84, side: 'r' }, style: { x: cx + 4, y: 150, side: 'r' }, ovary: { x: cx + 24, y: 224, side: 'r' }, ovule: { x: cx + 8, y: 239, side: 'r' },
+    receptacle: { x: cx + 34, y: 278, side: 'r' }, pedicel: { x: cx + 7, y: 344, side: 'r' }, bract: { x: cx + 32, y: 314, side: 'r' },
+    petal: { x: cx - 150, y: 150, side: 'l' }, anther: { x: cx - 86, y: 142, side: 'l' }, filament: { x: cx - 56, y: 196, side: 'l' }, sepal: { x: cx - 74, y: 288, side: 'l' }, nectary: { x: cx - 34, y: 262, side: 'l' },
   } };
 };
 

@@ -63,6 +63,7 @@ export async function renderFigure(spec: FigureSpec): Promise<Rendered> {
       case 'geometry': return orPlaceholder((await import('./geometry')).renderGeometry(spec), 'diagram');
       case 'solid': return orPlaceholder((await import('./solid')).renderSolid(spec), spec.shape);
       case 'scene': return orPlaceholder((await import('./scene')).renderScene(spec), 'diagram');
+      case 'topo': return orPlaceholder((await import('./topo')).renderTopo(spec), 'map extract');
       case 'climate': return { svg: (await import('./stats')).renderClimate(spec), problems: [] };
       case 'population': return { svg: (await import('./stats')).renderPopulation(spec), problems: [] };
       case 'curve': return { svg: (await import('./bio')).renderCurve(spec), problems: [] };
