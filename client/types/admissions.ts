@@ -91,6 +91,10 @@ export interface AdmissionInput {
   level: IntakeLevel;
   /** Admin only: place in this class instead of the automatic choice. */
   classIdOverride?: string;
+  /** Boarder or day scholar (required). '' = not answered yet on the form. */
+  boarding?: 'boarder' | 'day' | '';
+  /** Boarders: put in this hostel instead of the automatic choice (officer or admin). */
+  hostelIdOverride?: string;
 }
 
 /** `admissions/{year}-{seq}` — the admission record behind a slip. */
@@ -117,6 +121,10 @@ export interface AdmissionRecord {
   previousSchool?: string | null;
   examNumber?: string | null;
   placement: 'auto' | 'manual';
+  /** Boarder or day scholar, and the boarder's hostel (null = no free bed at admission). */
+  boarding?: 'boarder' | 'day' | null;
+  hostelId?: string | null;
+  hostelName?: string | null;
   admittedBy: string;
   admittedByName: string;
   admittedAt?: any;

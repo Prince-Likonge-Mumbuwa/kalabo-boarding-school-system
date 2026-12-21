@@ -33,6 +33,12 @@ vi.mock('@/services/sponsorListService', () => ({
   applySponsorFixes: vi.fn(async (fixes: any[]) => { h.fixes = fixes; return fixes.length; }),
 }));
 
+vi.mock('@/services/boardingCareService', () => ({
+  listReferrals: vi.fn(async () => [
+    { id: 'n1', hostelId: 'K', learnerId: 'b', learnerName: 'Bob', category: 'referral', text: 'Withdrawn and not eating with others.', at: '2026-11-02T19:30:00.000Z', byUid: 'T9', byName: 'Mr Tutor' },
+  ]),
+}));
+
 import { GuidanceWorkspace } from './GuidanceWorkspace';
 
 const renderIt = () =>
@@ -45,6 +51,13 @@ const renderIt = () =>
 beforeEach(() => { cleanup(); h.created = null; h.saved = []; h.fixes = null; h.list = null; });
 
 describe('Guidance workspace', () => {
+  it('Hostel referrals: shows boarders referred by hostel tutors', async () => {
+    renderIt();
+    fireEvent.click(screen.getByRole('button', { name: 'Hostel referrals' }));
+    expect(await screen.findByText('Withdrawn and not eating with others.')).toBeTruthy();
+    expect(screen.getByText(/referred by Mr Tutor/)).toBeTruthy();
+  });
+
   it('lists the sponsors on the list; other names count as self-sponsored', async () => {
     renderIt();
     await waitFor(() => expect(screen.getByRole('button', { name: /CAMFED/ })).toBeTruthy());

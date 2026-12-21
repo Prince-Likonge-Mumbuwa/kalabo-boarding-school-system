@@ -10,6 +10,7 @@ import { assignAdmissionsOfficer, endAdmissionsOfficer, listAdmissionsOfficers }
 import { assignStoresOfficer, endStoresOfficer, listStoresOfficers } from '@/services/storesService';
 import { assignTransportOfficer, endTransportOfficer, listTransportOfficers } from '@/services/fleetService';
 import { assignGuidanceOfficer, endGuidanceOfficer, listGuidanceOfficers } from '@/services/guidanceService';
+import { assignBoardingAssistant, assignBoardingMaster, endBoardingAssistant, endBoardingMaster, listBoardingAssistants, listBoardingMasters } from '@/services/boardingCareService';
 
 type Teacher = { id: string; name: string; email?: string };
 type Actor = { uid: string; name: string };
@@ -103,6 +104,26 @@ export function TeacherRolesSection(props: { teacher: Teacher; isAdmin: boolean;
           list={listGuidanceOfficers}
           assign={assignGuidanceOfficer}
           end={endGuidanceOfficer}
+        />
+        <RoleRow
+          {...props}
+          title="Boarding Master"
+          activeText="In charge of all hostels: bed checks, boarders' welfare, hostels and tutors"
+          assignLabel="Make Boarding Master"
+          queryKey={['boarding', 'masters']}
+          list={listBoardingMasters}
+          assign={assignBoardingMaster}
+          end={endBoardingMaster}
+        />
+        <RoleRow
+          {...props}
+          title="Assistant Boarding Master"
+          activeText="Stands in for the Boarding Master in all hostels (cannot add or edit hostels)"
+          assignLabel="Make Assistant Boarding Master"
+          queryKey={['boarding', 'assistants']}
+          list={listBoardingAssistants}
+          assign={assignBoardingAssistant}
+          end={endBoardingAssistant}
         />
         <RoleRow
           {...props}

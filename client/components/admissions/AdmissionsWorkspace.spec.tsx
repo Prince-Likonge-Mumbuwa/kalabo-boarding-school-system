@@ -27,6 +27,7 @@ beforeEach(() => {
       B: { name: 'Form 1B', type: 'form', level: 1, section: 'B', isActive: true, students: 0 },
     },
     learners: {},
+    hostels: { G1: { name: 'Zambezi', gender: 'female', beds: 60, isActive: true }, B1: { name: 'Kafue', gender: 'male', beds: 60, isActive: true } },
     admission_settings: {
       '2027': { year: 2027, isOpen: true, levels: [{ type: 'form', level: 1 }], defaultCapacity: 40, capacities: {}, excludedClassIds: [], seq: 0 },
     },
@@ -66,10 +67,15 @@ describe('Admissions workspace', () => {
     expect(await screen.findByText(/Will be placed in/)).toBeTruthy();
     expect(screen.getByText('Form 1A', { selector: 'b' })).toBeTruthy();
 
+    // Boarder: the girls' hostel with free beds is shown before saving.
+    fireEvent.click(screen.getByRole('button', { name: 'Boarder' }));
+    expect(await screen.findByText(/Zambezi has the most free beds/)).toBeTruthy();
+
     fireEvent.click(screen.getByRole('button', { name: /Save and generate student ID/ }));
     await screen.findByText('Learner admitted');
     expect(screen.getByText('F1A_001')).toBeTruthy();
-    expect(getDocData('admissions', '2027-0001')).toMatchObject({ fullName: 'Mutinta Mwiinga', classId: 'A', admittedByName: 'Mrs Officer' });
+    expect(screen.getByText('Zambezi', { selector: 'b' })).toBeTruthy();
+    expect(getDocData('admissions', '2027-0001')).toMatchObject({ fullName: 'Mutinta Mwiinga', classId: 'A', admittedByName: 'Mrs Officer', boarding: 'boarder', hostelId: 'G1' });
 
     fireEvent.click(screen.getByRole('button', { name: /Print admission slip/ }));
     expect(printed.calls[0]).toMatchObject({ studentId: 'F1A_001', className: 'Form 1A' });
@@ -89,6 +95,7 @@ describe('Admissions workspace', () => {
     await screen.findByText('Learner');
     type('Full name', 'Mutinta Mwiinga');
     fireEvent.click(screen.getByRole('button', { name: 'Female' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Day scholar' }));
     dob('2013-04-02');
     type('Home address', 'Kalabo');
     type('Guardian name', 'Mr Mwiinga');
@@ -115,6 +122,7 @@ describe('Admissions workspace', () => {
     await screen.findByText('Learner');
     type('Full name', 'Mutinta Mwiinga');
     fireEvent.click(screen.getByRole('button', { name: 'Female' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Day scholar' }));
     dob('2013-04-02');
     type('Home address', 'Kalabo');
     type('Guardian name', 'Mr Mwiinga');

@@ -28,7 +28,7 @@ const officer = { uid: 'OFF1', name: 'Mrs Officer' };
 const kid = (n: number, gender: 'male' | 'female', extra: Partial<AdmissionInput> = {}): AdmissionInput => ({
   fullName: `Learner Number${n}`, gender, dateOfBirth: '2013-05-10', address: 'Kalabo', guardian: `Guardian ${n}`,
   guardianPhone: `09700000${String(n).padStart(2, '0')}`, sponsor: 'Self', dateOfFirstEntry: '2027-01-12',
-  admissionType: 'new_intake', level: { type: 'form', level: 1 }, ...extra,
+  admissionType: 'new_intake', level: { type: 'form', level: 1 }, boarding: 'day', ...extra,
 });
 
 beforeEach(() => {
@@ -179,5 +179,50 @@ describe('admitting', () => {
     expect(again.record.classId).toBe('B');
     expect(again.record.studentId).toBe('F1B_009'); // number not reused
     expect(again.record.admissionNumber).toBe('ADM-2027-0003');
+  });
+});
+
+describe('boarders and hostels', () => {
+  const hostels = () => {
+    store.set('hostels', new Map([
+      ['H1', { name: 'Kafue', gender: 'male', beds: 1, isActive: true }],
+      ['H2', { name: 'Luena', gender: 'male', beds: 2, isActive: true }],
+      ['G1', { name: 'Zambezi', gender: 'female', beds: 1, isActive: true }],
+    ]));
+  };
+
+  it('a day scholar gets no hostel; a boarder goes to the hostel of their sex with the most free beds', async () => {
+    await setup(5);
+    hostels();
+    const day = await admitLearner(kid(1, 'male'), 2027, officer);
+    expect(day.record).toMatchObject({ boarding: 'day', hostelId: null });
+    const b1 = await admitLearner(kid(2, 'male', { boarding: 'boarder' }), 2027, officer);
+    expect([b1.record.hostelName, getDocData('learners', b1.learnerId)!.hostelId]).toEqual(['Luena', 'H2']);
+    expect(b1.placementReason).toMatch(/Luena has the most free beds \(2 of 2\)/);
+    const b2 = await admitLearner(kid(3, 'male', { boarding: 'boarder' }), 2027, officer);
+    expect(b2.record.hostelName).toBe('Kafue'); // Kafue 1 free, Luena 1 free → name order
+    const b3 = await admitLearner(kid(4, 'male', { boarding: 'boarder' }), 2027, officer);
+    expect(b3.record.hostelName).toBe('Luena');
+    // Boys' hostels now full: still admitted, as a boarder with no hostel.
+    const b4 = await admitLearner(kid(5, 'male', { boarding: 'boarder' }), 2027, officer);
+    expect(b4.record).toMatchObject({ boarding: 'boarder', hostelId: null });
+    expect(b4.placementReason).toMatch(/No boys' hostel has a free bed/);
+  });
+
+  it('the officer can choose the hostel, but not a full one or one for the other sex; cancelling frees the bed', async () => {
+    await setup(5);
+    hostels();
+    await expect(admitLearner(kid(1, 'female', { boarding: 'boarder', hostelIdOverride: 'H1' }), 2027, officer)).rejects.toThrow(/Kafue is for boys/);
+    const g = await admitLearner(kid(1, 'female', { boarding: 'boarder', hostelIdOverride: 'G1' }), 2027, officer);
+    expect(g.record.hostelName).toBe('Zambezi');
+    await expect(admitLearner(kid(2, 'female', { boarding: 'boarder', hostelIdOverride: 'G1' }), 2027, officer)).rejects.toThrow(/Zambezi is full/);
+    await cancelAdmission(g.record.id, 'Changed school', admin);
+    const again = await admitLearner(kid(2, 'female', { boarding: 'boarder' }), 2027, officer);
+    expect(again.record.hostelName).toBe('Zambezi');
+  });
+
+  it('boarder or day scholar must be chosen', async () => {
+    await setup(5);
+    await expect(admitLearner(kid(1, 'male', { boarding: '' }), 2027, officer)).rejects.toThrow(/boarder or day scholar/);
   });
 });

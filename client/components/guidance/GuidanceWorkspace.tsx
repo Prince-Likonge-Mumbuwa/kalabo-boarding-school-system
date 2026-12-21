@@ -34,6 +34,7 @@ import {
 import { displayStatus, groupLearnersBySponsor, levelHeading, selfSponsoredCount, shareMessage, sortLearnersByForm, unlistedSponsorNames } from '@/services/guidancePlan';
 import { useSponsorList } from '@/hooks/useSponsorList';
 import { SponsorListTab } from './SponsorListTab';
+import { ReferralsPanel } from '@/components/boarding/ReferralsPanel';
 import { getCurrentAcademicTerm, type TermName } from '@/utils/academicTerm';
 import type { SponsorCode, SponsorGroup } from '@/types/guidance';
 import type { Learner } from '@/types/school';
@@ -59,7 +60,7 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 export function GuidanceWorkspace({ user }: { user: Actor }) {
-  const [tab, setTab] = useState<'sponsors' | 'list' | 'codes'>('sponsors');
+  const [tab, setTab] = useState<'sponsors' | 'list' | 'codes' | 'referrals'>('sponsors');
   const [term, setTerm] = useState<TermName>(() => getCurrentAcademicTerm().term);
   const [year, setYear] = useState<number>(() => getCurrentAcademicTerm().year);
 
@@ -97,13 +98,13 @@ export function GuidanceWorkspace({ user }: { user: Actor }) {
       </div>
 
       <div className="flex gap-1 bg-gray-100 p-1 rounded-lg w-fit">
-        {(['sponsors', 'list', 'codes'] as const).map(t => (
+        {(['sponsors', 'list', 'codes', 'referrals'] as const).map(t => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`px-4 py-1.5 text-sm rounded-md font-medium ${tab === t ? 'bg-white shadow text-gray-900' : 'text-gray-600 hover:text-gray-900'}`}
           >
-            {t === 'sponsors' ? 'Sponsors' : t === 'list' ? 'Sponsor list' : 'Sponsor codes'}
+            {t === 'sponsors' ? 'Sponsors' : t === 'list' ? 'Sponsor list' : t === 'codes' ? 'Sponsor codes' : 'Hostel referrals'}
           </button>
         ))}
       </div>
@@ -127,6 +128,8 @@ export function GuidanceWorkspace({ user }: { user: Actor }) {
             onLearnersChanged={() => queryClient.invalidateQueries({ queryKey: ['guidance', 'learners'] })}
           />
         )
+      ) : tab === 'referrals' ? (
+        <ReferralsPanel />
       ) : (
         <CodesTab user={user} />
       )}

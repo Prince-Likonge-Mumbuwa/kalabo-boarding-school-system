@@ -45,6 +45,7 @@ function half(r: AdmissionRecord, copy: string, logoUrl: string): string {
         ${row('Gender', r.gender === 'male' ? 'Male' : 'Female')}
         ${row('Date of birth', fmtDate(r.dateOfBirth))}
         ${row('Admission', TYPE_LABEL[r.admissionType] ?? r.admissionType)}
+        ${row('Boarding', r.boarding === 'boarder' ? `Boarder · ${r.hostelName || 'hostel not allocated yet'}` : r.boarding === 'day' ? 'Day scholar' : '')}
         ${row('Previous school', r.previousSchool)}
         ${row('Exam number', r.examNumber)}
       </table>

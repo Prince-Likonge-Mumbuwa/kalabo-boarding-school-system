@@ -60,6 +60,8 @@ export interface LearnerLite {
   sponsor?: string | null;
   dateOfFirstEntry?: string | null;
   createdAt?: Date | null;
+  /** 'boarder' | 'day'; missing = not set yet (services/boardingPlan.ts). */
+  boarding?: string | null;
 }
 
 export const ymd = (d: Date) =>

@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   BarChart3,
+  BedDouble,
   CheckCircle,
   ClipboardList,
   Loader2,
@@ -54,6 +55,9 @@ import {
 } from '@/services/admissionsService';
 import { teacherService } from '@/services/schoolService';
 import { printAdmissionSlip } from './admissionSlip';
+import { loadHostelUse } from '@/services/hostelService';
+import { BoardingWorkspace } from '@/components/boarding/BoardingWorkspace';
+import { GENDER_LABEL, chooseHostel, hostelsWithRoom } from '@/services/boardingPlan';
 import { useEmbedded } from '@/components/workspace/embedded';
 import { CaptureFaceNowButton, LearnerFaceDialog, type FaceLearner } from '@/components/face/LearnerFace';
 import { ClassFaceEnrolment, FaceBadgeChip } from '@/components/face/ClassFaceEnrolment';
@@ -61,7 +65,7 @@ import { useFaceAccess, useLearnersFaceStatus } from '@/hooks/useFaceRecognition
 import { faceBadge } from '@/types/face';
 import { DateOfBirthSelect } from '@/components/DateOfBirthSelect';
 
-type Tab = 'admit' | 'progress' | 'admitted' | 'settings';
+type Tab = 'admit' | 'progress' | 'admitted' | 'boarding' | 'settings';
 
 export interface WorkspaceUser {
   uid: string;
@@ -93,6 +97,7 @@ const emptyForm = (level: IntakeLevel, year: number): AdmissionInput => ({
   medicalNotes: '',
   allergies: [],
   admissionType: 'new_intake',
+  boarding: '',
   level,
 });
 
@@ -134,6 +139,8 @@ export function AdmissionsWorkspace({ user }: { user: WorkspaceUser }) {
     ['admit', 'Admit learner', UserPlus],
     ['progress', 'Class progress', BarChart3],
     ['admitted', 'Admitted', ClipboardList],
+    // Officers mark boarders here; the admin has its own Boarding tab in the workspace.
+    ...(!user.isAdmin ? [['boarding', 'Boarding', BedDouble] as [Tab, string, any]] : []),
     ...(user.isAdmin ? [['settings', 'Settings', SettingsIcon] as [Tab, string, any]] : []),
   ];
 
@@ -217,6 +224,7 @@ export function AdmissionsWorkspace({ user }: { user: WorkspaceUser }) {
           )}
           {tab === 'progress' && <Progress settings={settings} classes={classes} loading={classesQ.isLoading} admissions={admissionsQ.data ?? []} />}
           {tab === 'admitted' && <AdmittedList user={user} records={admissionsQ.data ?? []} loading={admissionsQ.isLoading} onChanged={refreshAll} />}
+          {tab === 'boarding' && !user.isAdmin && <BoardingWorkspace user={{ uid: user.uid, name: user.name }} canManageHostels={false} />}
           {tab === 'settings' && user.isAdmin && (
             <IntakeSettingsPanel key={year} user={user} settings={settings} classes={classes} onSaved={refreshAll} />
           )}
@@ -269,6 +277,13 @@ function AdmitForm(props: {
     () => (form.gender ? chooseClass(classes, form.level, form.gender) : null),
     [classes, form.level, form.gender]
   );
+  // Hostels and free beds (services/hostelService.ts), for the boarder's hostel.
+  const hostelQ = useQuery({ queryKey: ['boarding', 'hostel-use'], queryFn: loadHostelUse, enabled: form.boarding === 'boarder', staleTime: 30_000 });
+  const hostelChoices = useMemo(
+    () => (hostelQ.data && form.gender ? hostelsWithRoom(hostelQ.data.hostels, hostelQ.data.use, form.gender) : []),
+    [hostelQ.data, form.gender]
+  );
+  const hostelPreview = hostelQ.data && form.gender ? chooseHostel(hostelQ.data.hostels, hostelQ.data.use, form.gender) : null;
   const levelClasses = classes.filter(c => c.type === form.level.type && c.level === form.level.level && !c.excluded);
   const allFull = levelClasses.length > 0 && levelClasses.every(isFull);
 
@@ -301,6 +316,11 @@ function AdmitForm(props: {
           <div className="space-y-1 text-sm">
             <p className="text-lg font-semibold text-gray-900">{r.fullName}</p>
             <p>Class: <b>{r.className}</b> · Student ID: <b className="font-mono">{r.studentId}</b> · Admission No.: <b>{r.admissionNumber}</b></p>
+            <p>
+              {r.boarding === 'boarder'
+                ? <>Boarder · Hostel: <b>{r.hostelName || 'not allocated yet'}</b></>
+                : <>Day scholar</>}
+            </p>
             <p className="text-gray-600">{done.reason}</p>
           </div>
         </div>
@@ -480,6 +500,51 @@ function AdmitForm(props: {
               </select>
             </Field>
             {input('dateOfFirstEntry', 'First day at school', { type: 'date', required: true })}
+
+            <div role="group" aria-labelledby="admission-boarding-label">
+              <span id="admission-boarding-label" className="block text-xs font-medium text-gray-600 mb-1">Boarding<span className="text-red-500"> *</span></span>
+              <div className="flex gap-2">
+                {([['boarder', 'Boarder'], ['day', 'Day scholar']] as const).map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => { set('boarding', v); if (v === 'day') set('hostelIdOverride', undefined); }}
+                    className={`flex-1 px-3 py-2 rounded-lg border text-sm ${form.boarding === v ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 bg-white'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {errors.boarding && <span className="block text-xs text-red-600 mt-1">{errors.boarding}</span>}
+            </div>
+
+            {form.boarding === 'boarder' && (
+              <Field label="Hostel">
+                {hostelQ.isLoading ? (
+                  <span className="flex items-center gap-2 text-sm text-gray-600"><Loader2 size={14} className="animate-spin" /> Checking hostels…</span>
+                ) : !form.gender ? (
+                  <span className="text-sm text-gray-600">Choose the gender to see the hostel.</span>
+                ) : (
+                  <>
+                    <select
+                      value={form.hostelIdOverride ?? ''}
+                      onChange={e => set('hostelIdOverride', e.target.value || undefined)}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                    >
+                      <option value="">{hostelPreview ? `Automatic: ${hostelPreview.hostel.name}` : 'Automatic'}</option>
+                      {hostelChoices.map(h => (
+                        <option key={h.id} value={h.id}>{h.name} — {hostelQ.data!.use.get(h.id)!.free} of {h.beds} beds free</option>
+                      ))}
+                    </select>
+                    <span className="block text-xs text-gray-600 mt-1">
+                      {hostelPreview
+                        ? hostelPreview.reason
+                        : `No ${GENDER_LABEL[form.gender as 'male' | 'female'].toLowerCase()}' hostel has a free bed. The learner will be admitted without a hostel${user.isAdmin ? ' — add beds or a hostel in Boarding.' : '; tell the admin.'}`}
+                    </span>
+                  </>
+                )}
+              </Field>
+            )}
 
             {user.isAdmin && (
               <Field label="Class (admin)">

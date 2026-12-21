@@ -416,6 +416,70 @@ service cloud.firestore {
       );
     }
 
+    // ==================== BOARDING ====================
+    //
+    // hostels/{id}: name, boys or girls, beds, hostel tutor. Created and
+    // changed by the admin only; read by staff (admissions officers and form
+    // teachers place boarders in them). A learner's boarder / day scholar and
+    // hostel live on the learner (learners/{id}.boarding, .hostelId), which
+    // teachers may already update. See client/services/boardingPlan.ts.
+    match /hostels/{hostelId} {
+      allow read: if isAuthenticated();
+      // The admin and the Boarding Master add and edit hostels (and their tutors).
+      allow write: if isAdmin(request.auth.uid) || isBoardingMaster();
+
+      // ---------- BOARDING CARE (client/services/boardingCare.ts) ----------
+      // Kept under each hostel so these rules can tell who its tutor is.
+      // Who looks after a hostel: the admin, the Boarding Master and the
+      // Assistant Boarding Master (every hostel), and the hostel's tutor.
+
+      // Bed checks: staff may read (a form teacher may want to know); only the
+      // hostel's carers start, mark and follow them up; only the admin deletes.
+      match /bed_checks/{checkId} {
+        allow read: if isAuthenticated();
+        allow create: if caresFor(hostelId) && request.resource.data.byUid == request.auth.uid;
+        allow update: if caresFor(hostelId);
+        allow delete: if isAdmin(request.auth.uid);
+      }
+
+      // Sick bay and exeats: staff may read (excused from class or registers);
+      // the hostel's carers record them.
+      match /leave/{leaveId} {
+        allow read: if isAuthenticated();
+        allow create, update: if caresFor(hostelId);
+        allow delete: if isAdmin(request.auth.uid);
+      }
+
+      // Welfare notes are PRIVATE: only the hostel's carers, and guidance
+      // officers for referrals. A note is changed only by its author or the admin.
+      match /welfare_notes/{noteId} {
+        allow read: if caresFor(hostelId)
+          || (isGuidanceOfficer() && resource.data.category == 'referral');
+        allow create: if caresFor(hostelId) && request.resource.data.byUid == request.auth.uid;
+        allow update, delete: if isAdmin(request.auth.uid)
+          || (caresFor(hostelId) && resource.data.byUid == request.auth.uid);
+      }
+    }
+
+    function hasActiveStaffRole(role) {
+      return exists(/databases/$(database)/documents/staff_roles/$(request.auth.uid + '__' + role))
+        && get(/databases/$(database)/documents/staff_roles/$(request.auth.uid + '__' + role)).data.status == 'active';
+    }
+    // staff_roles/{uid}__boarding-master and __boarding-assistant: given by the admin.
+    function isBoardingMaster() {
+      return isTeacher(request.auth.uid) && hasActiveStaffRole('boarding-master');
+    }
+    function isBoardingAssistant() {
+      return isTeacher(request.auth.uid) && hasActiveStaffRole('boarding-assistant');
+    }
+    function isHostelTutor(hostelId) {
+      return isTeacher(request.auth.uid)
+        && get(/databases/$(database)/documents/hostels/$(hostelId)).data.get('tutorTeacherId', '') == request.auth.uid;
+    }
+    function caresFor(hostelId) {
+      return isAdmin(request.auth.uid) || isBoardingMaster() || isBoardingAssistant() || isHostelTutor(hostelId);
+    }
+
     // ==================== FACE RECOGNITION ====================
     //
     // All face data is keyed by the learner's document id (learners/{id}),
