@@ -54,6 +54,8 @@ import {
   type UndoCheck,
 } from '@/services/promotionService';
 import { resultsService } from '@/services/resultsService';
+import { describeFlag, type RepeatFlag } from '@/services/repeatFlags';
+import { loadRepeatFlags } from '@/services/repeatFlagsLoader';
 
 /**
  * After learners were promoted, graduated or left: bring the face records in
@@ -535,6 +537,39 @@ function LearnerDecisions(props: {
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<Set<string>>(new Set());
 
+  // ── Learners who should repeat (services/repeatFlags.ts) ─────────────────
+  // Failed every test of the year (every subject below 40% in every Week 4,
+  // Week 8 and End of Term of Terms 1–3). Read only when the admin asks,
+  // because it reads all of the year's results.
+  const [checkRepeaters, setCheckRepeaters] = useState(false);
+  const flagsQuery = useQuery({
+    queryKey: ['repeatFlags', settings.fromYear],
+    queryFn: () => loadRepeatFlags(settings.fromYear),
+    enabled: checkRepeaters,
+    staleTime: 10 * 60_000,
+  });
+  const flags: Map<string, RepeatFlag> = flagsQuery.data ?? new Map();
+  const flaggedItems = useMemo(
+    () => plan.items.filter(i => flags.has(i.learnerId)).sort((a, b) => a.fromClassName.localeCompare(b.fromClassName) || a.fullName.localeCompare(b.fullName)),
+    [plan.items, flags],
+  );
+  // Pre-select Repeat once for flagged learners who would otherwise be promoted.
+  // Final-year learners (graduating) are only flagged: repeating an exam year is the admin's call.
+  const [preselected, setPreselected] = useState<number | null>(null);
+  useEffect(() => {
+    if (!flagsQuery.data || preselected !== null) return;
+    const ids = plan.items
+      .filter(it => flagsQuery.data.has(it.learnerId) && !decisions[it.learnerId] && it.action === 'promote')
+      .map(it => it.learnerId);
+    if (ids.length) setDecisions(prev => {
+      const next = { ...prev };
+      for (const id of ids) if (!next[id]) next[id] = { action: 'repeat' };
+      return next;
+    });
+    setPreselected(ids.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flagsQuery.data]);
+
   const byClass = useMemo(() => {
     const m = new Map<string, PlanItem[]>();
     for (const it of plan.items) {
@@ -588,6 +623,53 @@ function LearnerDecisions(props: {
         )}
       </div>
 
+      <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-amber-900">
+            <div className="font-medium">Learners who should repeat</div>
+            <div className="text-xs text-amber-800">
+              Learners who failed every test of {settings.fromYear}: below 40% in every subject in every Week 4, Week 8 and End of Term test.
+            </div>
+          </div>
+          {!checkRepeaters && (
+            <button onClick={() => setCheckRepeaters(true)} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-100">
+              Check {settings.fromYear} results
+            </button>
+          )}
+        </div>
+        {flagsQuery.isFetching && (
+          <p className="mt-2 flex items-center gap-2 text-xs text-amber-800"><Loader2 size={14} className="animate-spin" /> Reading all {settings.fromYear} results… this can take a minute.</p>
+        )}
+        {flagsQuery.isError && (
+          <p className="mt-2 text-xs text-red-700">Could not read the results: {(flagsQuery.error as Error).message}</p>
+        )}
+        {flagsQuery.data && !flagsQuery.isFetching && (
+          flaggedItems.length === 0 ? (
+            <p className="mt-2 text-xs text-emerald-800">No learner failed every test of {settings.fromYear}.</p>
+          ) : (
+            <div className="mt-2">
+              <p className="text-xs text-amber-900">
+                {flaggedItems.length} learner{flaggedItems.length === 1 ? '' : 's'} flagged.
+                {preselected ? ` Repeat is pre-selected for ${preselected} of them.` : ''} Change any learner below if they should not repeat (e.g. long illness, transfer).
+              </p>
+              <ul className="mt-2 max-h-56 overflow-y-auto divide-y divide-amber-100 rounded border border-amber-100 bg-white">
+                {flaggedItems.map(it => (
+                  <li key={it.learnerId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs">
+                    <span><span className="font-medium text-gray-900">{it.fullName}</span> <span className="text-gray-500">{it.fromClassName}</span></span>
+                    <span className="text-gray-600">
+                      {describeFlag(flags.get(it.learnerId)!)} ·{' '}
+                      <span className={it.action === 'repeat' ? 'font-medium text-amber-800' : 'text-gray-500'}>
+                        {it.action === 'repeat' ? 'Repeat' : it.action === 'graduate' ? 'Final year: decide' : ACTION_LABEL[it.action]}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        )}
+      </div>
+
       <div className="space-y-2">
         {classOrder.map(c => {
           const rows = (byClass.get(c.id) ?? []).filter(r => !q || r.fullName.toLowerCase().includes(q) || r.fromStudentId.toLowerCase().includes(q));
@@ -608,6 +690,7 @@ function LearnerDecisions(props: {
                 </span>
                 <span className="text-gray-500">
                   {(byClass.get(c.id) ?? []).length} learners{exceptions ? ` · ${exceptions} changed` : ''}
+                  {(() => { const f = (byClass.get(c.id) ?? []).filter(r => flags.has(r.learnerId)).length; return f ? <span className="text-amber-700"> · {f} should repeat</span> : null; })()}
                 </span>
               </button>
               {isOpen && (
@@ -649,6 +732,11 @@ function LearnerDecisions(props: {
                             <td className="px-3 py-1.5">
                               <div className="font-medium text-gray-900">{r.fullName}</div>
                               <div className="text-xs text-gray-500">{r.fromStudentId || 'no id'}</div>
+                              {flags.has(r.learnerId) && (
+                                <div className="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-800" title={describeFlag(flags.get(r.learnerId)!)}>
+                                  Should repeat · {describeFlag(flags.get(r.learnerId)!).split(' · ')[0]}
+                                </div>
+                              )}
                             </td>
                             <td className="px-3 py-1.5">
                               <select

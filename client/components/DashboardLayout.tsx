@@ -7,6 +7,7 @@ import { useAdmissionsOfficer } from '@/hooks/useAdmissionsOfficer';
 import { useGuidanceOfficer } from '@/hooks/useGuidanceOfficer';
 import { useStoresOfficer } from '@/hooks/useStoresOfficer';
 import { useTransportOfficer } from '@/hooks/useTransportOfficer';
+import { useBoardingAccess } from '@/hooks/useBoardingAccess';
 import { useMyHodRole } from '@/hooks/useDepartments';
 import { useTimetablerRole } from '@/hooks/useTimetableBuilder';
 import { useTeacherClasses, holdsFormTeacherSlot } from '@/hooks/useTeacherClasses';
@@ -32,6 +33,7 @@ import {
   UserPlus,
   Package,
   Truck,
+  BedDouble,
   Award,
   History,
   CalendarRange,
@@ -99,6 +101,7 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
   const { isOfficer: isGuidanceOfficer } = useGuidanceOfficer();
   const { isOfficer: isStoresOfficer } = useStoresOfficer();
   const { isOfficer: isTransportOfficer } = useTransportOfficer();
+  const { access: boardingAccess, hasDuty: hasBoardingDuty } = useBoardingAccess();
   const { role: hodRole } = useMyHodRole();
   const { isTimetabler } = useTimetablerRole();
   // "My Class" is only for a class's form teacher (or the teacher covering them).
@@ -148,6 +151,8 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
     ...(isGuidanceOfficer ? [{ id: 'guidance', label: 'Guidance & Counselling', icon: HeartHandshake, path: '/dashboard/teacher/guidance' }] : []),
     // Every teacher can ask for stock; the stores officer (chosen by the admin) keeps it.
     { id: 'stores', label: isStoresOfficer ? 'Stores' : 'Stores Requests', icon: Package, path: '/dashboard/teacher/stores' },
+    // Hostel tutors ("My Hostel"), the Boarding Master and the Assistant ("Boarding").
+    ...(hasBoardingDuty ? [{ id: 'my-hostel', label: boardingAccess.isMaster || boardingAccess.isAssistant ? 'Boarding' : 'My Hostel', icon: BedDouble, path: '/dashboard/teacher/hostel' }] : []),
     // Only for the teacher the admin made transport officer.
     ...(isTransportOfficer ? [{ id: 'transport', label: 'Transport', icon: Truck, path: '/dashboard/teacher/transport' }] : []),
     // Only for a Head of Department (appointed in Teacher Management).
@@ -290,4 +295,4 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
       )}
     </div>
   );
-}
+}

@@ -7,12 +7,13 @@ import { MemoryRouter } from 'react-router-dom';
 vi.mock('firebase/firestore', async () => await import('../test/fakeFirestore'));
 vi.mock('@/lib/firebase', () => ({ db: {}, auth: {} }));
 vi.mock('firebase/auth', () => ({ getAuth: () => ({}) }));
-const h = vi.hoisted(() => ({ classes: [] as any[], userType: 'teacher', officer: false, guidance: false, stores: false, transport: false, hod: null as null | { department: string }, timetabler: false }));
+const h = vi.hoisted(() => ({ classes: [] as any[], userType: 'teacher', officer: false, guidance: false, stores: false, transport: false, hod: null as null | { department: string }, timetabler: false, boarding: { isAdmin: false, isMaster: false, isAssistant: false, tutorOf: [] as string[] } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { uid: 'T1', fullName: 'Mr T', userType: h.userType }, logout: vi.fn() }) }));
 vi.mock('@/hooks/useAdmissionsOfficer', () => ({ useAdmissionsOfficer: () => ({ isOfficer: h.officer, isLoading: false }) }));
 vi.mock('@/hooks/useGuidanceOfficer', () => ({ useGuidanceOfficer: () => ({ isOfficer: h.guidance, isLoading: false }) }));
 vi.mock('@/hooks/useStoresOfficer', () => ({ useStoresOfficer: () => ({ isOfficer: h.stores, isLoading: false }) }));
 vi.mock('@/hooks/useTransportOfficer', () => ({ useTransportOfficer: () => ({ isOfficer: h.transport, isLoading: false }) }));
+vi.mock('@/hooks/useBoardingAccess', () => ({ useBoardingAccess: () => ({ access: h.boarding, hasDuty: h.boarding.isMaster || h.boarding.isAssistant || h.boarding.tutorOf.length > 0, isLoading: false }) }));
 vi.mock('@/hooks/useDepartments', () => ({ useMyHodRole: () => ({ role: h.hod, isHod: !!h.hod, isLoading: false }) }));
 vi.mock('@/hooks/useTimetableBuilder', () => ({ useTimetablerRole: () => ({ isTimetabler: h.timetabler, isLoading: false }) }));
 vi.mock('@/hooks/useTeacherClasses', async () => {
@@ -25,7 +26,7 @@ import { DashboardLayout } from './DashboardLayout';
 const subject = (normalizedSubjectId: string, relation = 'owner') => ({ normalizedSubjectId, relation });
 const renderIt = () => render(<MemoryRouter><DashboardLayout><div /></DashboardLayout></MemoryRouter>);
 
-beforeEach(() => { cleanup(); h.classes = []; h.userType = 'teacher'; h.officer = false; h.guidance = false; h.stores = false; h.transport = false; h.hod = null; h.timetabler = false; });
+beforeEach(() => { cleanup(); h.classes = []; h.userType = 'teacher'; h.officer = false; h.guidance = false; h.stores = false; h.transport = false; h.hod = null; h.timetabler = false; h.boarding = { isAdmin: false, isMaster: false, isAssistant: false, tutorOf: [] }; });
 
 describe('teacher menu', () => {
   it('hides My Class from a teacher who only teaches subjects', () => {
@@ -171,5 +172,21 @@ describe('transport menu', () => {
     h.userType = 'admin';
     renderIt();
     expect(screen.getByRole('button', { name: 'Transport' })).toBeTruthy();
+  });
+});
+
+describe('boarding menu', () => {
+  it('hostel tutors see My Hostel; the Boarding Master and Assistant see Boarding; other teachers see neither', () => {
+    renderIt();
+    expect(screen.queryByRole('button', { name: 'My Hostel' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Boarding' })).toBeNull();
+    cleanup();
+    h.boarding = { isAdmin: false, isMaster: false, isAssistant: false, tutorOf: ['K'] };
+    renderIt();
+    expect(screen.getByRole('button', { name: 'My Hostel' })).toBeTruthy();
+    cleanup();
+    h.boarding = { isAdmin: false, isMaster: false, isAssistant: true, tutorOf: [] };
+    renderIt();
+    expect(screen.getByRole('button', { name: 'Boarding' })).toBeTruthy();
   });
 });

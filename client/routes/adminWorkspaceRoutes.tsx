@@ -17,7 +17,7 @@ const ResultsSbaWorkspace = lazy(() => import('@/pages/admin/workspaces/ResultsS
 const AttendanceTimetableWorkspace = lazy(() => import('@/pages/admin/workspaces/AttendanceTimetable'));
 
 export const WORKSPACE_ROUTES = {
-  admissionsClasses: ['/dashboard/admin/admissions', '/dashboard/admin/classes'],
+  admissionsClasses: ['/dashboard/admin/admissions', '/dashboard/admin/classes', '/dashboard/admin/boarding'],
   resultsSba: ['/dashboard/admin/results-monitor', '/dashboard/admin/results-analysis', '/dashboard/admin/sba-overview', '/dashboard/admin/awards'],
   attendanceTimetable: [
     '/dashboard/admin/attendance-overview',

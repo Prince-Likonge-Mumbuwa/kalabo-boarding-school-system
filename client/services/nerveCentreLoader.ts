@@ -52,6 +52,7 @@ export async function loadLearnersLite(): Promise<LearnerLite[]> {
         sponsor: x.sponsor ?? null,
         dateOfFirstEntry: x.dateOfFirstEntry ?? null,
         createdAt: toDate(x.createdAt),
+        boarding: x.boarding ?? null,
       } as LearnerLite;
     })
     .filter(l => !l.status || l.status === 'active');

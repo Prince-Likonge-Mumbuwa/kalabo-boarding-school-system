@@ -35,6 +35,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ScanFace,
+  BedDouble,
   ClipboardList,
 } from 'lucide-react';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -50,6 +51,7 @@ import { BulkActionsModal } from '@/components/BulkActionsModal';
 import { ConfirmationModal } from '@/components/ConfirmationModal';
 import { CSVImportModal } from '@/components/CSVImportModal';
 import { ClassFaceEnrolment, FaceBadgeChip } from '@/components/face/ClassFaceEnrolment';
+import { ClassBoardingDialog } from '@/components/boarding/ClassBoardingList';
 import { useLearnersFaceStatus, useFaceAccess } from '@/hooks/useFaceRecognition';
 import { faceBadge } from '@/types/face';
 
@@ -100,6 +102,7 @@ export default function MyClass() {
   const [showConfirmationModal, setShowConfirmationModal] = useState(false);
   const [showCSVImportModal, setShowCSVImportModal] = useState(false);
   const [showFaceEnrolment, setShowFaceEnrolment] = useState(false);
+  const [showBoarding, setShowBoarding] = useState(false);
   const faceAccess = useFaceAccess();
 
   // Bulk transfer state
@@ -1084,6 +1087,16 @@ export default function MyClass() {
               Download PDF
             </button>
 
+            <button
+              onClick={() => setShowBoarding(true)}
+              disabled={!canManageClass}
+              title={!canManageClass ? 'You are not currently operating this class' : 'Mark boarders and day scholars, and boarders\' hostels'}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-teal-600 text-white rounded-lg hover:bg-teal-700 font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <BedDouble size={16} />
+              Boarding
+            </button>
+
             {faceAccess.canUse && (
               <button
                 onClick={() => setShowFaceEnrolment(true)}
@@ -1491,6 +1504,8 @@ export default function MyClass() {
             />
           )}
 
+          <ClassBoardingDialog open={showBoarding} onClose={() => setShowBoarding(false)} classId={myClass.id} className={myClass.name} />
+
           {faceAccess.canUse && (
             <ClassFaceEnrolment
               open={showFaceEnrolment}
@@ -1568,4 +1583,4 @@ export default function MyClass() {
       )}
     </>
   );
-}
+}

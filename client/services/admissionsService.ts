@@ -56,6 +56,8 @@ import {
   type ExistingLearnerLite,
 } from './admissionsPlan';
 import { getSchoolYear } from './promotionService';
+import { loadHostelUse } from './hostelService';
+import { chooseHostel, hostelProblem, type Hostel } from './boardingPlan';
 
 export const STAFF_ROLES = 'staff_roles';
 export const ADMISSION_SETTINGS = 'admission_settings';
@@ -347,6 +349,30 @@ export async function admitLearner(
       reason = choice.reason;
     }
 
+    // Boarders: a hostel of their sex with a free bed (most free beds first),
+    // or the one the officer chose. No free bed: admitted as a boarder with no
+    // hostel yet, and the slip says so. Counted inside the retry loop, so two
+    // officers saving at once can't both take the last bed (the seq check below
+    // makes one of them start again with fresh counts).
+    let hostel: Hostel | null = null;
+    let hostelNote = '';
+    if (input.boarding === 'boarder') {
+      const { hostels, use } = await loadHostelUse();
+      if (input.hostelIdOverride) {
+        const h = hostels.find(x => x.id === input.hostelIdOverride);
+        const problem = hostelProblem(h, use, { gender: input.gender });
+        if (problem) throw new Error(problem);
+        hostel = h!;
+        hostelNote = ` Hostel: ${hostel.name} (chosen).`;
+      } else {
+        const pick = chooseHostel(hostels, use, input.gender);
+        hostel = pick?.hostel ?? null;
+        hostelNote = pick
+          ? ` Hostel: ${pick.reason}`
+          : ` No ${input.gender === 'female' ? "girls'" : "boys'"} hostel has a free bed, so no hostel was allocated. Ask the admin to add beds or a hostel.`;
+      }
+    }
+
     const seq0 = settings.seq;
     try {
       const result = await runTransaction(db, async tx => {
@@ -400,6 +426,9 @@ export async function admitLearner(
           examNumber: input.examNumber?.trim() || null,
           medicalNotes: input.medicalNotes?.trim() || null,
           allergies: input.allergies ?? [],
+          boarding: input.boarding || null,
+          hostelId: hostel?.id ?? null,
+          hostelName: hostel?.name ?? null,
           status: 'active',
           academicYear: year,
           admissionYear: year,
@@ -442,6 +471,9 @@ export async function admitLearner(
           previousSchool: input.previousSchool?.trim() || null,
           examNumber: input.examNumber?.trim() || null,
           placement: input.classIdOverride ? 'manual' : 'auto',
+          boarding: input.boarding || null,
+          hostelId: hostel?.id ?? null,
+          hostelName: hostel?.name ?? null,
           admittedBy: by.uid,
           admittedByName: by.name,
           status: 'admitted',
@@ -450,7 +482,7 @@ export async function admitLearner(
         tx.update(sRef, { seq, lastAdmissionAt: serverTimestamp() });
         return { record: { ...record, admittedAt: new Date() }, learnerId: learnerRef.id };
       });
-      return { ...result, placementReason: reason };
+      return { ...result, placementReason: reason + hostelNote };
     } catch (e: any) {
       if (e?.message === CONFLICT) continue; // someone admitted meanwhile: count again
       throw e;

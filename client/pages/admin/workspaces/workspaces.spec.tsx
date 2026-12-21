@@ -34,6 +34,9 @@ vi.mock('@/pages/admin/AttendanceOverview', async () => ({
 }));
 vi.mock('@/pages/admin/TimetableBuilder', async () => ({ default: await mkStub('Timetable generator') }));
 vi.mock('@/components/face/FaceRecognitionPanel', async () => ({ default: await mkStub('Face recognition') }));
+vi.mock('@/components/boarding/BoardingWorkspace', () => ({
+  BoardingWorkspace: ({ canManageHostels }: any) => <p>Boarding page (hostels: {String(canManageHostels)})</p>,
+}));
 vi.mock('@/components/admissions/AdmissionsWorkspace', () => ({
   AdmissionsWorkspace: ({ user }: any) => <p>Admissions page (admin: {String(user.isAdmin)})</p>,
 }));
@@ -63,6 +66,7 @@ const CASES: Array<[string, string, string, string]> = [
   // address, workspace nav id, selected tab, page shown
   ['/dashboard/admin/admissions', 'admissions-classes', 'Admissions', 'Admissions page (admin: true)'],
   ['/dashboard/admin/classes', 'admissions-classes', 'Class Management', 'Class Management page (embedded)'],
+  ['/dashboard/admin/boarding', 'admissions-classes', 'Boarding', 'Boarding page (hostels: true)'],
   ['/dashboard/admin/results-monitor', 'results-sba', 'Results Monitor', 'Results Monitor page (embedded)'],
   ['/dashboard/admin/results-analysis', 'results-sba', 'Results Analysis', 'Results Analysis page (embedded)'],
   ['/dashboard/admin/sba-overview', 'results-sba', 'SBA Overview', 'SBA Overview page (embedded)'],
@@ -94,7 +98,7 @@ describe('admin workspaces', () => {
   it('each workspace has exactly its own tabs', async () => {
     renderAt('/dashboard/admin/classes');
     await screen.findByText(/Class Management page/);
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Admissions', 'Class Management']);
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Admissions', 'Class Management', 'Boarding']);
     cleanup();
     renderAt('/dashboard/admin/results-monitor');
     await screen.findByText(/Results Monitor page/);

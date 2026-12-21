@@ -355,6 +355,17 @@ export default function AdminDashboard() {
           <p className="text-right text-xs text-slate-600"><strong className="text-slate-900">{admittedSince(learners, nc.term.startDate)}</strong> admitted this term</p>
         </div>
         <EnrolmentBars rows={d.enrol} />
+        {(() => {
+          const boarders = learners.filter(l => l.boarding === 'boarder').length;
+          const day = learners.filter(l => l.boarding === 'day').length;
+          const notSet = learners.length - boarders - day;
+          return (
+            <Link to="/dashboard/admin/boarding" className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600 hover:text-slate-900">
+              <span><strong className="tabular-nums text-slate-900">{boarders}</strong> boarders · <strong className="tabular-nums text-slate-900">{day}</strong> day scholars</span>
+              {notSet > 0 && <span className="text-amber-700">{notSet} not set</span>}
+            </Link>
+          );
+        })()}
         {d.sponsors.length > 0 && (
           <div className="mt-3 border-t border-slate-100 pt-3">
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Sponsors</p>

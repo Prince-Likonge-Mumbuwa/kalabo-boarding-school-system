@@ -64,13 +64,14 @@ describe('validateAdmission', () => {
   const ok: AdmissionInput = {
     fullName: 'Mutinta Mwiinga', gender: 'female', dateOfBirth: '2013-04-02', address: 'Kalabo', guardian: 'Mr Mwiinga',
     guardianPhone: '0971234567', sponsor: 'Self', dateOfFirstEntry: '2027-01-12', admissionType: 'new_intake', level: F1,
+    boarding: 'day',
   };
   it('accepts a complete form', () => {
     expect(validateAdmission(ok, new Date('2027-01-12'))).toEqual({});
   });
   it('flags missing and impossible values', () => {
-    const e = validateAdmission({ ...ok, fullName: 'Mutinta', gender: '' as any, dateOfBirth: '2013-02-30', guardianPhone: '12' }, new Date('2027-01-12'));
-    expect(Object.keys(e).sort()).toEqual(['dateOfBirth', 'fullName', 'gender', 'guardianPhone']);
+    const e = validateAdmission({ ...ok, fullName: 'Mutinta', gender: '' as any, dateOfBirth: '2013-02-30', guardianPhone: '12', boarding: '' }, new Date('2027-01-12'));
+    expect(Object.keys(e).sort()).toEqual(['boarding', 'dateOfBirth', 'fullName', 'gender', 'guardianPhone']);
     expect(validateAdmission({ ...ok, dateOfBirth: '2024-01-01' }, new Date('2027-01-12')).dateOfBirth).toMatch(/Age 3/);
   });
 });

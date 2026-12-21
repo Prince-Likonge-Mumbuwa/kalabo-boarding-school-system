@@ -129,6 +129,7 @@ export function validateAdmission(input: AdmissionInput, today = new Date()): Re
   req('sponsor', 'Sponsor');
   if (input.fullName && input.fullName.trim().split(/\s+/).length < 2) e.fullName = 'Enter first name and surname';
   if (input.gender !== 'male' && input.gender !== 'female') e.gender = 'Choose male or female';
+  if (input.boarding !== 'boarder' && input.boarding !== 'day') e.boarding = 'Choose boarder or day scholar';
 
   if (!validDate(input.dateOfBirth)) e.dateOfBirth = 'Enter a valid date of birth';
   else {
