@@ -9,7 +9,7 @@ export async function loadRepeatFlags(year: number): Promise<Map<string, RepeatF
   const snap = await getDocs(query(collection(db, 'results'), where('year', '==', year)));
   const rows: ResultRow[] = snap.docs.map(d => {
     const x = d.data();
-    return { studentId: x.studentId, term: x.term, examType: x.examType, marks: x.marks, totalMarks: x.totalMarks, percentage: x.percentage };
+    return { studentId: x.studentId, subjectId: x.subjectId, subjectName: x.subjectName, term: x.term, examType: x.examType, marks: x.marks, totalMarks: x.totalMarks, percentage: x.percentage };
   });
   const all = findRepeaters(rows);
   return new Map([...all].filter(([, f]) => f.shouldRepeat));

@@ -1,53 +1,52 @@
-// Tests for services/repeatFlags.ts: who should repeat the year.
-import { describe, expect, it } from 'vitest';
-import { describeFlag, findRepeaters, type ResultRow } from './repeatFlags';
+import { describe, it, expect } from 'vitest';
+import { findRepeaters, describeFlag, failedSubjectsText, type ResultRow } from './repeatFlags';
 
-const TESTS: [string, string][] = ['Term 1', 'Term 2', 'Term 3'].flatMap(t => ['week4', 'week8', 'endOfTerm'].map(e => [t, e] as [string, string]));
+const SUBJECTS = ['Maths', 'English', 'Biology', 'Chemistry', 'Physics', 'Geography', 'Civics'];
+const TESTS: Array<[string, string]> = ['Term 1', 'Term 2', 'Term 3'].flatMap(t => ['week4', 'week8', 'endOfTerm'].map(e => [t, e] as [string, string]));
 
-/** One learner, the same percentage in every subject of every test. */
-function everyTest(id: string, pcts: number[]): ResultRow[] {
-  return TESTS.flatMap(([term, examType]) => pcts.map(p => ({ studentId: id, term, examType, marks: p, totalMarks: 100, percentage: p })));
+/** Every test of the year in each subject, at the given percentage. */
+function year(studentId: string, pct: Record<string, number>): ResultRow[] {
+  return Object.entries(pct).flatMap(([subj, p]) =>
+    TESTS.map(([term, examType]) => ({ studentId, subjectId: subj.toLowerCase(), subjectName: subj, term, examType, marks: p, totalMarks: 100, percentage: p })));
 }
 
 describe('findRepeaters', () => {
-  it('flags a learner below 40% in every subject of all nine tests', () => {
-    const f = findRepeaters(everyTest('a', [12, 30, 39])).get('a')!;
+  it('flags a learner who failed five subjects (more than four)', () => {
+    const f = findRepeaters(year('a', { Maths: 20, English: 30, Biology: 35, Chemistry: 25, Physics: 39, Geography: 60, Civics: 55 })).get('a')!;
     expect(f.shouldRepeat).toBe(true);
-    expect([f.testsWritten, f.testsFailed, f.testsMissing, f.best]).toEqual([9, 9, 0, 39]);
-    expect(describeFlag(f)).toBe('Failed 9 of 9 tests · best mark 39%');
+    expect(describeFlag(f)).toBe('Failed 5 of 7 subjects');
+    expect(failedSubjectsText(f)).toBe('Maths 20%, Chemistry 25%, English 30%, Biology 35%, Physics 39%');
   });
 
-  it('one subject at 40% in one test is enough to not be flagged', () => {
-    const rows = everyTest('b', [20, 25]);
-    rows.push({ studentId: 'b', term: 'Term 2', examType: 'week8', marks: 40, totalMarks: 100, percentage: 40 });
-    const f = findRepeaters(rows).get('b')!;
-    expect(f.testsFailed).toBe(8);
+  it('four failed subjects is not enough', () => {
+    const f = findRepeaters(year('a', { Maths: 20, English: 30, Biology: 35, Chemistry: 25, Physics: 40, Geography: 60 })).get('a')!;
+    expect(f.failed).toHaveLength(4);
     expect(f.shouldRepeat).toBe(false);
   });
 
-  it('ignores absent and not-conducted marks; a test with no marks is "not written"', () => {
+  it('a subject is judged on its year average, not on single tests', () => {
+    // Maths: 30 in Term 1, 50 in Term 2 and 3 → average 43 → passed.
+    const rows = year('a', { English: 10, Biology: 10, Chemistry: 10, Physics: 10, Civics: 10 })
+      .concat(TESTS.map(([term, examType]) => ({ studentId: 'a', subjectId: 'maths', subjectName: 'Maths', term, examType, marks: term === 'Term 1' ? 30 : 50, totalMarks: 100 })));
+    const f = findRepeaters(rows).get('a')!;
+    expect(f.failed.map(s => s.subjectName)).not.toContain('Maths');
+    expect(f.shouldRepeat).toBe(true);
+  });
+
+  it('ignores absent and not-conducted marks; works out percentages from marks', () => {
     const rows: ResultRow[] = [
-      ...everyTest('c', [10]).filter(r => !(r.term === 'Term 3' && r.examType === 'endOfTerm')),
-      { studentId: 'c', term: 'Term 3', examType: 'endOfTerm', marks: -1, totalMarks: 100, percentage: null },
-      { studentId: 'c', term: 'Term 1', examType: 'week4', marks: -2, totalMarks: 100, percentage: null },
+      { studentId: 'a', subjectId: 'm', subjectName: 'Maths', term: 'Term 1', examType: 'week4', marks: -1, totalMarks: 50 },
+      { studentId: 'a', subjectId: 'm', subjectName: 'Maths', term: 'Term 1', examType: 'week8', marks: -2, totalMarks: 50 },
+      { studentId: 'a', subjectId: 'm', subjectName: 'Maths', term: 'Term 2', examType: 'endOfTerm', marks: 10, totalMarks: 50 },
+      { studentId: 'b', subjectId: 'm', subjectName: 'Maths', term: 'Term 1', examType: 'week4', marks: -1 },
     ];
-    const f = findRepeaters(rows).get('c')!;
-    expect([f.testsWritten, f.testsFailed, f.testsMissing]).toEqual([8, 8, 1]);
-    expect(f.shouldRepeat).toBe(true);
-    expect(describeFlag(f)).toBe('Failed 8 of 8 tests (1 not written) · best mark 10%');
-  });
-
-  it('works out the percentage from marks when it is missing, and needs at least one test written', () => {
-    const f = findRepeaters([{ studentId: 'd', term: 'Term 1', examType: 'week4', marks: 30, totalMarks: 50 }]).get('d')!;
-    expect(f.best).toBe(60);
-    expect(f.shouldRepeat).toBe(false);
-    const g = findRepeaters([{ studentId: 'e', term: 'Term 1', examType: 'week4', marks: -1, totalMarks: 50 }]).get('e')!;
-    expect(g.shouldRepeat).toBe(false); // wrote nothing at all: not flagged
+    const all = findRepeaters(rows);
+    expect(all.get('a')!.failed).toEqual([{ subjectId: 'm', subjectName: 'Maths', average: 20, tests: 1 }]);
+    expect(all.has('b')).toBe(false); // nothing written
   });
 
   it('skips rows that are not Week 4, Week 8 or End of Term of Terms 1–3', () => {
-    const rows = everyTest('f', [10]);
-    rows.push({ studentId: 'f', term: 'Term 2', examType: 'mock', marks: 90, totalMarks: 100, percentage: 90 });
-    expect(findRepeaters(rows).get('f')!.shouldRepeat).toBe(true);
+    const rows = year('a', { Maths: 10, English: 10, Biology: 10, Chemistry: 10, Physics: 10 }).map(r => ({ ...r, examType: 'mock' }));
+    expect(findRepeaters(rows).size).toBe(0);
   });
 });
