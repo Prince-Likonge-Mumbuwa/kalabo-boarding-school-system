@@ -3,17 +3,20 @@
 ## 1. Learners who should repeat (Year Transition)
 **Admin → Year Transition → step 3 (Learners) → "Check 2026 results".**
 
-The rule (chosen Dec 2026): a learner is flagged when they **failed every test of
-the year**: every Week 4, Week 8 and End of Term test of Terms 1, 2 and 3. A test
-is failed when **every subject** the learner wrote in it is below 40% (grade 9,
-the only fail). One subject at 40% or more means that test is not failed.
-Absent / not-conducted marks are ignored (a test with no marks is "not written").
+The rule (changed 22 Dec 2026): a learner is flagged when they **failed more than
+four subjects** in the year (5 or more). A subject is failed when the learner's
+**year average** in it is below 40% (grade 9, the only fail), taken over every
+Week 4, Week 8 and End of Term test of Terms 1, 2 and 3 they wrote in that subject.
+Absent / not-conducted marks are ignored.
+(The first version flagged only learners who failed every test; that was too strict.)
 
-- Flagged learners are listed with the evidence ("Failed 9 of 9 tests · best mark 31%"),
-  get a "Should repeat" badge in their class, and **Repeat is pre-selected**.
+- Flagged learners' **names are in red**, listed with the evidence
+  ("Failed 6 of 9 subjects" and the subjects with their averages, e.g. "Maths 22%, Biology 31%"),
+  get a red "Should repeat" badge in their class, and **Repeat is pre-selected**.
 - Final-year (graduating) learners are flagged but not changed: that's the admin's call.
-- Nothing happens until the admin runs the transition. Untick anyone who should not repeat.
+- Nothing happens until the admin runs the transition. Change anyone who should not repeat.
 - It reads all of the year's results, so it runs only when the button is pressed.
+- To change the number of subjects, edit `MAX_FAILED_SUBJECTS` in `client/services/repeatFlags.ts`.
 
 ## 2. Boarding
 Every learner is a **boarder** or a **day scholar** (`learners/{id}.boarding`).

@@ -101,7 +101,14 @@ export function BoardingWorkspace({ user, canManageHostels, showCare = false }: 
                         </div>
                         {u.mismatched > 0 && <span className="text-[11px] text-rose-600">{u.mismatched} learner(s) of the other sex</span>}
                       </td>
-                      <td className="py-2 pr-3 text-gray-600">{h.tutorName || '—'}</td>
+                      <td className="py-2 pr-3 text-gray-600">
+                        {canManageHostels ? (
+                          <button type="button" onClick={() => setEditing(h)} className={h.tutorName ? 'hover:underline' : 'rounded border border-dashed border-sky-400 px-2 py-0.5 text-xs text-sky-700 hover:bg-sky-50'}
+                            aria-label={h.tutorName ? `Change tutor of ${h.name}` : `Choose tutor for ${h.name}`}>
+                            {h.tutorName || '+ Choose tutor'}
+                          </button>
+                        ) : (h.tutorName || '—')}
+                      </td>
                       {canManageHostels && (
                         <td className="py-2 text-right whitespace-nowrap">
                           <button type="button" onClick={() => setEditing(h)} className="rounded p-1.5 text-gray-500 hover:bg-gray-100" aria-label={`Edit ${h.name}`}><Pencil size={14} /></button>
