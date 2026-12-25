@@ -1,54 +1,78 @@
-# Repeaters at year transition, and boarding (hostels)
+# Repeaters (the repeat consultation), and boarding (hostels)
 
-## 1. Learners who should repeat (Year Transition)
-**Admin → Year Transition → step 3 (Learners) → "Check 2026 results".**
+## 1. Learners who should repeat: the repeat consultation
 
-The rule (changed 23 Dec 2026): a learner is flagged when they **failed more than
-five subjects** in the year (6 or more). A subject is failed when the learner's
-**year average** in it is below 40% (grade 9, the only fail), taken over every
-Week 4, Week 8 and End of Term test of Terms 1, 2 and 3 they wrote in that subject.
-Absent / not-conducted marks are ignored.
-(The first version flagged only learners who failed every test; that was too strict.)
+### The rule
+A learner is flagged when they **failed more than five subjects** in the year (6 or more).
+A subject is failed when the learner's **year average** in it is below 40% (grade 9), taken over every
+Week 4, Week 8 and End of Term test of Terms 1, 2 and 3 they wrote in that subject. Absent and
+not-conducted marks are ignored. To change the number of subjects, edit `MAX_FAILED_SUBJECTS` in
+`client/services/repeatFlags.ts`. Only learners still at school (status active) are flagged.
 
-- Flagged learners' **names are in red**, listed with the evidence
-  ("Failed 6 of 9 subjects" and the subjects with their averages, e.g. "Maths 22%, Biology 31%"),
-  get a red "Should repeat" badge in their class, and **Repeat is pre-selected**.
-- Final-year (graduating) learners are flagged but not changed: that's the admin's call.
-- Nothing happens until the admin runs the transition. Change anyone who should not repeat.
-- It reads all of the year's results, so it runs only when the button is pressed.
-- To change the number of subjects, edit `MAX_FAILED_SUBJECTS` in `client/services/repeatFlags.ts`.
+### The order of things
+```
+Term 3 results published  →  Repeat Consultation  →  consultation concluded  →  Year Transition
+(Admin dashboard)            (flag, tell parents,                               (uses the outcomes)
+                              answers, outcomes)
+```
 
-### Telling parents, and their consent (before the transition)
-After "Check results", the box **Tell parents before the transition** appears:
+1. **Publish the Term 3 results** (Admin dashboard → Publish results). Until then the consultation
+   cannot start, so every learner is judged on final marks. Once Term 3 is published the panel shows
+   "Next: start the {year} repeat consultation".
+2. **Admin → Repeat Consultation → "Check {year} results and start the consultation".** The flagged
+   learners are saved, each with a 6-character consent code.
+3. **Tell parents:**
+   - **Print list**: A4, grouped by class: learner (red), subjects failed and the reason (each failed
+     subject with its year average), and the outcome so far. **Download (Excel)** gives the same list.
+   - **Print for parents' meetings**: adds guardian, phone, SMS, the parent's answer, the outcome, and
+     columns for the parent's signature and date.
+   - **Send SMS to N parents** (shows an example first). The SMS gives the reason, asks the parent to
+     come to the school office, and gives the Parent Portal address and the code.
+4. **Answers.** A parent either signs at the office (the admin sets **Agreed (signed)** / **Not agreed**)
+   or answers on the **Parent Portal** with the code. Agreeing on the portal sets the outcome to
+   *Repeats* by itself. Anyone who has not agreed and has no outcome shows **"Parent to come to the office"**;
+   **SMS: come to the office** reminds them.
+5. **Outcome** for every learner, recorded by the admin after the meeting (with an optional note):
+   - **Repeats**
+   - **Promoted (parent did not agree)**: the school accepts the parent's decision
+   - **Transferring out**: the parent is taking the child to another school
+6. **Check results again** (while open): after marks are corrected, newly flagged learners are added and
+   those no longer flagged are taken off (shown at the bottom). Answers and codes are kept.
+7. **Conclude consultation** (only when every learner has an outcome). It can be **reopened** if
+   something changes before the transition. While concluded, nothing can be changed and the Parent
+   Portal takes no more answers.
+8. **Year Transition** checks the consultation for the closing year:
+   - **open**: the transition will not run ("Conclude the repeat consultation first").
+   - **none held**: the admin must tick "Run the transition without a repeat consultation" (e.g. a year
+     with no results in the system).
+   - **concluded**: in the Learners step, consulted learners are in red with "Failed 6 of 9 · Repeats";
+     **Repeats** → set to *Repeat*, **Transferring out** → set to *Leaves school* (they become former
+     learners, reason "Transferred out (parent did not agree to repeat)"), **Promoted** → promoted as
+     normal. The admin can still change any learner.
 
-1. **Prepare parent notices** saves one notice per flagged learner (`repeat_notices/{year}_{learnerId}`,
-   admin only) with a 6-character consent code. Pressing it again later adds newly flagged learners;
-   existing notices keep their code, SMS history and answer.
-2. **Print report** prints the class list for the admin (A4 landscape, or Save as PDF): learner (red),
-   class, subjects failed with year averages, guardian and phone, SMS sent, the parent's answer,
-   and columns for the parent's signature and date when they come to the office.
-3. **Send SMS to N parents** (only when the admin presses it; shows an example first). The SMS gives
-   the reason, asks the parent to come to the school office, and gives the Parent Portal address and code.
-4. The parent's answer comes back two ways:
-   - **Signed at the office**: the admin sets "Agreed (signed)" or "Not agreed" in the list.
-   - **Parent Portal** (`/parent-portal`): after entering their phone number the parent sees
-     "… is recommended to repeat", the failed subjects, and **I agree / I do not agree**, which needs
-     the code from the SMS. An answer recorded at the office cannot be changed from the portal.
-5. Everyone who has **not agreed** (no answer, or refused) shows **"Parent to come to the office"**.
-   **SMS: come to the office** texts those parents. The admin decides after meeting them; nothing is blocked.
+### Where it is stored (Firestore, admin only)
+- `repeat_consultations/{year}`: status open/concluded, who started and concluded it, when.
+- `repeat_notices/{year}_{learnerId}`: the learner, failed subjects, guardian, consent code, SMS sent,
+  the parent's answer, the outcome, the note, and `withdrawn` if no longer flagged.
+The Parent Portal reaches these only through the `portal` Cloud Function (actions `parentRepeatNotices`,
+`parentRepeatConsent`), which checks the SMS code.
 
+### Files
 | File | What it does |
 |---|---|
-| client/services/repeatNotice.ts | Rules: consent codes, SMS wording, who must come to the office, counts. Tested in repeatNotice.spec.ts |
-| client/services/repeatNoticeService.ts | Firestore: prepare, list, record consent, send SMS; and the two Parent Portal lookups |
-| client/components/repeat/RepeatNoticesPanel.tsx | The "Tell parents" box in Year Transition |
-| client/components/repeat/repeatReport.ts | The printed class list |
-| client/components/repeat/PortalRepeatNotices.tsx | The notice and Agree buttons in the Parent Portal |
-| client/services/portalDirect.ts, portalApi.ts | Portal calls `parentRepeatNotices` and `parentRepeatConsent` |
-| sms-functions/functions/src/portal/portal.js | The `portal` Cloud Function: the two new actions |
-| sms-functions/functions/src/portal/portalCore.cjs | Rebuilt app code the function runs (`npm run build:portal`) |
-| firestore.rules | `repeat_notices`: admin only |
-
+| `client/services/repeatFlags.ts` (+ `.spec.ts`) | The repeat rule (no Firebase) |
+| `client/services/repeatFlagsLoader.ts` | Reads one year's results for the rule |
+| `client/services/repeatNotice.ts` (+ `.spec.ts`) | Consultation rules: outcomes, progress, conclude check, what the transition does, SMS wording, codes |
+| `client/services/repeatNoticeService.ts` | Firestore: start, check again, answers, outcomes, conclude/reopen, SMS; Parent Portal lookups |
+| `client/pages/admin/RepeatConsultation.tsx` (+ `.spec.tsx`) | The Repeat Consultation page (menu: Repeat Consultation) |
+| `client/components/repeat/RepeatConsultationWorkspace.tsx` | Everything on that page |
+| `client/components/repeat/repeatReport.ts` (+ `.spec.ts`) | The printed list, the parents' meeting list, the Excel list |
+| `client/components/repeat/PortalRepeatNotices.tsx` (+ `.spec.tsx`) | The notice, Agree / Do not agree, and the outcome on the Parent Portal |
+| `client/pages/admin/YearTransition.tsx` (+ `.spec.tsx`) | The consultation summary, outcomes filled in, the gate before running |
+| `client/components/results/PublishResultsPanel.tsx` | "Next: start the repeat consultation" after Term 3 is published |
+| `client/services/portalDirect.ts`, `portalApi.ts`, `client/pages/ParentPortal.tsx` | Parent Portal calls |
+| `sms-functions/functions/src/portal/portal.js`, `portalCore.cjs` | The `portal` Cloud Function (portalCore.cjs is rebuilt with `npm run build:portal`) |
+| `firestore.rules` | `repeat_consultations`, `repeat_notices`: admin only |
 
 ## 2. Boarding
 Every learner is a **boarder** or a **day scholar** (`learners/{id}.boarding`).
@@ -73,12 +97,9 @@ Boarders have a hostel (`hostelId`, `hostelName`).
 - Learners already in the system start as **not set**; mark them class by class
   ("Set the not set as: Day scholars / Boarders" does a whole class at once).
 
-## Files
+## Boarding files
 | File | What it does |
 |---|---|
-| `client/services/repeatFlags.ts` (+ `.spec.ts`) | The repeat rule (no Firebase) |
-| `client/services/repeatFlagsLoader.ts` | Reads one year's results for the rule |
-| `client/pages/admin/YearTransition.tsx` | "Learners who should repeat" panel and badges |
 | `client/services/boardingPlan.ts` (+ `.spec.ts`) | Boarding rules: beds, hostel choice, counts (no Firebase) |
 | `client/services/hostelService.ts` | Firestore: hostels, boarding status, bed checks on save |
 | `client/components/boarding/BoardingWorkspace.tsx` | The Boarding screen |
@@ -91,6 +112,9 @@ Boarders have a hostel (`hostelId`, `hostelName`).
 | `firestore.rules` | `hostels`: read by staff, written by the admin |
 
 ## After pushing
-Run **deploy-firestore-rules.bat** once, or the admin can't create hostels (the new `hostels` rule).
+1. **deploy-firestore-rules.bat**: the `hostels`, `repeat_consultations` and `repeat_notices` rules.
+   Without it the admin can't create hostels or start a consultation.
+2. **deploy-sms-and-portal.bat**: the `portal` function with the repeat notice actions. Without it
+   parents can't answer on the Parent Portal (the office still works).
 
 See BOARDING_CARE.md for hostel tutors, the Boarding Master and Assistant, bed checks and welfare.

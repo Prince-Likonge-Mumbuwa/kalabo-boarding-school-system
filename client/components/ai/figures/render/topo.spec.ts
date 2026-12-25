@@ -14,4 +14,14 @@ describe("map extract drawing", () => {
       expect(svg).toContain("Trig station");
     }
   });
+  it("draws land use with its key, the line A–B when asked, and the cross-section view", () => {
+    const map = renderTopo({ type: "topo", seed: 16434, section: true } as never);
+    expect(map.problems).toEqual([]);
+    for (const w of ["Woodland", "Plantation", "Swamp", ">A<", ">B<"]) expect(map.svg).toContain(w);
+    expect(renderTopo({ type: "topo", seed: 16434 } as never).svg).not.toContain(">A<");
+    const sec = renderTopo({ type: "topo", seed: 16434, view: "section" } as never);
+    expect(sec.problems).toEqual([]);
+    expect(sec.svg).toContain("vertical exaggeration 10");
+    expect(sec.svg).toContain("Luchi River");
+  });
 });

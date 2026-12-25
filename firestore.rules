@@ -1268,11 +1268,17 @@ service cloud.firestore {
     }
 
     // ==================== EXAM CONFIGURATION ====================
-    // Repeat notices (Year Transition → Tell parents): which learners were
+    // Repeat notices (Admin → Repeat Consultation): which learners were
     // recommended to repeat, the SMS sent, the consent code and the parent's
     // answer. Admin only; the Parent Portal answers through the Cloud Function
     // `portal` (admin rights), never from the browser.
     match /repeat_notices/{noticeId} {
+      allow read, write: if isAdmin(request.auth.uid);
+    }
+
+    // Repeat consultations, one per year (open / concluded). Year Transition
+    // waits until the year's consultation is concluded. Admin only.
+    match /repeat_consultations/{year} {
       allow read, write: if isAdmin(request.auth.uid);
     }
 

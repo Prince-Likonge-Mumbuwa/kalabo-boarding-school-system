@@ -59,6 +59,7 @@ type ActiveTab =
   | 'sba'
   | 'sba-overview'
   | 'year-transition'
+  | 'repeat-consultation'
   | 'admissions'
   | 'my-department'
   | 'timetable-builder'
@@ -129,6 +130,8 @@ function DashboardShell({ children, activeTab = 'dashboard' }: DashboardLayoutPr
     { id: 'stores', label: 'Stores', icon: Package, path: '/dashboard/admin/stores' },
     // Vehicle and genset log books.
     { id: 'transport', label: 'Transport', icon: Truck, path: '/dashboard/admin/transport' },
+    // After Term 3 is published: learners to repeat, parents consulted, outcomes.
+    { id: 'repeat-consultation', label: 'Repeat Consultation', icon: ClipboardCheck, path: '/dashboard/admin/repeat-consultation' },
     { id: 'year-transition', label: 'Year Transition', icon: GraduationCap, path: '/dashboard/admin/year-transition' },
     // Who did what, and when.
     { id: 'audit-trail', label: 'Audit Trail', icon: History, path: '/dashboard/admin/audit-trail' },

@@ -444,6 +444,7 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
         content = report.content;
         if (report.keyFixes?.length) send({ type: "status", message: `Corrected ${report.keyFixes.length} marking-key answer${report.keyFixes.length === 1 ? "" : "s"} to match the diagrams.` });
         if (report.lettersRemoved) send({ type: "status", message: `Took ${report.lettersRemoved} unused letter${report.lettersRemoved === 1 ? "" : "s"} off the diagrams: only the parts the questions ask about are labelled.` });
+        if (report.giveaways) send({ type: "status", message: `${report.giveaways} diagram${report.giveaways === 1 ? "" : "s"} showed the answer the question asks for; that part is now hidden or lettered (the marking key keeps the full figure).` });
       }
       const document = await efile.add(teacher.uid, {
         feature,

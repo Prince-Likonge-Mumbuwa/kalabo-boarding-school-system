@@ -56,7 +56,7 @@ function lever(spec: MachineSpec) {
 function pulley(spec: MachineSpec) {
   const id = uid('pl');
   const k = Math.max(1, Math.min(6, Math.round(spec.strands ?? 2)));
-  const gap = 26, x0 = 160, topY = 70, botY = 230;
+  const gap = 26, x0 = 230, topY = 70, botY = 230; // x0 leaves room on the left for the effort label
   const sx = (i: number) => x0 + i * gap; // strand i (0 … k−1) holds the load; strand −1 is the effort rope
   const out: string[] = [defs(id)];
   // Ceiling.
@@ -90,10 +90,10 @@ function pulley(spec: MachineSpec) {
   // Load.
   out.push(`<rect x="${n(mid - 40)}" y="${botY + 40}" width="80" height="46" fill="#fff" stroke="${INK}" stroke-width="1.8"/>`);
   out.push(text(mid, botY + 69, lbl(spec, 'load', spec.load !== undefined ? `${num(spec.load)} N` : 'load'), { size: 14, anchor: 'middle' }));
-  // Effort rope coming down on the left.
-  out.push(L(sx(-1), topY, sx(-1), botY + 30));
-  out.push(arrow(id, sx(-1), botY + 30, sx(-1), botY + 80));
-  out.push(text(sx(-1) + 6, botY + 100, lbl(spec, 'effort', spec.effort !== undefined ? `effort ${num(spec.effort)} N` : 'effort'), { size: 14, anchor: 'middle' }));
+  // Effort rope coming down on the left; its arrow ends above the load, the label to its left, clear of the box.
+  out.push(L(sx(-1), topY, sx(-1), botY - 10));
+  out.push(arrow(id, sx(-1), botY - 10, sx(-1), botY + 30));
+  out.push(text(Math.min(sx(-1), mid - 40) - 8, botY + 26, lbl(spec, 'effort', spec.effort !== undefined ? `effort ${num(spec.effort)} N` : 'effort'), { size: 14, anchor: 'end' }));
   return svg(Math.max(sx(k) + 80, 360), botY + 110, out.join(''), spec.title);
 }
 

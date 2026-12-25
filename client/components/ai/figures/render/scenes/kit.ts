@@ -15,13 +15,15 @@ export interface Drawn {
   w: number; h: number; body: string; anchors: Record<string, Anchor>; inline?: string[];
   /** Letters go in the side columns with long pointer lines, as ECZ Biology papers do (busy drawings: cells, organs). */
   edge?: boolean;
+  /** Values this drawing has drawn itself (the gears' numbers of teeth), so they are not written again in a box. */
+  usedValues?: string[];
 }
 /**
  * `labels`: what the question puts on each part (drawers that write labels themselves read it).
  * `seed`: a number picked for this figure (0 = the classic drawing); drawers that draw
  * natural shapes (rivers, drainage) can use it with seeded() so each question gets its own drawing.
  */
-export interface SceneInput { variant: string; items: string[]; id: string; labels: Record<string, string>; seed?: number }
+export interface SceneInput { variant: string; items: string[]; id: string; labels: Record<string, string>; seed?: number; values?: Record<string, string> }
 export type Drawer = (o: SceneInput) => Drawn;
 
 export const GREY = '#e6e6e6';

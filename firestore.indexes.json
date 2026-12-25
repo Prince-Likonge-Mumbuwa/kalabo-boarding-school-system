@@ -267,6 +267,14 @@
         { "fieldPath": "subjectId", "order": "ASCENDING" },
         { "fieldPath": "studentName", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "messages",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "attempts", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

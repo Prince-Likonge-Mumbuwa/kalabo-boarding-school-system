@@ -10,6 +10,22 @@ import { portalApi, portalErrorMessage } from '@/services/portalApi';
 import type { PortalRepeatNotice } from '@/services/repeatNotice';
 import { levelName } from '@/services/repeatNotice';
 
+const firstName = (name: string) => name.split(' ')[0];
+
+/** What the parent is told, from the parent's answer and the school's outcome. */
+export function statusText(n: PortalRepeatNotice): string {
+  const who = firstName(n.learnerName);
+  if (n.outcome === 'repeat') return n.consentVia === 'portal' && !n.closed ? `You agreed that ${who} repeats. Thank you. You can still change your answer until the school closes the consultation.` : `${who} will repeat ${levelName(n.className)}.`;
+  if (n.outcome === 'promote') return `After your meeting with the school, ${who} will be promoted.`;
+  if (n.outcome === 'transfer') return `The school has recorded that ${who} will transfer to another school.`;
+  if (n.closed) return 'The school has closed this consultation. Please contact the school office.';
+  if (n.consent === 'refused') return 'You did not agree. Please come to the school admin office so that we can agree on the way forward.';
+  return 'Please come to the school office to discuss, or give your answer here with the code in the SMS from the school.';
+}
+
+const statusTone = (n: PortalRepeatNotice) =>
+  n.outcome === 'repeat' ? 'text-emerald-200' : n.outcome ? 'text-gray-100' : n.consent === 'refused' || n.closed ? 'text-amber-200' : 'text-gray-200';
+
 export function PortalRepeatNotices({ phone }: { phone: string }) {
   const [notices, setNotices] = useState<PortalRepeatNotice[]>([]);
 
@@ -36,7 +52,10 @@ function NoticeCard({ phone, notice: n, onChange }: { phone: string; notice: Por
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<null | 'agreed' | 'refused'>(null);
   const [error, setError] = useState('');
-  const fromOffice = n.consentVia === 'office';
+  // Answers can be given online until the school records one at the office,
+  // settles the outcome there, or closes the consultation.
+  const settledAtOffice = n.consentVia === 'office' || (n.outcome !== null && n.consentVia !== 'portal');
+  const canAnswer = !n.closed && !settledAtOffice;
 
   const answer = async (decision: 'agreed' | 'refused') => {
     setError('');
@@ -60,17 +79,12 @@ function NoticeCard({ phone, notice: n, onChange }: { phone: string; notice: Por
             {n.failed.map(f => <li key={f.subjectName} className="flex justify-between rounded bg-white/10 px-2 py-1"><span>{f.subjectName}</span><b>{f.average}%</b></li>)}
           </ul>
 
-          {n.consent !== 'pending' ? (
-            <p className={`mt-3 flex items-center gap-2 text-sm ${n.consent === 'agreed' ? 'text-emerald-200' : 'text-amber-200'}`}>
-              {n.consent === 'agreed' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-              {n.consent === 'agreed' ? 'You agreed that your child repeats.' : 'You did not agree. Please come to the school admin office so that we can agree on the way forward.'}
-              {fromOffice ? ' (recorded at the school office)' : ''}
-            </p>
-          ) : (
-            <p className="mt-3 text-sm text-gray-200">Please come to the school office to discuss, or give your answer here with the code in the SMS from the school.</p>
-          )}
+          <p className={`mt-3 flex items-start gap-2 text-sm ${statusTone(n)}`}>
+            {n.outcome === 'repeat' ? <CheckCircle2 size={16} className="mt-0.5 flex-shrink-0" /> : <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />}
+            <span>{statusText(n)}</span>
+          </p>
 
-          {!fromOffice && (
+          {canAnswer && (
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <label className="text-xs text-gray-200">
                 Code from the SMS
@@ -78,7 +92,7 @@ function NoticeCard({ phone, notice: n, onChange }: { phone: string; notice: Por
                   className="mt-1 block w-32 rounded-lg border border-white/30 bg-white/10 px-3 py-2 font-mono uppercase tracking-widest text-white placeholder-gray-400" placeholder="K7MQ2D" />
               </label>
               <button type="button" disabled={!!busy} onClick={() => answer('agreed')} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium hover:bg-emerald-700 disabled:opacity-60">
-                {busy === 'agreed' ? <Loader2 size={16} className="animate-spin" /> : n.consent === 'agreed' ? 'Agree (again)' : 'I agree'}
+                {busy === 'agreed' ? <Loader2 size={16} className="animate-spin" /> : 'I agree'}
               </button>
               <button type="button" disabled={!!busy} onClick={() => answer('refused')} className="rounded-lg border border-white/40 px-4 py-2 text-sm hover:bg-white/10 disabled:opacity-60">
                 {busy === 'refused' ? <Loader2 size={16} className="animate-spin" /> : 'I do not agree'}

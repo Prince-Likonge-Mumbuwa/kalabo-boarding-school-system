@@ -11,6 +11,7 @@
 // Data: hooks/useResultsPublication.ts. Guide: RESULTS_PUBLICATION.md.
 
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, Lock, RefreshCw, Send } from 'lucide-react';
 import { Panel } from '@/components/nerve/NervePanels';
 import { useResultsPublication } from '@/hooks/useResultsPublication';
@@ -93,6 +94,13 @@ export function PublishResultsPanel({ actor }: Props) {
             <span className="block text-xs font-normal text-slate-500">
               Open since before publishing was introduced.
             </span>
+          )}
+          {term === 'Term 3' && (
+            // The year's results are final: consult parents of learners who should repeat
+            // before the year transition (pages/admin/RepeatConsultation.tsx).
+            <Link to="/dashboard/admin/repeat-consultation" className="mt-1 block text-xs font-medium text-red-700 underline">
+              Next: start the {year} repeat consultation →
+            </Link>
           )}
         </span>
       </p>

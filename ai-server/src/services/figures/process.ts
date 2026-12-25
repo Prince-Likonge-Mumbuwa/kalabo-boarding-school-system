@@ -18,6 +18,7 @@ import { logError } from "../../utils/errors.js";
 import { checkFigure, type CheckContext } from "./check.js";
 import { figureSchema, type FigureCheck } from "./spec.js";
 import { pruneUnusedLetters } from "./letters.js";
+import { hideGiveaways } from "./giveaways.js";
 
 const BLOCK = /```figure[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```/g;
 const FIGURE_TYPES = ["graph", "chart", "diagram", "timeline", "tree", "map", "molecule", "image", "circle", "globe", "venn", "plane", "geometry", "solid", "scene", "topo", "climate", "population", "curve", "food-web", "genetic-cross", "construction", "circuit", "rays", "instrument", "logic", "wave", "magnet", "machine", "periodic", "atom", "bonding", "energy-profile", "chromatogram", "particles", "structure", "lattice", "states"];
@@ -299,6 +300,8 @@ export interface FigureReport {
   keyFixes?: KeyFix[];
   /** Letters taken off diagrams because no question asks about those parts (letters.ts). */
   lettersRemoved?: number;
+  /** Figures in the question paper that showed the answer and were changed (giveaways.ts). */
+  giveaways?: number;
 }
 
 /**
@@ -339,10 +342,13 @@ export async function processFigures(
 ): Promise<FigureReport> {
   // Only the parts a question asks about keep a letter (letters.ts); then each scene gets its own look.
   const pruned = pruneUnusedLetters(normaliseFigureFences(content));
-  content = assignSceneViews(pruned.content);
+  // The question paper never shows the answer it asks for (giveaways.ts); the key keeps the full figure.
+  const hidden = hideGiveaways(pruned.content);
+  content = assignSceneViews(hidden.content);
   const lettersRemoved = pruned.removed.reduce((t, r) => t + r.letters.length, 0);
+  const giveaways = hidden.fixes.length;
   let analysed = await analyse(content, ctx);
-  if (!analysed.length) return { content, figures: 0, withProblems: 0, repaired: false, lettersRemoved };
+  if (!analysed.length) return { content, figures: 0, withProblems: 0, repaired: false, lettersRemoved, giveaways };
   let repaired = false;
   // Figures the server built from the question's own numbers (answerFigures.ts) are never rewritten by the AI.
   const broken = analysed.filter((a) => a.fixable && !opts.keep?.some((k) => a.raw.includes(k)));
@@ -374,5 +380,5 @@ export async function processFigures(
   }
   let out = content;
   for (const a of analysed) if (a.output) out = out.replace(a.raw, () => a.output!);
-  return { content: out, figures: analysed.length, withProblems: analysed.filter((a) => a.problems.length || !a.output).length, repaired, keyFixes: [...aligned.fixes, ...measured.fixes], lettersRemoved };
+  return { content: out, figures: analysed.length, withProblems: analysed.filter((a) => a.problems.length || !a.output).length, repaired, keyFixes: [...aligned.fixes, ...measured.fixes], lettersRemoved, giveaways };
 }

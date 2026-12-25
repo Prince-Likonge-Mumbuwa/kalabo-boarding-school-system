@@ -223,6 +223,8 @@ export const topoSchema = z.object({
   ...base,
   type: z.literal("topo"),
   seed: z.number().int().min(1).max(2147483647),
+  section: z.boolean().optional(),
+  view: z.enum(["map", "section"]).optional(),
 });
 
 /** Climate graph: 12 monthly rainfall bars (mm) and temperatures (°C). */

@@ -4,11 +4,12 @@
 //   vertebra        cervical | thoracic | lumbar (back view) and column (section through three vertebrae)
 //   synovial-joint  section through a joint: bone, cartilage, fluid, membrane, capsule, ligaments
 //   fish-gill       one gill: arch, filaments (outer side), rakers (inner side), blood vessels
+//   spinal-cord     cross-section: grey matter (butterfly), white matter, central canal, roots and nerve
 // Each type keeps the feature examiners ask about (vertebrarterial canal = cervical,
 // rib facets = thoracic, big centrum and long processes = lumbar).
 import { INK, n } from '../svg';
 import { GREY, fill, path, type Anchor, type Drawer, type Drawn } from './kit';
-import { blob, circle, ellipse, type Pt } from './biokit';
+import { blob, circle, ellipse, limb, type Pt } from './biokit';
 
 // ── Vertebrae ──
 interface VertShape {
@@ -148,5 +149,36 @@ export const fishGill: Drawer = ({ id }): Drawn => {
   return { w: 420, h: 420, body: b, edge: true, anchors: {
     'gill-filaments': { x: fil[0], y: fil[1], side: 'l' }, 'gill-rakers': { x: rak[0], y: rak[1], side: 'r' },
     'gill-arch': { x: arch[0], y: arch[1], side: 'r' }, 'blood-vessels': { x: vessel[0], y: vessel[1], side: 'r' },
+  } };
+};
+
+// ── Spinal cord in cross-section: the grey matter is a butterfly round the central canal,
+// white matter outside it; on each side the dorsal root (with its ganglion of sensory cell
+// bodies) and the ventral root join to make the spinal nerve. ──
+export const spinalCord: Drawer = ({ id }): Drawn => {
+  const cx = 210, cy = 160;
+  let b = ellipse(cx, cy, 120, 96, { fill: '#fff', width: 1.8 });                       // white matter (the cord)
+  b += path(`M${cx},${cy - 96} v14 M${cx - 8},${cy + 96} q8,-16 16,0`, { width: 1.2 }); // dorsal groove, ventral fissure
+  // Grey matter: the butterfly (H) shape, dorsal horns up, ventral horns down and wider.
+  const half: Pt[] = [[0, -18], [22, -30], [40, -66], [52, -70], [50, -46], [34, -14], [44, 14], [70, 42], [66, 62], [40, 52], [18, 22], [0, 18]];
+  const butterfly = [...half.map(([x, y]): Pt => [cx + x, cy + y]), ...[...half].reverse().slice(1, -1).map(([x, y]): Pt => [cx - x, cy + y])];
+  b += blob(butterfly, fill(id, 'dots'), 1.5);
+  b += circle(cx, cy, 5, { fill: '#fff', width: 1.3 });                                   // central canal
+  const rim = (deg: number): Pt => [cx + 120 * Math.cos((deg * Math.PI) / 180), cy + 96 * Math.sin((deg * Math.PI) / 180)];
+  for (const s of [-1, 1]) {
+    // Each root leaves the surface of the cord (its fibres run in from the horn), the dorsal root
+    // through its ganglion; the two join into the spinal nerve outside the cord.
+    const X = (x: number) => cx + s * x, mirror = (p: Pt): Pt => (s > 0 ? p : [2 * cx - p[0], p[1]]);
+    const d0 = mirror(rim(-40)), v0 = mirror(rim(34)), join: Pt = [X(150), cy + 2];
+    b += path(`M${X(46)},${cy - 64} L${d0[0]},${d0[1]} M${X(64)},${cy + 48} L${v0[0]},${v0[1]}`, { width: 0.8, dash: '3 2' });
+    b += limb([d0, [X(124), cy - 50], [X(142), cy - 18], join], 10);
+    b += limb([v0, [X(126), cy + 44], [X(144), cy + 20], join], 10);
+    b += limb([join, [X(178), cy + 2], [X(204), cy + 2]], [18, 14]);
+    b += ellipse(X(128), cy - 44, 12, 16, { rot: s * -30, fill: fill(id, 'sand'), width: 1.4 });
+  }
+  return { w: 420, h: 300, body: b, edge: true, anchors: {
+    'grey-matter': { x: cx + 44, y: cy + 30, side: 'r' }, 'white-matter': { x: cx - 92, y: cy + 30, side: 'l' }, 'central-canal': { x: cx, y: cy, side: 'r' },
+    'dorsal-root': { x: cx + 141, y: cy - 22, side: 'r' }, 'dorsal-root-ganglion': { x: cx - 128, y: cy - 44, side: 'l' }, 'ventral-root': { x: cx + 132, y: cy + 38, side: 'r' },
+    'spinal-nerve': { x: cx - 196, y: cy + 2, side: 'l' },
   } };
 };

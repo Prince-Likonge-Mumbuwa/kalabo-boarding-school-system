@@ -1,25 +1,31 @@
-// @/services/repeatNotice.ts — telling parents their child should repeat,
-// and recording whether they agree. Pure rules, no Firebase (tested in
-// repeatNotice.spec.ts). Firestore is in repeatNoticeService.ts.
+// @/services/repeatNotice.ts — the repeat consultation with parents.
+// Pure rules, no Firebase (tested in repeatNotice.spec.ts). Firestore is in
+// repeatNoticeService.ts; the admin page is pages/admin/RepeatConsultation.tsx.
 //
-// The flow (Year Transition, before the transition is run):
-//   1. "Check results" flags learners who failed more than five subjects
-//      (repeatFlags.ts).
-//   2. "Prepare parent notices" saves one notice per flagged learner, with a
-//      consent code: repeat_notices/{year}_{learnerId}.
-//   3. The admin prints the class list (report) and presses "Send SMS".
-//      The SMS gives the reason, asks the parent to come to the office, and
-//      gives the code for the Parent Portal.
-//   4. Consent comes back either way:
-//        • the parent signs at the office → the admin records Agreed / Not agreed
-//        • the parent taps Agree / Not agree on the Parent Portal with the code
-//   5. Anyone not Agreed is marked "Parent to come to the office"; the admin
-//      decides after meeting them. Nothing is blocked.
+// The process (between the end of the year and the year transition):
+//   1. Term 3 results are published (Admin dashboard → Publish results).
+//   2. Admin → Repeat Consultation → "Check results and start": learners who
+//      failed more than five subjects are flagged (repeatFlags.ts) and one
+//      notice is saved per learner, with a consent code:
+//        repeat_consultations/{year}            the consultation (open / concluded)
+//        repeat_notices/{year}_{learnerId}      one learner
+//   3. The admin prints the list, SMSes the parents (reason, office, portal code).
+//   4. Parents answer: at the office (the admin records it) or on the Parent
+//      Portal with the code. Anyone who has not agreed is asked to come to the
+//      office.
+//   5. Each learner gets an OUTCOME: repeats, promoted (parent did not agree and
+//      the school accepts), or transferring out. A parent agreeing on the portal
+//      sets "repeats" by itself; everything else is recorded by the admin.
+//   6. When every learner has an outcome the admin concludes the consultation.
+//   7. Year Transition only runs once the consultation is concluded, and fills
+//      in each learner from the outcome (repeat / promote / leaves school).
 
 import type { SubjectAverage } from './repeatFlags';
 
 export type Consent = 'pending' | 'agreed' | 'refused';
 export type ConsentVia = 'office' | 'portal';
+/** What will happen to the learner. null = not concluded yet. */
+export type Outcome = 'repeat' | 'promote' | 'transfer';
 
 export interface RepeatNotice {
   id: string;                    // `${year}_${learnerId}`
@@ -43,6 +49,23 @@ export interface RepeatNotice {
   consentByName: string | null;  // admin who recorded it, or 'Parent (portal)'
   note: string;
   createdAt: string;
+  outcome: Outcome | null;
+  outcomeAt: string | null;
+  outcomeByName: string | null;
+  /** No longer flagged after the results were checked again (e.g. a mark was corrected). */
+  withdrawn: boolean;
+}
+
+export type ConsultationStatus = 'open' | 'concluded';
+
+export interface RepeatConsultation {
+  year: number;
+  status: ConsultationStatus;
+  startedAt: string;
+  startedByName: string;
+  lastCheckedAt: string;
+  concludedAt: string | null;
+  concludedByName: string | null;
 }
 
 export const noticeId = (year: number, learnerId: string) => `${year}_${learnerId}`;
@@ -53,8 +76,87 @@ export const CONSENT_LABEL: Record<Consent, string> = {
   refused: 'Not agreed',
 };
 
-/** Anyone who has not agreed is asked to come to the admin office. */
-export const needsOfficeVisit = (n: Pick<RepeatNotice, 'consent'>) => n.consent !== 'agreed';
+export const OUTCOME_LABEL: Record<Outcome, string> = {
+  repeat: 'Repeats',
+  promote: 'Promoted (parent did not agree)',
+  transfer: 'Transferring out',
+};
+
+/** Short form for badges. */
+export const OUTCOME_SHORT: Record<Outcome, string> = { repeat: 'Repeats', promote: 'Promoted', transfer: 'Transferring out' };
+
+/**
+ * Anyone who has not agreed, and whose outcome is not settled yet, is asked to
+ * come to the admin office.
+ */
+export const needsOfficeVisit = (n: Pick<RepeatNotice, 'consent'> & Partial<Pick<RepeatNotice, 'outcome' | 'withdrawn'>>) =>
+  !n.withdrawn && !n.outcome && n.consent !== 'agreed';
+
+/** A learner is done when they have an outcome, or are no longer flagged. */
+export const isConcluded = (n: Pick<RepeatNotice, 'outcome' | 'withdrawn'>) => n.withdrawn || n.outcome !== null;
+
+export interface ConsultationProgress {
+  learners: number;      // still flagged
+  concluded: number;
+  open: number;
+  repeat: number;
+  promote: number;
+  transfer: number;
+  withdrawn: number;
+}
+
+export function consultationProgress(notices: RepeatNotice[]): ConsultationProgress {
+  const p: ConsultationProgress = { learners: 0, concluded: 0, open: 0, repeat: 0, promote: 0, transfer: 0, withdrawn: 0 };
+  for (const n of notices) {
+    if (n.withdrawn) { p.withdrawn++; continue; }
+    p.learners++;
+    if (n.outcome) { p.concluded++; p[n.outcome]++; } else p.open++;
+  }
+  return p;
+}
+
+/** Why the consultation cannot be concluded yet, or null when it can. */
+export function concludeBlocker(notices: RepeatNotice[]): string | null {
+  const p = consultationProgress(notices);
+  if (p.open > 0) return `${p.open} learner${p.open === 1 ? ' has' : 's have'} no outcome yet.`;
+  return null;
+}
+
+/** The parent's answer that goes with an outcome the admin records at the office. */
+export function consentForOutcome(outcome: Outcome | null, current: Consent): Consent {
+  if (outcome === 'repeat') return current === 'pending' ? 'agreed' : current;
+  if (outcome === 'promote' || outcome === 'transfer') return 'refused';
+  return current;
+}
+
+export const TRANSFER_REASON = 'Transferred out (parent did not agree to repeat)';
+
+/** What Year Transition does with an outcome. 'promote' keeps the normal move. */
+export function outcomeDecision(outcome: Outcome | null): { action: 'repeat' } | { action: 'leave'; reason: string } | null {
+  if (outcome === 'repeat') return { action: 'repeat' };
+  if (outcome === 'transfer') return { action: 'leave', reason: TRANSFER_REASON };
+  return null;
+}
+
+/**
+ * Can Year Transition run for this year? Only once the consultation is
+ * concluded. With no consultation at all the admin must say so explicitly.
+ */
+export type TransitionGate =
+  | { kind: 'concluded' }
+  | { kind: 'open'; message: string }
+  | { kind: 'none'; message: string };
+
+export function transitionGate(consultation: RepeatConsultation | null, notices: RepeatNotice[], year: number): TransitionGate {
+  if (!consultation) {
+    return { kind: 'none', message: `No repeat consultation was held for ${year}. Learners who failed more than five subjects have not been checked and their parents have not been consulted.` };
+  }
+  if (consultation.status !== 'concluded') {
+    const p = consultationProgress(notices);
+    return { kind: 'open', message: `The ${year} repeat consultation is still open (${p.concluded} of ${p.learners} learners concluded). Conclude it before running the transition.` };
+  }
+  return { kind: 'concluded' };
+}
 
 // Letters and digits that cannot be mixed up when read from an SMS (no 0/O, 1/I/L).
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -106,8 +208,10 @@ export interface NoticeSummary {
 }
 
 export function summarize(notices: RepeatNotice[]): NoticeSummary {
-  const s: NoticeSummary = { total: notices.length, smsSent: 0, smsNotSent: 0, agreed: 0, refused: 0, pending: 0, noPhone: 0 };
+  const s: NoticeSummary = { total: 0, smsSent: 0, smsNotSent: 0, agreed: 0, refused: 0, pending: 0, noPhone: 0 };
   for (const n of notices) {
+    if (n.withdrawn) continue;
+    s.total++;
     if (n.smsSentAt) s.smsSent++; else s.smsNotSent++;
     s[n.consent]++;
     if (!n.guardianPhone) s.noPhone++;
@@ -129,9 +233,12 @@ export interface PortalRepeatNotice {
   subjectsWritten: number;
   consent: Consent;
   consentVia: ConsentVia | null;
+  outcome: Outcome | null;
+  /** The consultation is concluded: answers can no longer be changed online. */
+  closed: boolean;
 }
 
-export function toPortalNotice(n: RepeatNotice): PortalRepeatNotice {
+export function toPortalNotice(n: RepeatNotice, closed = false): PortalRepeatNotice {
   return {
     learnerId: n.learnerId,
     learnerName: n.learnerName,
@@ -141,6 +248,8 @@ export function toPortalNotice(n: RepeatNotice): PortalRepeatNotice {
     subjectsWritten: n.subjectsWritten,
     consent: n.consent,
     consentVia: n.consentVia,
+    outcome: n.outcome,
+    closed,
   };
 }
 
