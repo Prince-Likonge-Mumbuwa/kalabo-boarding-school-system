@@ -334,7 +334,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch (error: any) {
       console.error('Login error:', error);
       
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+      // Newer Firebase reports a wrong email or password as auth/invalid-credential.
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential' || error.code === 'auth/invalid-login-credentials') {
         throw new Error('Invalid email or password. Please try again.');
       } else if (error.code === 'auth/too-many-requests') {
         throw new Error('Too many failed login attempts. Please try again later.');

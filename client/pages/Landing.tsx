@@ -1,377 +1,318 @@
-// @/pages/Landing.tsx
-import { useState, useEffect } from 'react';
+// @/pages/Landing.tsx — the public home page (route "/").
+//
+// Polish pass (Dec 2026), what changed and why:
+//   • Hero fills the phone screen with 100svh, so the buttons are never hidden
+//     behind the browser's address bar (100vh is taller than what you see).
+//   • The background photo comes in three sizes; a phone downloads ~45 KB
+//     instead of the 930 KB original.
+//   • The typing headline no longer makes the page jump: space for the longest
+//     phrase is kept. Screen readers hear the full school name once. People who
+//     ask for less motion see the name without the typing.
+//   • The white fade over the photo is eased (many soft steps), so there is no
+//     visible band where it ends. On phones the photo sits behind a plain veil.
+//   • Buttons never wrap onto two lines; blue buttons get blue-tinted shadows.
+//   • Feature cards show what the system really does, each with its own icon.
+//   • No "thousands of educators" claim; the footer year and name are live.
+
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
-import { BarChart3, Users, FileText, TrendingUp, GraduationCap, Settings, Sparkles } from 'lucide-react';
+import { APP_BRAND, SCHOOL_NAME } from '@/lib/school';
+import {
+  BarChart3,
+  Check,
+  ClipboardCheck,
+  FileText,
+  GraduationCap,
+  MessageSquare,
+  Settings,
+  Sparkles,
+  UserCheck,
+  ArrowRight,
+} from 'lucide-react';
 
-export default function Landing() {
-  const [displayText, setDisplayText] = useState('');
-  const [currentPhraseIndex, setCurrentPhraseIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isTypingComplete, setIsTypingComplete] = useState(false);
+const PHRASES = [APP_BRAND, 'planting for future harvest', 'enjoy your time'];
+const LONGEST = PHRASES.reduce((a, b) => (b.length > a.length ? b : a));
 
-  const phrases = [
-    'KalaboBoarding',
-    'planting for future harvest',
-    'enjoy your time'
-  ];
+/** True when the phone/computer is set to "reduce motion". */
+function usePrefersReducedMotion() {
+  const [reduce, setReduce] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mq) return;
+    const on = () => setReduce(mq.matches);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  return reduce;
+}
+
+/** The typing headline: type, wait, delete, next phrase. */
+function useTypingText(phrases: string[], enabled: boolean) {
+  const [text, setText] = useState(enabled ? '' : phrases[0]);
+  const [index, setIndex] = useState(0);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
-    const currentPhrase = phrases[currentPhraseIndex];
-    
-    if (!isDeleting && displayText === currentPhrase) {
-      // Wait 2 seconds before starting to delete
-      timeout = setTimeout(() => {
-        setIsDeleting(true);
-      }, 2000);
-      return () => clearTimeout(timeout);
-    }
-    
-    if (isDeleting && displayText === '') {
-      setIsDeleting(false);
-      setCurrentPhraseIndex((prev) => (prev + 1) % phrases.length);
+    if (!enabled) {
+      setText(phrases[0]);
       return;
     }
-    
-    const speed = isDeleting ? 50 : 100;
-    const nextText = isDeleting
-      ? currentPhrase.substring(0, displayText.length - 1)
-      : currentPhrase.substring(0, displayText.length + 1);
-    
-    timeout = setTimeout(() => {
-      setDisplayText(nextText);
-    }, speed);
-    
-    return () => clearTimeout(timeout);
-  }, [displayText, isDeleting, currentPhraseIndex]);
+    const phrase = phrases[index];
+    if (!deleting && text === phrase) {
+      const t = setTimeout(() => setDeleting(true), 2000);
+      return () => clearTimeout(t);
+    }
+    if (deleting && text === '') {
+      setDeleting(false);
+      setIndex(i => (i + 1) % phrases.length);
+      return;
+    }
+    const next = deleting ? phrase.slice(0, text.length - 1) : phrase.slice(0, text.length + 1);
+    const t = setTimeout(() => setText(next), deleting ? 45 : 95);
+    return () => clearTimeout(t);
+  }, [text, deleting, index, enabled, phrases]);
 
-  // Animation styles
-  const animationStyles = `
-    @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(30px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
+  return text;
+}
 
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
+const FEATURES = [
+  {
+    icon: FileText,
+    title: 'Results Entry',
+    text: 'Teachers enter Week 4, Week 8 and end-of-term marks by class and subject, with checks that stop mistakes.',
+  },
+  {
+    icon: BarChart3,
+    title: 'Results Analysis',
+    text: 'Grade spreads, pass rates and trends for every class, subject and teacher, ready for staff meetings.',
+  },
+  {
+    icon: ClipboardCheck,
+    title: 'SBA',
+    text: 'School-Based Assessment tasks for every form, with totals, levels and ECZ score sheets worked out for you.',
+  },
+  {
+    icon: GraduationCap,
+    title: 'Report Cards',
+    text: 'Professional report cards for a learner or a whole class, printed or downloaded in one go.',
+  },
+  {
+    icon: UserCheck,
+    title: 'Attendance',
+    text: 'Daily and lesson registers, with alerts for learners who keep missing school.',
+  },
+  {
+    icon: MessageSquare,
+    title: 'Parents Portal & SMS',
+    text: 'Parents and sponsors see results online, and get an SMS when results are published.',
+  },
+  {
+    icon: Sparkles,
+    title: 'AI Teaching Tools & eFile',
+    text: "Lesson plans, schemes of work and tests drafted in minutes, and the teacher's file kept in one place.",
+  },
+  {
+    icon: Settings,
+    title: 'Classes & Staff',
+    text: 'Classes, learners, teachers, departments and timetables, managed by the administrator.',
+  },
+];
 
-    @keyframes slideInLeft {
-      from {
-        opacity: 0;
-        transform: translateX(-50px);
-      }
-      to {
-        opacity: 1;
-        transform: translateX(0);
-      }
-    }
+const ADMIN_POINTS = [
+  'School dashboard with key figures',
+  'Classes, learners and enrolment',
+  'Teachers, departments and subject allocation',
+  'Report cards and results publishing',
+  'Results analysis and trends',
+];
+const TEACHER_POINTS = [
+  'Your own dashboard and classes',
+  'Daily attendance registers',
+  'Marks and SBA entry',
+  'Class performance at a glance',
+  'AI tools and your eFile',
+];
 
-    @keyframes cursorBlink {
-      0%, 100% {
-        opacity: 1;
-      }
-      50% {
-        opacity: 0;
-      }
-    }
+// Shared button looks (one line, tinted shadow, small press-down).
+const btnPrimary =
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap px-8 py-4 bg-blue-600 text-white rounded-xl font-semibold ' +
+  'shadow-lg shadow-blue-600/25 hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/30 hover:-translate-y-0.5 ' +
+  'active:translate-y-0 active:scale-[0.98] transition-all duration-200';
+const btnSecondary =
+  'inline-flex items-center justify-center whitespace-nowrap px-8 py-4 border-2 border-slate-300 bg-white/70 text-slate-800 ' +
+  'rounded-xl font-semibold hover:border-blue-600 hover:bg-blue-50 active:scale-[0.98] transition-all duration-200';
 
-    .animate-fadeInUp {
-      animation: fadeInUp 0.8s ease-out forwards;
-    }
-    
-    .animate-fadeIn {
-      animation: fadeIn 0.5s ease-out forwards;
-    }
-    
-    .animate-slideInLeft {
-      animation: slideInLeft 0.8s ease-out forwards;
-    }
-    
-    .animation-delay-100 {
-      animation-delay: 0.1s;
-    }
-    
-    .animation-delay-200 {
-      animation-delay: 0.2s;
-    }
-    
-    .animation-delay-300 {
-      animation-delay: 0.3s;
-    }
-    
-    .animation-delay-400 {
-      animation-delay: 0.4s;
-    }
-    
-    .typing-cursor::after {
-      content: '|';
-      animation: cursorBlink 1s infinite;
-      margin-left: 2px;
-      color: #3b82f6;
-    }
-  `;
+// Eased fade from white to the photo: many small steps, no hard edge.
+const EASED_FADE =
+  'linear-gradient(to right, rgb(255 255 255) 0%, rgb(255 255 255 / 0.97) 34%, rgb(255 255 255 / 0.91) 41%, ' +
+  'rgb(255 255 255 / 0.8) 47%, rgb(255 255 255 / 0.64) 53%, rgb(255 255 255 / 0.45) 59%, rgb(255 255 255 / 0.27) 65%, ' +
+  'rgb(255 255 255 / 0.13) 71%, rgb(255 255 255 / 0.04) 77%, rgb(255 255 255 / 0) 82%)';
+
+export default function Landing() {
+  const reduceMotion = usePrefersReducedMotion();
+  const typed = useTypingText(PHRASES, !reduceMotion);
+  const year = new Date().getFullYear();
 
   return (
     <>
-      <style>{animationStyles}</style>
+      <style>{`
+        @keyframes landingRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @keyframes landingBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        .landing-rise { animation: landingRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .landing-cursor::after { content: '|'; margin-left: 2px; color: rgb(37 99 235); animation: landingBlink 1s steps(1) infinite; }
+      `}</style>
+
       <Layout className="flex flex-col">
-        {/* Hero Section - Split Layout with Person Image */}
-        <section className="relative w-full min-h-screen overflow-hidden">
-          {/* Background Image with Right Alignment */}
-          <div 
-            className="absolute inset-0 bg-cover bg-no-repeat"
-            style={{
-              backgroundImage: 'url("/images/landingpage-bg.jpg")',
-              backgroundPosition: 'center right',
-              backgroundSize: 'cover'
-            }}
+        {/* ---------- Hero ---------- */}
+        <section className="relative w-full min-h-[calc(100svh-4rem)] overflow-hidden">
+          {/* Photo: the browser picks the size that fits the screen. */}
+          <img
+            src="/images/landingpage-bg-1920.jpg"
+            srcSet="/images/landingpage-bg-960.jpg 960w, /images/landingpage-bg-1920.jpg 1920w, /images/landingpage-bg.jpg 6016w"
+            sizes="100vw"
+            alt=""
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover object-right"
           />
-          
-          {/* Gradient Overlay - Left side fade for text readability */}
-          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-transparent" />
-          
-          {/* Content */}
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-screen flex items-center">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center w-full py-20">
-              
-              {/* LEFT SIDE - Text Content */}
-              <div className="space-y-8 animate-slideInLeft">
-                {/* Logo Badge */}
-                <div className="inline-flex items-center gap-2 bg-blue-50/80 backdrop-blur-sm px-4 py-2 rounded-full border border-blue-200 animate-fadeIn">
+          {/* Phones: a plain veil, so text stays readable over the photo. */}
+          <div className="absolute inset-0 bg-white/85 lg:hidden" />
+          {/* Computers: eased fade from the text side to the photo. */}
+          <div className="absolute inset-0 hidden lg:block" style={{ backgroundImage: EASED_FADE }} />
+
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[calc(100svh-4rem)] flex items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center w-full py-16 sm:py-20">
+              <div className="space-y-8 landing-rise">
+                <div className="inline-flex items-center gap-2 bg-blue-50/90 px-4 py-2 rounded-full border border-blue-200">
                   <span className="text-sm font-medium text-blue-700">Empowering Education</span>
                 </div>
-                
-                {/* Main Heading with Typing Animation */}
-                <div className="space-y-4">
-                  <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 leading-tight">
-                    Welcome to{' '}
-                    <span className="inline-block">
-                      <span className="text-blue-600 typing-cursor">
-                        {displayText}
+
+                <div className="space-y-5">
+                  <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 leading-tight text-balance">
+                    <span className="sr-only">Welcome to {SCHOOL_NAME}</span>
+                    <span aria-hidden="true">
+                      Welcome to
+                      {/* The hidden copy of the longest phrase keeps its space,
+                          so the page below never jumps while typing. */}
+                      <span className="grid">
+                        <span className="invisible col-start-1 row-start-1">{LONGEST}</span>
+                        <span className={`col-start-1 row-start-1 text-blue-600 ${reduceMotion ? '' : 'landing-cursor'}`}>
+                          {typed}
+                        </span>
                       </span>
                     </span>
                   </h1>
-                  
-                  <p className="text-lg sm:text-xl text-gray-700 max-w-lg leading-relaxed">
-                    A comprehensive Results Entry and Distribution System designed to simplify academic management for teachers and administrators.
+
+                  <p className="text-lg sm:text-xl text-slate-700 max-w-lg leading-relaxed text-pretty">
+                    Results, SBA, attendance and report cards for {SCHOOL_NAME}, in one place for teachers and
+                    administrators.
                   </p>
                 </div>
-                
-                {/* CTA Buttons */}
-                <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                  <Link
-                    to="/signup"
-                    className="px-8 py-4 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 text-center group"
-                  >
-                    <span className="flex items-center justify-center gap-2">
-                      Create Account
-                      <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                      </svg>
-                    </span>
+
+                <div className="flex flex-col sm:flex-row gap-4 pt-2">
+                  <Link to="/signup" className={`${btnPrimary} group`}>
+                    Create Account
+                    <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" />
                   </Link>
-                  <Link
-                    to="/signin"
-                    className="px-8 py-4 border-2 border-gray-300 text-gray-700 rounded-xl font-semibold hover:border-blue-600 hover:bg-blue-50 transition-all duration-300 text-center"
-                  >
+                  <Link to="/signin" className={btnSecondary}>
                     Sign In
                   </Link>
                 </div>
-                
-                {/* Stats or Trust Badge */}
-                <div className="flex items-center gap-6 pt-4 animate-fadeIn animation-delay-400">
-                  <div className="flex items-center gap-2">
-                    <div className="flex -space-x-2">
-                    </div>
-                  </div>
-                </div>
               </div>
-              
-              {/* RIGHT SIDE - Empty (image shows through) */}
+
+              {/* Right side left open: the photo shows through. */}
               <div className="hidden lg:block" />
             </div>
           </div>
         </section>
 
-        {/* Features Section */}
-        <section className="w-full py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-gray-50">
+        {/* ---------- Features ---------- */}
+        <section className="w-full py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-50">
           <div className="max-w-6xl mx-auto">
             <div className="text-center mb-12 sm:mb-16">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-                Powerful Features
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-900 mb-4 text-balance">
+                Everything the school runs on
               </h2>
-              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                Everything you need to manage results, track performance, and generate comprehensive reports
+              <p className="text-lg text-slate-600 max-w-2xl mx-auto text-pretty">
+                From the first mark entered to the report card in a parent's hands.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {/* Feature 1 */}
-              <div className="group p-6 sm:p-8 bg-white rounded-2xl border border-gray-200 hover:border-blue-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-200 transition-colors">
-                  <FileText className="text-blue-600" size={24} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+              {FEATURES.map(({ icon: Icon, title, text }) => (
+                <div
+                  key={title}
+                  className="group p-6 bg-white rounded-2xl border border-slate-200 transition-all duration-300 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5 hover:-translate-y-1"
+                >
+                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4 transition-colors group-hover:bg-blue-200">
+                    <Icon className="text-blue-600" size={24} aria-hidden="true" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-slate-900 mb-2">{title}</h3>
+                  <p className="text-slate-600 leading-relaxed text-pretty">{text}</p>
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Results Entry</h3>
-                <p className="text-gray-600 leading-relaxed">
-                  Teachers can easily input student grades with an intuitive interface. Track results by subject and class.
-                </p>
-              </div>
-
-              {/* Feature 2 */}
-              <div className="group p-6 sm:p-8 bg-white rounded-2xl border border-gray-200 hover:border-blue-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-200 transition-colors">
-                  <TrendingUp className="text-blue-600" size={24} />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Results Analysis</h3>
-                <p className="text-gray-600 leading-relaxed">
-                  Visualize grade distributions and performance trends with interactive charts and detailed analytics.
-                </p>
-              </div>
-
-              {/* Feature 3 */}
-              <div className="group p-6 sm:p-8 bg-white rounded-2xl border border-gray-200 hover:border-blue-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-200 transition-colors">
-                  <FileText className="text-blue-600" size={24} />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Report Cards</h3>
-                <p className="text-gray-600 leading-relaxed">
-                  Generate and download professional report cards. Support for bulk downloads and email distribution.
-                </p>
-              </div>
-
-              {/* Feature 4 */}
-              <div className="group p-6 sm:p-8 bg-white rounded-2xl border border-gray-200 hover:border-blue-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-200 transition-colors">
-                  <Users className="text-blue-600" size={24} />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Class Management</h3>
-                <p className="text-gray-600 leading-relaxed">
-                  Create classes and manage student enrollment. Assign teachers to classes with ease.
-                </p>
-              </div>
-
-              {/* Feature 5 */}
-              <div className="group p-6 sm:p-8 bg-white rounded-2xl border border-gray-200 hover:border-blue-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-200 transition-colors">
-                  <Users className="text-blue-600" size={24} />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Teacher Management</h3>
-                <p className="text-gray-600 leading-relaxed">
-                  Register teachers and assign them to classes and subjects they teach.
-                </p>
-              </div>
-
-              {/* Feature 6 */}
-              <div className="group p-6 sm:p-8 bg-white rounded-2xl border border-gray-200 hover:border-blue-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-200 transition-colors">
-                  <BarChart3 className="text-blue-600" size={24} />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Analytics Dashboard</h3>
-                <p className="text-gray-600 leading-relaxed">
-                  Monitor school performance with comprehensive dashboards showing key metrics and trends.
-                </p>
-              </div>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* User Types Section */}
-        <section className="w-full py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-gray-50">
+        {/* ---------- Roles ---------- */}
+        <section className="w-full py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-white">
           <div className="max-w-6xl mx-auto">
             <div className="text-center mb-12 sm:mb-16">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-                Tailored for Your Role
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-900 mb-4 text-balance">
+                Tailored for your role
               </h2>
-              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                Whether you're an administrator or teacher, get access to the tools you need
+              <p className="text-lg text-slate-600 max-w-2xl mx-auto text-pretty">
+                Whether you run the school or teach in it, you see the tools you need.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Admin Card */}
-              <div className="p-8 bg-gradient-to-br from-blue-50 to-white rounded-2xl border-2 border-blue-200 shadow-lg hover:shadow-xl transition-shadow">
+              {/* Administrator */}
+              <div className="flex flex-col p-8 bg-gradient-to-br from-blue-50 to-white rounded-2xl border-2 border-blue-200 shadow-lg shadow-blue-900/5">
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center">
-                    <Settings className="text-white" size={24} />
+                  <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center shadow-md shadow-blue-600/30">
+                    <Settings className="text-white" size={24} aria-hidden="true" />
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900">Administrator</h3>
+                  <h3 className="text-2xl font-bold text-slate-900">Administrator</h3>
                 </div>
-                <ul className="space-y-3 mb-8">
-                  <li className="flex items-start gap-3">
-                    <span className="text-blue-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">View school dashboard with key metrics</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-blue-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">Manage classes and student enrollment</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-blue-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">Manage teachers and subject assignments</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-blue-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">Generate report cards</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-blue-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">Analyze results and performance trends</span>
-                  </li>
+                <ul className="space-y-3 mb-8 flex-1">
+                  {ADMIN_POINTS.map(p => (
+                    <li key={p} className="flex items-start gap-3">
+                      <Check size={18} className="text-blue-600 mt-0.5 shrink-0" aria-hidden="true" />
+                      <span className="text-slate-700">{p}</span>
+                    </li>
+                  ))}
                 </ul>
                 <Link
                   to="/signup?type=admin"
-                  className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors text-center block"
+                  className="w-full whitespace-nowrap py-3 bg-blue-600 text-white rounded-lg font-semibold shadow-md shadow-blue-600/25 hover:bg-blue-700 active:scale-[0.98] transition-all text-center block"
                 >
                   Create Admin Account
                 </Link>
               </div>
 
-              {/* Teacher Card */}
-              <div className="p-8 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-gray-200 shadow-lg hover:shadow-xl transition-shadow">
+              {/* Teacher */}
+              <div className="flex flex-col p-8 bg-gradient-to-br from-slate-50 to-white rounded-2xl border-2 border-slate-200 shadow-lg shadow-slate-900/5">
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 bg-gray-600 rounded-lg flex items-center justify-center">
-                    <GraduationCap className="text-white" size={24} />
+                  <div className="w-12 h-12 bg-slate-800 rounded-lg flex items-center justify-center shadow-md shadow-slate-800/30">
+                    <GraduationCap className="text-white" size={24} aria-hidden="true" />
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900">Teacher</h3>
+                  <h3 className="text-2xl font-bold text-slate-900">Teacher</h3>
                 </div>
-                <ul className="space-y-3 mb-8">
-                  <li className="flex items-start gap-3">
-                    <span className="text-gray-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">Access teacher dashboard</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-gray-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">Track student attendance</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-gray-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">Enter student results and grades</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-gray-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">Analyze class performance</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-gray-600 font-bold mt-1">✓</span>
-                    <span className="text-gray-700">View detailed analytics</span>
-                  </li>
+                <ul className="space-y-3 mb-8 flex-1">
+                  {TEACHER_POINTS.map(p => (
+                    <li key={p} className="flex items-start gap-3">
+                      <Check size={18} className="text-slate-700 mt-0.5 shrink-0" aria-hidden="true" />
+                      <span className="text-slate-700">{p}</span>
+                    </li>
+                  ))}
                 </ul>
                 <Link
                   to="/signup?type=teacher"
-                  className="w-full py-3 border-2 border-gray-600 text-gray-900 rounded-lg font-semibold hover:bg-gray-100 transition-colors text-center block"
+                  className="w-full whitespace-nowrap py-3 border-2 border-slate-800 text-slate-900 rounded-lg font-semibold hover:bg-slate-100 active:scale-[0.98] transition-all text-center block"
                 >
                   Create Teacher Account
                 </Link>
@@ -380,25 +321,25 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* CTA Section */}
+        {/* ---------- Call to action ---------- */}
         <section className="w-full py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-blue-600 to-blue-700">
           <div className="max-w-4xl mx-auto text-center space-y-6">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white">
-              Ready to transform academic management?
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white text-balance">
+              Ready when you are
             </h2>
-            <p className="text-lg text-blue-100 max-w-2xl mx-auto">
-              Join thousands of educators using KalaboBoarding-SRS
+            <p className="text-lg text-blue-100 max-w-2xl mx-auto text-pretty">
+              Built for the teachers and administrators of {SCHOOL_NAME}.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
               <Link
                 to="/signup"
-                className="px-8 py-3.5 bg-white text-blue-600 rounded-xl font-semibold hover:bg-gray-100 transition-all duration-300 shadow-lg hover:shadow-xl text-center"
+                className="inline-flex items-center justify-center whitespace-nowrap px-8 py-3.5 bg-white text-blue-700 rounded-xl font-semibold shadow-lg shadow-blue-900/30 hover:bg-blue-50 active:scale-[0.98] transition-all duration-200"
               >
-                Get Started Now
+                Get Started
               </Link>
               <Link
                 to="/signin"
-                className="px-8 py-3.5 border-2 border-white text-white rounded-xl font-semibold hover:bg-white/10 transition-colors duration-300 text-center"
+                className="inline-flex items-center justify-center whitespace-nowrap px-8 py-3.5 border-2 border-white text-white rounded-xl font-semibold hover:bg-white/10 active:scale-[0.98] transition-all duration-200"
               >
                 Sign In
               </Link>
@@ -406,9 +347,10 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Footer */}
-        <footer className="w-full py-8 px-4 sm:px-6 lg:px-8 bg-gray-900 text-gray-400 text-center border-t border-gray-800">
-          <p>&copy; 2026 KalaboBoarding-SRS. All rights reserved.</p>
+        <footer className="w-full py-8 px-4 sm:px-6 lg:px-8 bg-slate-900 text-slate-400 text-center text-sm">
+          <p>
+            &copy; {year} {SCHOOL_NAME}. All rights reserved.
+          </p>
         </footer>
       </Layout>
     </>

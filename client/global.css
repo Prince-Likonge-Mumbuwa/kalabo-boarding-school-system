@@ -130,6 +130,33 @@
     overflow-x: auto;
     white-space: pre;
   }
+
+  /* Polish (landing / sign-in pass) -------------------------------------- */
+
+  /* Pages never scroll sideways on a phone. `clip` (not `hidden`) keeps the
+     sticky header working; wide tables still scroll inside their own box. */
+  body {
+    overflow-x: clip;
+  }
+
+  /* A clear focus ring for keyboard users. :where() has no weight, so any
+     component that styles its own focus (e.g. inputs with a ring) keeps it. */
+  :where(a, button, summary, [role="button"], input[type="checkbox"], input[type="radio"]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* People who ask their phone for less motion get none. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /* Neumorphic and Glassmorphic utilities */
