@@ -3,76 +3,17 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
 import { useAuth } from '@/hooks/useAuth';
-import { Mail, Lock, ArrowRight, Eye, EyeOff, XCircle, AlertCircle, CheckCircle } from 'lucide-react';
+import { Mail, Lock, ArrowRight, Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react';
 import { SCHOOL_LOGO_URL } from '@/lib/schoolLogo';
 
-// Modal Dialog Component
-interface DialogProps {
-  isOpen: boolean;
-  type: 'error' | 'info' | 'success';
-  title: string;
-  message: string;
-  onClose: () => void;
-}
-
-const DialogModal = ({ isOpen, type, title, message, onClose }: DialogProps) => {
-  if (!isOpen) return null;
-
-  const getStyles = () => {
-    switch(type) {
-      case 'error':
-        return {
-          icon: <XCircle size={28} className="text-red-500" />,
-          bgColor: 'bg-red-50',
-          borderColor: 'border-red-200',
-          buttonColor: 'bg-red-600 hover:bg-red-700'
-        };
-      case 'success':
-        return {
-          icon: <CheckCircle size={28} className="text-green-500" />,
-          bgColor: 'bg-green-50',
-          borderColor: 'border-green-200',
-          buttonColor: 'bg-green-600 hover:bg-green-700'
-        };
-      case 'info':
-      default:
-        return {
-          icon: <AlertCircle size={28} className="text-blue-500" />,
-          bgColor: 'bg-blue-50',
-          borderColor: 'border-blue-200',
-          buttonColor: 'bg-blue-600 hover:bg-blue-700'
-        };
-    }
-  };
-
-  const styles = getStyles();
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className={`w-full max-w-md rounded-2xl ${styles.bgColor} border ${styles.borderColor} shadow-2xl transform transition-all duration-300 scale-100`}>
-        <div className="p-6">
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0">
-              {styles.icon}
-            </div>
-            <div className="flex-1">
-              <h3 className="text-lg font-semibold text-gray-900 mb-1">{title}</h3>
-              <p className="text-gray-600 whitespace-pre-line">{message}</p>
-            </div>
-          </div>
-          <div className="mt-6 flex justify-end">
-            <button
-              onClick={onClose}
-              className={`px-6 py-2.5 text-white font-medium rounded-lg transition-colors duration-300 ${styles.buttonColor}`}
-            >
-              OK
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+// Polish pass (Dec 2026), what changed and why:
+//   • Errors show in words right above the button (no pop-up to dismiss), and
+//     are read out by screen readers (role="alert").
+//   • "Caps Lock is on" warning while typing the password.
+//   • Labels are linked to their boxes (tap the label to focus the box).
+//   • The photo comes in three sizes and no longer uses background-attachment
+//     fixed, which is jerky or broken on phones; the page uses 100svh.
+//   • Clear focus rings, one-line button, blue-tinted shadow.
 
 export default function SignIn() {
   const [formData, setFormData] = useState({
@@ -89,17 +30,9 @@ export default function SignIn() {
   // const [unverifiedEmail, setUnverifiedEmail] = useState('');
   // const [resendLoading, setResendLoading] = useState(false);
 
-  const [dialog, setDialog] = useState<{
-    isOpen: boolean;
-    type: 'error' | 'info' | 'success';
-    title: string;
-    message: string;
-  }>({
-    isOpen: false,
-    type: 'error',
-    title: '',
-    message: ''
-  });
+  // The sign-in problem, shown in words above the button (empty = none).
+  const [error, setError] = useState('');
+  const [capsLock, setCapsLock] = useState(false);
 
   const { login, user, isAuthenticated } = useAuth(); // Removed resendVerificationEmail
   const navigate = useNavigate();
@@ -129,6 +62,7 @@ export default function SignIn() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    if (error) setError('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -138,12 +72,7 @@ export default function SignIn() {
     // setShowResendVerification(false);
 
     if (!formData.email || !formData.password) {
-      setDialog({
-        isOpen: true,
-        type: 'error',
-        title: 'Missing Information',
-        message: 'Please enter both email and password'
-      });
+      setError('Enter both your email address and your password.');
       setLoading(false);
       return;
     }
@@ -179,12 +108,7 @@ export default function SignIn() {
       */
 
       // EMAIL VERIFICATION DISABLED: Simplified error handling
-      setDialog({
-        isOpen: true,
-        type: 'error',
-        title: 'Login Failed',
-        message: err.message || 'Unable to sign in. Please check your credentials.'
-      });
+      setError(err.message || 'Unable to sign in. Please check your email and password.');
       setLoading(false);
     }
   };
@@ -217,10 +141,6 @@ export default function SignIn() {
     }
   };
   */
-
-  const handleDialogClose = () => {
-    setDialog(prev => ({ ...prev, isOpen: false }));
-  };
 
   const handleForgotPassword = () => {
     navigate('/forgot-password', { state: { email: formData.email } });
@@ -284,29 +204,22 @@ export default function SignIn() {
     <>
       <style>{animationStyles}</style>
 
-      <DialogModal
-        isOpen={dialog.isOpen}
-        type={dialog.type}
-        title={dialog.title}
-        message={dialog.message}
-        onClose={handleDialogClose}
-      />
-
-      <Layout className="relative min-h-screen overflow-hidden">
-        {/* Background Image with Overlay */}
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: 'url("/images/signin-bg.jpg")',
-            backgroundAttachment: 'fixed'
-          }}
+      <Layout className="relative min-h-[calc(100svh-4rem)] overflow-hidden">
+        {/* Background photo: the browser picks the size that fits the screen. */}
+        <img
+          src="/images/signin-bg-1920.jpg"
+          srcSet="/images/signin-bg-960.jpg 960w, /images/signin-bg-1920.jpg 1920w, /images/signin-bg.jpg 5120w"
+          sizes="100vw"
+          alt=""
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
         />
 
         {/* Dark Gradient Overlay - Better contrast for glass morphism */}
         <div className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/50 to-black/60 backdrop-blur-[1px]" />
 
         {/* Content */}
-        <div className="relative z-10 flex items-center justify-center min-h-screen py-8 px-4">
+        <div className="relative z-10 flex items-center justify-center min-h-[calc(100svh-4rem)] py-8 px-4">
           <div className="w-full max-w-md mx-auto">
             {/* Header with School Logo - Larger, no animation */}
             <div className="text-center mb-8 animate-fadeInUp">
@@ -356,12 +269,13 @@ export default function SignIn() {
               <form onSubmit={handleSubmit} className="space-y-5">
                 {/* Email */}
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-200">
+                  <label htmlFor="signin-email" className="block text-sm font-medium text-gray-100">
                     Email Address
                   </label>
                   <div className="relative group">
                     <Mail className="absolute left-3 top-3.5 text-gray-300 group-focus-within:text-blue-400 transition-colors" size={20} />
                     <input
+                      id="signin-email"
                       type="email"
                       name="email"
                       value={formData.email}
@@ -377,12 +291,13 @@ export default function SignIn() {
 
                 {/* Password */}
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-200">
+                  <label htmlFor="signin-password" className="block text-sm font-medium text-gray-100">
                     Password
                   </label>
                   <div className="relative group">
                     <Lock className="absolute left-3 top-3.5 text-gray-300 group-focus-within:text-blue-400 transition-colors" size={20} />
                     <input
+                      id="signin-password"
                       type={showPassword ? 'text' : 'password'}
                       name="password"
                       value={formData.password}
@@ -392,6 +307,10 @@ export default function SignIn() {
                       required
                       disabled={loading}
                       autoComplete="current-password"
+                      onKeyUp={e => setCapsLock(e.getModifierState?.('CapsLock') ?? false)}
+                      onKeyDown={e => setCapsLock(e.getModifierState?.('CapsLock') ?? false)}
+                      onBlur={() => setCapsLock(false)}
+                      aria-describedby={capsLock ? 'signin-caps' : undefined}
                     />
                     <button
                       type="button"
@@ -403,6 +322,11 @@ export default function SignIn() {
                       {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                     </button>
                   </div>
+                  {capsLock && (
+                    <p id="signin-caps" className="text-sm text-amber-200 flex items-center gap-1.5">
+                      <AlertCircle size={15} aria-hidden="true" /> Caps Lock is on
+                    </p>
+                  )}
                 </div>
 
                 {/* Forgot Password Link */}
@@ -444,11 +368,23 @@ export default function SignIn() {
                 )}
                 */}
 
+                {/* What went wrong, in words (read out by screen readers) */}
+                {error && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-500/20 border border-red-400/50 text-red-50 text-sm"
+                  >
+                    <AlertCircle size={18} className="shrink-0 mt-0.5 text-red-200" aria-hidden="true" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
                 {/* Submit Button */}
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full mt-6 py-3.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 group relative shadow-lg hover:shadow-xl disabled:from-gray-500 disabled:to-gray-600 disabled:cursor-not-allowed"
+                  aria-busy={loading}
+                  className="w-full mt-6 py-3.5 whitespace-nowrap bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 group relative shadow-lg shadow-blue-950/40 hover:shadow-xl hover:shadow-blue-950/50 active:scale-[0.98] disabled:from-gray-500 disabled:to-gray-600 disabled:cursor-not-allowed disabled:active:scale-100"
                 >
                   {loading ? (
                     <div className="flex items-center gap-2">
@@ -485,7 +421,7 @@ export default function SignIn() {
 
             {/* Footer Note */}
             <div className="text-center mt-8 animate-fadeInUp animation-delay-200">
-              <p className="text-gray-300/80 text-xs">
+              <p className="text-gray-200 text-sm">
                 Secure access for authorized users only
               </p>
             </div>
@@ -494,4 +430,4 @@ export default function SignIn() {
       </Layout>
     </>
   );
-}
+}
