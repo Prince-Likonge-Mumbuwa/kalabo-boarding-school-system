@@ -15,6 +15,7 @@
 
 import type { PortalChild, PortalReportCard, PortalSponsorCode } from './portalApi';
 import type { SponsorReports } from './guidanceService';
+import type { PortalRepeatNotice } from './repeatNotice';
 
 const toChild = (l: { id: string; studentId?: string; fullName?: string; name?: string; className?: string }): PortalChild => ({
   id: l.id,
@@ -40,6 +41,21 @@ export const portalDirect = {
       markMissing: true,
       publicView: true,
     });
+  },
+
+  /** Repeat notices (Year Transition → Tell parents) for this guardian's children. */
+  async repeatNotices(phone: string): Promise<PortalRepeatNotice[]> {
+    const children = await portalDirect.parentChildren(phone);
+    if (children.length === 0) return [];
+    const { portalNotices } = await import('./repeatNoticeService');
+    return portalNotices(children.map(c => c.id));
+  },
+
+  /** The parent agrees (or not) that the child repeats, with the code from the SMS. */
+  async repeatConsent(phone: string, learnerId: string, year: number, code: string, decision: 'agreed' | 'refused'): Promise<PortalRepeatNotice> {
+    const children = await portalDirect.parentChildren(phone);
+    const { portalConsent } = await import('./repeatNoticeService');
+    return portalConsent(children.map(c => c.id), learnerId, year, code, decision);
   },
 
   async sponsorCheck(code: string): Promise<PortalSponsorCode> {

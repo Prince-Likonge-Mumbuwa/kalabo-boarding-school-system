@@ -20,6 +20,7 @@ import { Layout } from '@/components/Layout';
 import type { ReportCardData } from '@/services/resultsService';
 import { portalApi, PortalError, type PortalChild } from '@/services/portalApi';
 import { generateReportCardPDF } from '@/services/pdf/reportCardPDFLib';
+import { PortalRepeatNotices } from '@/components/repeat/PortalRepeatNotices';
 import { getCurrentAcademicTerm, type TermName } from '@/utils/academicTerm';
 import {
   Phone,
@@ -448,6 +449,9 @@ const ParentPortal = () => {
                   </div>
                 )}
 
+                {/* Repeat notices: the reason and Agree / Do not agree (components/repeat/PortalRepeatNotices.tsx) */}
+                {children.length > 0 && searchedPhone && <PortalRepeatNotices phone={searchedPhone} />}
+
                 {/* Term/year + View Results */}
                 {selectedChild && (
                   <div className="mt-6 bg-white/15 backdrop-blur-xl rounded-2xl shadow-2xl p-6 border border-white/30 animate-fadeInUp">
@@ -729,4 +733,4 @@ const ParentPortal = () => {
   );
 };
 
-export default ParentPortal;
+export default ParentPortal;

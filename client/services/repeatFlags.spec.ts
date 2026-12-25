@@ -11,22 +11,22 @@ function year(studentId: string, pct: Record<string, number>): ResultRow[] {
 }
 
 describe('findRepeaters', () => {
-  it('flags a learner who failed five subjects (more than four)', () => {
-    const f = findRepeaters(year('a', { Maths: 20, English: 30, Biology: 35, Chemistry: 25, Physics: 39, Geography: 60, Civics: 55 })).get('a')!;
+  it('flags a learner who failed six subjects (more than five)', () => {
+    const f = findRepeaters(year('a', { Maths: 20, English: 30, Biology: 35, Chemistry: 25, Physics: 39, Geography: 38, Civics: 55 })).get('a')!;
     expect(f.shouldRepeat).toBe(true);
-    expect(describeFlag(f)).toBe('Failed 5 of 7 subjects');
-    expect(failedSubjectsText(f)).toBe('Maths 20%, Chemistry 25%, English 30%, Biology 35%, Physics 39%');
+    expect(describeFlag(f)).toBe('Failed 6 of 7 subjects');
+    expect(failedSubjectsText(f)).toBe('Maths 20%, Chemistry 25%, English 30%, Biology 35%, Geography 38%, Physics 39%');
   });
 
-  it('four failed subjects is not enough', () => {
-    const f = findRepeaters(year('a', { Maths: 20, English: 30, Biology: 35, Chemistry: 25, Physics: 40, Geography: 60 })).get('a')!;
-    expect(f.failed).toHaveLength(4);
+  it('five failed subjects is not enough', () => {
+    const f = findRepeaters(year('a', { Maths: 20, English: 30, Biology: 35, Chemistry: 25, Physics: 39, Geography: 40 })).get('a')!;
+    expect(f.failed).toHaveLength(5);
     expect(f.shouldRepeat).toBe(false);
   });
 
   it('a subject is judged on its year average, not on single tests', () => {
     // Maths: 30 in Term 1, 50 in Term 2 and 3 → average 43 → passed.
-    const rows = year('a', { English: 10, Biology: 10, Chemistry: 10, Physics: 10, Civics: 10 })
+    const rows = year('a', { English: 10, Biology: 10, Chemistry: 10, Physics: 10, Civics: 10, Geography: 10 })
       .concat(TESTS.map(([term, examType]) => ({ studentId: 'a', subjectId: 'maths', subjectName: 'Maths', term, examType, marks: term === 'Term 1' ? 30 : 50, totalMarks: 100 })));
     const f = findRepeaters(rows).get('a')!;
     expect(f.failed.map(s => s.subjectName)).not.toContain('Maths');

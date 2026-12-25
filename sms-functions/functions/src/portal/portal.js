@@ -19,6 +19,9 @@
 //   sponsorCheck   { code }                        { code: {...} }
 //   sponsorReports { code }                        { reports: {...} }
 //   sponsorRedeem  { code }                        { ok: true }
+//   parentRepeatNotices { phone }                  { notices: [...] }  repeat notices of the guardian's children
+//   parentRepeatConsent { phone, learnerId, year,  { notice }          the parent agrees / does not agree;
+//                         code, decision }                             `code` is the one in the school's SMS
 //
 // Every error is an HttpsError whose message is a full sentence ending in a
 // full stop: portalApi treats a bare word ("internal") as "the function is
@@ -106,6 +109,24 @@ const actions = {
     // portalDirect also checks that the learner belongs to this phone number.
     const reportCard = await c.portalDirect.parentReport(phone, learnerId, term, year);
     return { reportCard: reportCard ?? null };
+  },
+
+  async parentRepeatNotices(data) {
+    return { notices: await loadCore().portalDirect.repeatNotices(needPhone(data)) };
+  },
+
+  async parentRepeatConsent(data) {
+    const phone = needPhone(data);
+    const learnerId = str(data.learnerId, 128);
+    if (!learnerId) throw new HttpsError('invalid-argument', 'Please choose a learner.');
+    const year = Number(data.year);
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new HttpsError('invalid-argument', 'Please refresh the page and try again.');
+    const code = str(data.code, 20);
+    if (!code) throw new HttpsError('invalid-argument', 'Please enter the code from the SMS the school sent you.');
+    const decision = data.decision === 'agreed' || data.decision === 'refused' ? data.decision : null;
+    if (!decision) throw new HttpsError('invalid-argument', 'Please choose Agree or Do not agree.');
+    const notice = await loadCore().portalDirect.repeatConsent(phone, learnerId, year, code, decision);
+    return { notice };
   },
 
   async sponsorCheck(data) {
