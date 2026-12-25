@@ -16,6 +16,11 @@
 
 export interface TopoPoint { x: number; y: number }
 export interface TopoFeature { id: string; kind: string; name: string; x: number; y: number; height: number }
+export type LandKind = 'woodland' | 'swamp' | 'plantation';
+export interface LandUse { kind: LandKind; name: string; crop?: string; cells: number[] }
+/** Land use is kept on a grid of 0.1 km cells. */
+export const CELL = 0.1;
+
 export interface TopoMap {
   seed: number;
   /** Size in kilometres (one grid square = 1 km). */
@@ -35,6 +40,8 @@ export interface TopoMap {
   dam: { wall: [TopoPoint, TopoPoint]; water: TopoPoint[] } | null;
   features: TopoFeature[];
   drainage: string;
+  /** Land use (added in round 6): each region is a set of 0.1 km cells, cell index = j·80 + i. */
+  landUse: LandUse[];
   settlement: { town: string; rural: string };
   names: { town: string; sheet: string };
 }
@@ -259,12 +266,208 @@ export function buildTopo(seed: number): TopoMap {
       water: [{ x: p.x + ux * 0.12, y: p.y + uy * 0.12 }, { x: prv.x + ux * 0.16, y: prv.y + uy * 0.16 }, { x: prv.x - ux * 0.16, y: prv.y - uy * 0.16 }, { x: p.x - ux * 0.12, y: p.y - uy * 0.12 }] };
     add('dam', `${name(r, 2)} Dam`, p.x, p.y);
   }
-  return {
-    seed, w, h, e0, n0, vi, step, z, rivers, road: smoothRoute(road), track, railway: smoothRoute(railway), huts, buildings, dam, features,
+  return addLandUse({
+    seed, w, h, e0, n0, vi, step, z, rivers, road: smoothRoute(road), track, railway: smoothRoute(railway), huts, buildings, dam, features, landUse: [],
     drainage: radial ? 'radial (streams flow outwards from the central hill)' : 'dendritic (tributaries join the main river like the branches of a tree)',
     settlement: { town: 'nucleated (clustered)', rural: linear ? 'linear (along the road)' : 'dispersed (scattered)' },
     names: { town: townName, sheet: `${townName} ${['SE', 'NW', 'NE', 'SW'][Math.floor(r() * 4)]}` },
+  });
+}
+
+// ── Land use: a swamp on the flat valley floor of the main river, woodland round a hill
+// away from the town, and an estate on gentle ground near water. It has its own random
+// numbers, so the rivers, roads and features of a seed are the same as before. ──
+function addLandUse(m: TopoMap): TopoMap {
+  const r = rng((m.seed * 7919 + 104729) % 2147483647 || 1);
+  const ni = Math.round(m.w / CELL), nj = Math.round(m.h / CELL);
+  const centre = (k: number): TopoPoint => ({ x: ((k % ni) + 0.5) * CELL, y: (Math.floor(k / ni) + 0.5) * CELL });
+  // Cells close to a line (rivers, road, railway) or to buildings.
+  const near = (lines: TopoPoint[][], d: number) => {
+    const out = new Uint8Array(ni * nj), rc = Math.ceil(d / CELL) + 1;
+    for (const pts of lines) for (const p of pts) {
+      const ci = Math.floor(p.x / CELL), cj = Math.floor(p.y / CELL);
+      for (let a = ci - rc; a <= ci + rc; a++) for (let b = cj - rc; b <= cj + rc; b++) {
+        if (a < 0 || b < 0 || a >= ni || b >= nj) continue;
+        const c = centre(b * ni + a);
+        if (Math.hypot(c.x - p.x, c.y - p.y) <= d) out[b * ni + a] = 1;
+      }
+    }
+    return out;
   };
+  const featNear = near([m.features.map((f) => ({ x: f.x, y: f.y }))], 0.14), damNear = near(m.dam ? [m.dam.water, m.dam.wall] : [], 0.35), riverNear = near(m.rivers.map((rv) => rv.pts), 0.07), roadNear = near([m.road, m.railway, m.track], 0.08), townNear = near([m.buildings], 0.25), hutNear = near([m.huts], 0.06);
+  const taken = new Uint8Array(ni * nj);
+  const slope = (x: number, y: number) => Math.hypot(heightAt(m, x + 0.05, y) - heightAt(m, x - 0.05, y), heightAt(m, x, y + 0.05) - heightAt(m, x, y - 0.05)) / 0.1;
+  const town = m.buildings.length ? { x: m.buildings.reduce((t, p) => t + p.x, 0) / m.buildings.length, y: m.buildings.reduce((t, p) => t + p.y, 0) / m.buildings.length } : { x: m.w / 2, y: m.h / 2 };
+  const keep = (kind: LandKind, nm: string, cells: number[], crop?: string) => { if (cells.length >= 40) { cells.forEach((k) => (taken[k] = 1)); m.landUse.push({ kind, name: nm, cells, crop }); } };
+
+  // Swamp: the flattest 2–3 km stretch of the main river, away from the town and the edge.
+  const main = m.rivers.find((rv) => rv.main);
+  if (main && main.pts.length > 40) {
+    const P = main.pts, cum = [0];
+    for (let k = 1; k < P.length; k++) cum.push(cum[k - 1] + Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y));
+    const span = 2.4 + r() * 1.2;
+    let best = -1, bestDrop = Infinity;
+    for (let s0 = 0; s0 < P.length; s0 += 4) {
+      let e = s0; while (e < P.length - 1 && cum[e] - cum[s0] < span) e++;
+      if (cum[e] - cum[s0] < span * 0.9) break;
+      const seg = P.slice(s0, e + 1);
+      if (seg.some((p) => Math.hypot(p.x - town.x, p.y - town.y) < 0.9 || p.x < 0.3 || p.y < 0.3 || p.x > m.w - 0.3 || p.y > m.h - 0.3)) continue;
+      const drop = (heightAt(m, P[s0].x, P[s0].y) - heightAt(m, P[e].x, P[e].y)) / span;
+      if (drop < bestDrop) { bestDrop = drop; best = s0; }
+    }
+    if (best >= 0) {
+      let e = best; while (e < P.length - 1 && cum[e] - cum[best] < span) e++;
+      const set = new Set<number>(), ph = r() * 6.28;
+      for (let k = best; k <= e; k++) {
+        const t = (cum[k] - cum[best]) / span, wd = 0.16 + 0.34 * Math.sin(Math.PI * t) * (0.85 + 0.3 * Math.sin(9 * t + ph));
+        const hr = heightAt(m, P[k].x, P[k].y), ci = Math.floor(P[k].x / CELL), cj = Math.floor(P[k].y / CELL), rc = Math.ceil(wd / CELL);
+        for (let a = ci - rc; a <= ci + rc; a++) for (let b = cj - rc; b <= cj + rc; b++) {
+          if (a < 0 || b < 0 || a >= ni || b >= nj) continue;
+          const kk = b * ni + a, c = centre(kk);
+          if (Math.hypot(c.x - P[k].x, c.y - P[k].y) <= wd && heightAt(m, c.x, c.y) <= hr + 30 && !roadNear[kk] && !townNear[kk] && !damNear[kk]) set.add(kk);
+        }
+      }
+      keep('swamp', `${main.name} Swamp`, [...set]);
+    }
+  }
+  // Woodland: round the hill farthest from the town.
+  const hills = m.features.filter((f) => f.kind === 'trig' || f.kind === 'spot-height').sort((a, b) => Math.hypot(b.x - town.x, b.y - town.y) - Math.hypot(a.x - town.x, a.y - town.y));
+  const hill = hills.find((f) => Math.hypot(f.x - town.x, f.y - town.y) > 1.6);
+  if (hill) {
+    const R0 = 1.0 + r() * 0.5, p1 = r() * 6.28, p2 = r() * 6.28, cells: number[] = [];
+    for (let k = 0; k < ni * nj; k++) {
+      const c = centre(k), dx = c.x - hill.x, dy = c.y - hill.y;
+      if (Math.abs(dx) > 1.6 * R0 || Math.abs(dy) > 1.6 * R0) continue;
+      const th = Math.atan2(dy, dx);
+      const R = R0 * (1 + 0.28 * Math.sin(3 * th + p1) + 0.14 * Math.sin(5 * th + p2));
+      if (Math.hypot(dx, dy) <= R && !taken[k] && !damNear[k] && !featNear[k] && !roadNear[k] && !townNear[k] && !hutNear[k]) cells.push(k);
+    }
+    keep('woodland', `${name(r, 2)} Forest Reserve`, cells);
+  }
+  // Estate: a rectangle on gentle ground within reach of water, clear of the town, huts and roads.
+  const crop = ['Sugar', 'Tobacco', 'Coffee', 'Citrus'][Math.floor(r() * 4)];
+  const water = [...(main?.pts ?? []), ...(m.dam?.water ?? [])];
+  let bestE: number[] | null = null, bestScore = Infinity;
+  for (let t = 0; t < 160; t++) {
+    const cx2 = 1 + r() * (m.w - 2), cy2 = 0.9 + r() * (m.h - 1.8), a = 0.85 + r() * 0.45, b = 0.55 + r() * 0.3, ang = (r() - 0.5) * 0.5;
+    const dTown = Math.hypot(cx2 - town.x, cy2 - town.y), dWater = water.length ? Math.min(...water.map((p) => Math.hypot(p.x - cx2, p.y - cy2))) : 0;
+    if (dTown < 1.3 || dWater > 1.4) continue;
+    const cells: number[] = [];
+    let bad = 0, sl = 0;
+    const box = Math.ceil((a + b) / CELL) + 1, i0 = Math.floor(cx2 / CELL), j0 = Math.floor(cy2 / CELL);
+    for (let bj = Math.max(0, j0 - box); bj < Math.min(nj, j0 + box); bj++) for (let bi = Math.max(0, i0 - box); bi < Math.min(ni, i0 + box); bi++) {
+      const k = bj * ni + bi, c = centre(k), dx = c.x - cx2, dy = c.y - cy2, u = dx * Math.cos(ang) + dy * Math.sin(ang), v = -dx * Math.sin(ang) + dy * Math.cos(ang);
+      if (Math.abs(u) > a || Math.abs(v) > b) continue;
+      if (taken[k] || townNear[k] || damNear[k] || featNear[k] || c.x < 0.1 || c.y < 0.1 || c.x > m.w - 0.1 || c.y > m.h - 0.1) { bad += 3; continue; }
+      if (hutNear[k] || roadNear[k]) bad++;
+      if (riverNear[k] || roadNear[k]) continue;
+      cells.push(k); sl += slope(c.x, c.y);
+    }
+    if (cells.length < 120) continue;
+    const score = sl / cells.length + bad * 4;
+    if (score < bestScore) { bestScore = score; bestE = cells; }
+  }
+  if (bestE) keep('plantation', `${name(r, 2)} ${crop} Estate`, bestE, crop);
+  return m;
+}
+
+/** What each kind of land use is called in a key and an answer. */
+export const LAND_WORDS: Record<LandKind, { key: string; veg: string; use: string }> = {
+  woodland: { key: 'Woodland', veg: 'woodland (forest)', use: 'forestry / a forest reserve (conservation, timber)' },
+  swamp: { key: 'Swamp', veg: 'swamp (marsh) vegetation', use: 'none - waterlogged land (fishing, reeds, grazing in the dry season)' },
+  plantation: { key: 'Plantation', veg: 'plantation (estate crops)', use: 'commercial farming on an estate' },
+};
+
+/** Area of a region: exact, by counting squares (full + half the part squares), the squares it covers and the square it covers most. */
+export function landArea(m: TopoMap, lu: LandUse) {
+  const ni = Math.round(m.w / CELL), per = Math.round(1 / CELL) ** 2;
+  const count = new Map<string, number>();
+  for (const k of lu.cells) { const i = k % ni, j = Math.floor(k / ni); const key = `${Math.floor(i * CELL + 1e-9)},${Math.floor(j * CELL + 1e-9)}`; count.set(key, (count.get(key) ?? 0) + 1); }
+  let full = 0, part = 0, top = '', topN = 0;
+  const squares: string[] = [];
+  for (const [key, c] of count) {
+    const [gx, gy] = key.split(',').map(Number), sq = gridSquare(m, { x: gx + 0.5, y: gy + 0.5 });
+    if (c >= 0.95 * per) full++; else if (c >= 0.05 * per) part++;
+    if (c >= 0.05 * per) squares.push(sq);
+    if (c > topN) { topN = c; top = sq; }
+  }
+  const exact = lu.cells.length * CELL * CELL, est = full + part / 2;
+  const lo = Math.max(0.5, Math.floor(Math.min(exact, est) * 2) / 2 - 0.5), hi = Math.ceil(Math.max(exact, est) * 2) / 2 + 0.5;
+  return { exact: Math.round(exact * 10) / 10, full, part, est, lo, hi, squares: squares.sort(), top };
+}
+
+// ── Cross-section between two features: chosen from the map, the same every time ──
+export interface Section { a: TopoFeature; b: TopoFeature; len: number; xs: number[]; hs: number[]; crossings: { what: string; at: number }[] }
+function crossAt(a: TopoPoint, b: TopoPoint, line: TopoPoint[]): number[] {
+  const out: number[] = [], L = Math.hypot(b.x - a.x, b.y - a.y);
+  for (let k = 1; k < line.length; k++) {
+    const p = line[k - 1], q = line[k], d = (b.x - a.x) * (q.y - p.y) - (b.y - a.y) * (q.x - p.x);
+    if (Math.abs(d) < 1e-12) continue;
+    const t = ((p.x - a.x) * (q.y - p.y) - (p.y - a.y) * (q.x - p.x)) / d, u = ((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / d;
+    if (t > 0.02 && t < 0.98 && u >= 0 && u <= 1) out.push(t * L);
+  }
+  return out.filter((x, i, arr) => !arr.slice(0, i).some((y) => Math.abs(y - x) < 0.15));
+}
+export function sectionOf(m: TopoMap): Section | null {
+  const cand = m.features.filter((f) => ['trig', 'spot-height', 'school', 'dip-tank', 'quarry'].includes(f.kind));
+  const main = m.rivers.find((rv) => rv.main);
+  let best: [TopoFeature, TopoFeature] | null = null, bestS = -Infinity;
+  for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
+    const a = cand[i], b = cand[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d < 3.2 || d > 6.8) continue;
+    const s = (main && crossAt(a, b, main.pts).length ? 2 : 0) + (crossAt(a, b, m.road).length ? 1 : 0) + (a.kind === 'trig' || b.kind === 'trig' ? 0.5 : 0) - Math.abs(d - 5) * 0.3 + Math.abs(a.height - b.height) / 400;
+    if (s > bestS) { bestS = s; best = a.x <= b.x ? [a, b] : [b, a]; }
+  }
+  if (!best) return null;
+  const [a, b] = best, len = Math.hypot(a.x - b.x, a.y - b.y), n = Math.max(2, Math.round(len / 0.05));
+  const xs: number[] = [], hs: number[] = [];
+  for (let k = 0; k <= n; k++) { const t = k / n; xs.push(t * len); hs.push(heightAt(m, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y))); }
+  hs[0] = a.height; hs[n] = b.height;
+  const crossings: Section['crossings'] = [];
+  for (const rv of [...m.rivers].sort((p, q) => +q.main - +p.main)) for (const at of crossAt(a, b, rv.pts)) {
+    if (crossings.some((c) => Math.abs(c.at - at) < 0.2)) continue; // where a stream joins the river, name the river once
+    crossings.push({ what: rv.name ? `the ${rv.name}${rv.main ? ' River' : ' stream'}` : 'a stream', at });
+  }
+  for (const at of crossAt(a, b, m.road)) crossings.push({ what: 'the main road', at });
+  for (const at of crossAt(a, b, m.railway)) crossings.push({ what: 'the railway', at });
+  for (const at of crossAt(a, b, m.track)) crossings.push({ what: 'the track', at });
+  crossings.sort((p, q) => p.at - q.at);
+  return { a, b, len, xs, hs, crossings };
+}
+/** Line of sight from A to B over the ground: blocked when the land between rises above it. */
+export function intervisible(m: TopoMap, s: Section): { visible: boolean; at?: number; height?: number; gr?: string } {
+  let worst = 2, at = -1;
+  const n = s.xs.length - 1;
+  for (let k = 1; k < n; k++) { const line = s.hs[0] + ((s.hs[n] - s.hs[0]) * k) / n, over = s.hs[k] - line; if (over > worst) { worst = over; at = k; } }
+  if (at < 0) return { visible: true };
+  const t = s.xs[at] / s.len;
+  return { visible: false, at: s.xs[at], height: Math.round(s.hs[at]), gr: gridRef(m, { x: s.a.x + t * (s.b.x - s.a.x), y: s.a.y + t * (s.b.y - s.a.y) }) };
+}
+/** The cross-section in words (rises and falls of 15 m or more), and a vertical scale that fits it on the page. */
+export function sectionProfile(s: Section): { words: string; top: { h: number; at: number }; low: { h: number; at: number }; vScale: number; ve: number; oneWay: boolean } {
+  const sm = s.hs.map((_, k) => { const w = s.hs.slice(Math.max(0, k - 2), k + 3); return w.reduce((t, v) => t + v, 0) / w.length; });
+  sm[0] = s.hs[0]; sm[sm.length - 1] = s.hs[s.hs.length - 1];
+  // Zigzag: a rise or fall only counts once the land turns back by 15 m or more.
+  const turns: number[] = [0];
+  let dir = 0, ext = 0;
+  for (let k = 1; k < sm.length; k++) {
+    if (dir === 0) { if (Math.abs(sm[k] - sm[0]) >= 15) { dir = Math.sign(sm[k] - sm[0]); ext = k; } continue; }
+    if (dir * (sm[k] - sm[ext]) > 0) ext = k;
+    else if (dir * (sm[ext] - sm[k]) >= 15) { turns.push(ext); dir = -dir; ext = k; }
+  }
+  turns.push(sm.length - 1);
+  const pts = turns.filter((k, i) => i === 0 || k !== turns[i - 1]);
+  const named = (k: number) => { const c = s.crossings.find((x) => Math.abs(x.at - s.xs[k]) < 0.25 && /River|stream/.test(x.what)); return c ? ` at ${c.what}` : ''; };
+  let words = `from A (${Math.round(s.hs[0])} m)`;
+  if (dir === 0) words += ' the land is almost level';
+  for (let i = 1; dir !== 0 && i < pts.length; i++) {
+    const k = pts[i], up = sm[k] > sm[pts[i - 1]];
+    words += `${i > 1 ? ',' : ''} the land ${up ? 'rises' : 'falls'} to ${Math.round(i === pts.length - 1 ? s.hs[k] : sm[k])} m${i === pts.length - 1 ? ' at B' : `${named(k)} (${s.xs[k].toFixed(1)} km from A)`}`;
+  }
+  let top = 0, low = 0;
+  s.hs.forEach((h, k) => { if (h > s.hs[top]) top = k; if (h < s.hs[low]) low = k; });
+  const range = s.hs[top] - s.hs[low], vScale = [10, 20, 25, 50, 100].find((v) => range / v <= 5) ?? 100;
+  return { words: words.replace(/^from A/, 'From A'), top: { h: Math.round(s.hs[top]), at: s.xs[top] }, low: { h: Math.round(s.hs[low]), at: s.xs[low] }, vScale, ve: 500 / vScale, oneWay: pts.length <= 2 };
 }
 
 // ── Reading the map, as a learner would ──
@@ -368,5 +571,24 @@ export function topoFacts(m: TopoMap): { lines: string[]; answers: Record<string
   half(0, m.h / 2, m.w / 2, m.h, 'north-western'); half(m.w / 2, 0, m.w, m.h / 2, 'south-eastern');
   lines.push(`Services in ${m.names.town}: school, clinic, church, post office, police station (it is a service centre)`);
   answers['Main road length on the extract'] = `${lineLength(m.road).toFixed(1)} km`;
+  // Land use and vegetation, with areas worked out the exact way and the counting-squares way.
+  for (const lu of m.landUse) {
+    const A = landArea(m, lu), W = LAND_WORDS[lu.kind];
+    const what = lu.kind === 'plantation' ? `the ${lu.name} (${lu.crop?.toLowerCase()})` : `the ${lu.name}`;
+    lines.push(`${W.key}: ${what} covers grid squares ${A.squares.join(', ')}; area ${A.exact} km² (counting squares: ${A.full} full + ${A.part} part squares ÷ 2 = ${A.est} km²; accept ${A.lo}–${A.hi} km²); vegetation in grid square ${A.top}: ${W.veg}; land use: ${W.use}`);
+    answers[`Area of ${what}`] = `about ${A.exact} km² (${A.full} full + ${A.part}/2 part squares = ${A.est} km²; accept ${A.lo}–${A.hi} km²)`;
+    answers[`Vegetation in grid square ${A.top}`] = W.veg;
+  }
+  if (m.landUse.some((lu) => lu.kind === 'plantation')) answers['Main economic activity shown'] = `commercial farming (the ${m.landUse.find((lu) => lu.kind === 'plantation')!.name}), with subsistence farming round the huts and services in ${m.names.town}`;
+  // The cross-section A–B (drawn on the map when the figure has "section": true).
+  const sec = sectionOf(m);
+  if (sec) {
+    const pr = sectionProfile(sec), iv = intervisible(m, sec);
+    const cr = sec.crossings.map((c) => `${c.what} at ${c.at.toFixed(1)} km`).join(', ') || 'no river, road or railway';
+    lines.push(`Cross-section A–B (only when the map has "section": true): A is ${desc(sec.a)} (GR ${gridRef(m, sec.a)}, ${sec.a.height} m), B is ${desc(sec.b)} (GR ${gridRef(m, sec.b)}, ${sec.b.height} m), ${sec.len.toFixed(1)} km apart; going from A it crosses ${cr}; ${pr.words}; highest point ${pr.top.h} m (${pr.top.at.toFixed(1)} km from A), lowest ${pr.low.h} m; drawn at a vertical scale of 1 cm to ${pr.vScale} m the vertical exaggeration is ${pr.ve} (1 cm = 500 m across); ${iv.visible ? 'B IS visible from A (no land between rises above the line of sight)' : `B is NOT visible from A: ${pr.oneWay ? 'the convex slope' : 'higher land'} at GR ${iv.gr} (${iv.height} m, ${iv.at!.toFixed(1)} km from A) blocks the line of sight`}`);
+    answers['Cross-section A–B'] = `${pr.words}; crosses ${cr}`;
+    answers['Vertical exaggeration of the cross-section'] = `horizontal 1 cm = 500 m, vertical 1 cm = ${pr.vScale} m, VE = 500 ÷ ${pr.vScale} = ${pr.ve}`;
+    answers['Is B visible from A?'] = iv.visible ? 'Yes: no land between rises above the line of sight' : `No: ${pr.oneWay ? 'the convex slope' : 'higher land'} at GR ${iv.gr} (${iv.height} m) blocks the view`;
+  }
   return { lines, answers };
 }

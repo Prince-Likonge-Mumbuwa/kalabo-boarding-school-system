@@ -54,9 +54,9 @@ import {
   type UndoCheck,
 } from '@/services/promotionService';
 import { resultsService } from '@/services/resultsService';
-import { describeFlag, failedSubjectsText, type RepeatFlag } from '@/services/repeatFlags';
-import { loadRepeatFlags } from '@/services/repeatFlagsLoader';
-import { RepeatNoticesPanel } from '@/components/repeat/RepeatNoticesPanel';
+import { loadConsultationState } from '@/services/repeatNoticeService';
+import { OUTCOME_SHORT, consultationProgress, outcomeDecision, transitionGate, type RepeatNotice } from '@/services/repeatNotice';
+import { printHtml, repeatListHtml, noticesToListRows } from '@/components/repeat/repeatReport';
 
 /**
  * After learners were promoted, graduated or left: bring the face records in
@@ -188,6 +188,33 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
     () => buildPromotionPlan({ settings, classes: data.classes, learners: data.learners, map, newClasses: defaults.newClasses, decisions }),
     [settings, data.classes, data.learners, map, defaults.newClasses, decisions]
   );
+
+  // ── Repeat consultation (pages/admin/RepeatConsultation.tsx) ──
+  // The transition runs only once the year's consultation is concluded, and
+  // each consulted learner starts from the agreed outcome.
+  const consultQuery = useQuery({
+    queryKey: ['repeatConsultation', settings.fromYear],
+    queryFn: () => loadConsultationState(settings.fromYear),
+  });
+  const consultNotices = useMemo(() => (consultQuery.data?.notices ?? []).filter(n => !n.withdrawn), [consultQuery.data]);
+  const gate = consultQuery.data ? transitionGate(consultQuery.data.consultation, consultQuery.data.notices, settings.fromYear) : null;
+  const [skipConsultation, setSkipConsultation] = useState(false);
+  const [appliedOutcomes, setAppliedOutcomes] = useState<number | null>(null);
+  useEffect(() => {
+    if (gate?.kind !== 'concluded' || appliedOutcomes === settings.fromYear) return;
+    const known = new Set(data.learners.map(l => l.id));
+    setDecisions(prev => {
+      const next = { ...prev };
+      for (const n of consultNotices) {
+        const d = outcomeDecision(n.outcome);
+        if (d && known.has(n.learnerId) && !prev[n.learnerId]) next[n.learnerId] = d;
+      }
+      return next;
+    });
+    setAppliedOutcomes(settings.fromYear);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate?.kind, settings.fromYear, consultNotices]);
+  const consultationOk = gate?.kind === 'concluded' || (gate?.kind === 'none' && skipConsultation);
 
   const [archive, setArchive] = useState<Set<string>>(new Set());
   const [archiveTouched, setArchiveTouched] = useState(false);
@@ -391,6 +418,7 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
           decisions={decisions}
           setDecisions={setDecisions}
           settings={settings}
+          consultation={{ gate, notices: consultNotices, loading: consultQuery.isLoading }}
           onBack={() => setStep(2)}
           onNext={() => setStep(4)}
         />
@@ -483,6 +511,9 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
             </button>
           </Card>
 
+          <ConsultationGate gate={gate} loading={consultQuery.isLoading} year={settings.fromYear} notices={consultNotices}
+            skip={skipConsultation} onSkip={setSkipConsultation} />
+
           <Card title="Run the transition">
             <ul className="text-sm text-gray-700 list-disc pl-5 space-y-1">
               <li>Learners move to their {settings.toYear} classes; graduates and leavers become former learners.</li>
@@ -496,13 +527,14 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
               </Field>
               <button
                 onClick={run}
-                disabled={running || errors.length > 0 || !!alreadyDone || plan.items.length === 0 || confirmText.trim() !== String(settings.toYear)}
+                disabled={running || errors.length > 0 || !!alreadyDone || plan.items.length === 0 || !consultationOk || confirmText.trim() !== String(settings.toYear)}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium disabled:opacity-50"
               >
                 {running ? <Loader2 size={14} className="animate-spin" /> : <GraduationCap size={14} />}
                 Move {plan.items.length} learners to {settings.toYear}
               </button>
               {errors.length > 0 && <span className="text-sm text-red-700">Fix the problems above first.</span>}
+              {errors.length === 0 && !consultationOk && <span className="text-sm text-red-700">{gate?.kind === 'open' ? 'Conclude the repeat consultation first.' : 'See the repeat consultation above.'}</span>}
             </div>
             {progress && running && (
               <div className="mt-4">
@@ -531,47 +563,16 @@ function LearnerDecisions(props: {
   decisions: Record<string, LearnerDecision>;
   setDecisions: React.Dispatch<React.SetStateAction<Record<string, LearnerDecision>>>;
   settings: PromotionSettings;
+  consultation: { gate: ReturnType<typeof transitionGate> | null; notices: RepeatNotice[]; loading: boolean };
   onBack: () => void;
   onNext: () => void;
 }) {
-  const { data, plan, newClasses, decisions, setDecisions, settings } = props;
-  const { user } = useAuth();
+  const { data, plan, newClasses, decisions, setDecisions, settings, consultation } = props;
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<Set<string>>(new Set());
 
-  // ── Learners who should repeat (services/repeatFlags.ts) ─────────────────
-  // Failed more than five subjects: year average below 40% in 6 or more
-  // subjects (Week 4, Week 8 and End of Term of Terms 1–3). Names shown in
-  // red. Read only when the admin asks,
-  // because it reads all of the year's results.
-  const [checkRepeaters, setCheckRepeaters] = useState(false);
-  const flagsQuery = useQuery({
-    queryKey: ['repeatFlags', settings.fromYear],
-    queryFn: () => loadRepeatFlags(settings.fromYear),
-    enabled: checkRepeaters,
-    staleTime: 10 * 60_000,
-  });
-  const flags: Map<string, RepeatFlag> = flagsQuery.data ?? new Map();
-  const flaggedItems = useMemo(
-    () => plan.items.filter(i => flags.has(i.learnerId)).sort((a, b) => a.fromClassName.localeCompare(b.fromClassName) || a.fullName.localeCompare(b.fullName)),
-    [plan.items, flags],
-  );
-  // Pre-select Repeat once for flagged learners who would otherwise be promoted.
-  // Final-year learners (graduating) are only flagged: repeating an exam year is the admin's call.
-  const [preselected, setPreselected] = useState<number | null>(null);
-  useEffect(() => {
-    if (!flagsQuery.data || preselected !== null) return;
-    const ids = plan.items
-      .filter(it => flagsQuery.data.has(it.learnerId) && !decisions[it.learnerId] && it.action === 'promote')
-      .map(it => it.learnerId);
-    if (ids.length) setDecisions(prev => {
-      const next = { ...prev };
-      for (const id of ids) if (!next[id]) next[id] = { action: 'repeat' };
-      return next;
-    });
-    setPreselected(ids.length);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flagsQuery.data]);
+  // ── Learners from the repeat consultation (red, with their outcome) ──
+  const consulted = useMemo(() => new Map(consultation.notices.map(n => [n.learnerId, n])), [consultation.notices]);
 
   const byClass = useMemo(() => {
     const m = new Map<string, PlanItem[]>();
@@ -626,55 +627,7 @@ function LearnerDecisions(props: {
         )}
       </div>
 
-      <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-amber-900">
-            <div className="font-medium">Learners who should repeat</div>
-            <div className="text-xs text-amber-800">
-              Learners who failed more than five subjects in {settings.fromYear}: a year average below 40% (Week 4, Week 8 and End of Term tests of Terms 1–3) in 6 or more subjects.
-            </div>
-          </div>
-          {!checkRepeaters && (
-            <button onClick={() => setCheckRepeaters(true)} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-100">
-              Check {settings.fromYear} results
-            </button>
-          )}
-        </div>
-        {flagsQuery.isFetching && (
-          <p className="mt-2 flex items-center gap-2 text-xs text-amber-800"><Loader2 size={14} className="animate-spin" /> Reading all {settings.fromYear} results… this can take a minute.</p>
-        )}
-        {flagsQuery.isError && (
-          <p className="mt-2 text-xs text-red-700">Could not read the results: {(flagsQuery.error as Error).message}</p>
-        )}
-        {flagsQuery.data && !flagsQuery.isFetching && (
-          flaggedItems.length === 0 ? (
-            <p className="mt-2 text-xs text-emerald-800">No learner failed more than five subjects in {settings.fromYear}.</p>
-          ) : (
-            <div className="mt-2">
-              <p className="text-xs text-amber-900">
-                {flaggedItems.length} learner{flaggedItems.length === 1 ? '' : 's'} flagged.
-                {preselected ? ` Repeat is pre-selected for ${preselected} of them.` : ''} Change any learner below if they should not repeat (e.g. long illness, transfer).
-              </p>
-              <ul className="mt-2 max-h-56 overflow-y-auto divide-y divide-amber-100 rounded border border-amber-100 bg-white">
-                {flaggedItems.map(it => (
-                  <li key={it.learnerId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs">
-                    <span><span className="font-semibold text-red-700">{it.fullName}</span> <span className="text-gray-500">{it.fromClassName}</span>
-                      <span className="block text-[11px] text-red-700/80">{failedSubjectsText(flags.get(it.learnerId)!)}</span></span>
-                    <span className="text-gray-600">
-                      {describeFlag(flags.get(it.learnerId)!)} ·{' '}
-                      <span className={it.action === 'repeat' ? 'font-medium text-amber-800' : 'text-gray-500'}>
-                        {it.action === 'repeat' ? 'Repeat' : it.action === 'graduate' ? 'Final year: decide' : ACTION_LABEL[it.action]}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {/* Report, SMS and consent before the transition (components/repeat/RepeatNoticesPanel.tsx) */}
-              <RepeatNoticesPanel year={settings.fromYear} flagged={flaggedItems} flags={flags} user={{ uid: user?.uid ?? '', name: user?.fullName || 'Admin' }} />
-            </div>
-          )
-        )}
-      </div>
+      <ConsultationSummary gate={consultation.gate} loading={consultation.loading} year={settings.fromYear} notices={consultation.notices} />
 
       <div className="space-y-2">
         {classOrder.map(c => {
@@ -696,7 +649,7 @@ function LearnerDecisions(props: {
                 </span>
                 <span className="text-gray-500">
                   {(byClass.get(c.id) ?? []).length} learners{exceptions ? ` · ${exceptions} changed` : ''}
-                  {(() => { const f = (byClass.get(c.id) ?? []).filter(r => flags.has(r.learnerId)).length; return f ? <span className="text-red-700"> · {f} should repeat</span> : null; })()}
+                  {(() => { const f = (byClass.get(c.id) ?? []).filter(r => consulted.has(r.learnerId)).length; return f ? <span className="text-red-700"> · {f} flagged to repeat</span> : null; })()}
                 </span>
               </button>
               {isOpen && (
@@ -736,13 +689,16 @@ function LearnerDecisions(props: {
                         return (
                           <tr key={r.learnerId} className={`border-t border-gray-100 ${d ? 'bg-amber-50/40' : ''}`}>
                             <td className="px-3 py-1.5">
-                              <div className={flags.has(r.learnerId) ? 'font-semibold text-red-700' : 'font-medium text-gray-900'}>{r.fullName}</div>
+                              <div className={consulted.has(r.learnerId) ? 'font-semibold text-red-700' : 'font-medium text-gray-900'}>{r.fullName}</div>
                               <div className="text-xs text-gray-500">{r.fromStudentId || 'no id'}</div>
-                              {flags.has(r.learnerId) && (
-                                <div className="mt-0.5 inline-block rounded bg-red-100 px-1.5 py-0.5 text-[11px] text-red-800" title={failedSubjectsText(flags.get(r.learnerId)!)}>
-                                  Should repeat · {describeFlag(flags.get(r.learnerId)!)}
-                                </div>
-                              )}
+                              {consulted.has(r.learnerId) && (() => {
+                                const n = consulted.get(r.learnerId)!;
+                                return (
+                                  <div className="mt-0.5 inline-block rounded bg-red-100 px-1.5 py-0.5 text-[11px] text-red-800" title={n.failed.map(f => `${f.subjectName} ${f.average}%`).join(', ')}>
+                                    Failed {n.failed.length} of {n.subjectsWritten} · {n.outcome ? OUTCOME_SHORT[n.outcome] : 'Not concluded'}
+                                  </div>
+                                );
+                              })()}
                             </td>
                             <td className="px-3 py-1.5">
                               <select
@@ -1115,6 +1071,67 @@ function FormerLearners() {
 }
 
 // ==================== SMALL UI ====================
+
+// ==================== REPEAT CONSULTATION ====================
+// The consultation itself is on its own page (pages/admin/RepeatConsultation.tsx).
+
+/** Step 3: who was consulted, and how the outcomes were applied. */
+function ConsultationSummary({ gate, loading, year, notices }: { gate: ReturnType<typeof transitionGate> | null; loading: boolean; year: number; notices: RepeatNotice[] }) {
+  if (loading || !gate) return <p className="mb-4 flex items-center gap-2 text-xs text-gray-600"><Loader2 size={14} className="animate-spin" /> Checking the repeat consultation…</p>;
+  const p = consultationProgress(notices);
+  const tone = gate.kind === 'concluded' ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60';
+  return (
+    <div className={`mb-4 rounded-lg border p-3 text-sm ${tone}`} aria-label="Repeat consultation">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="font-medium text-gray-900">Repeat consultation {year}</div>
+          {gate.kind === 'concluded' ? (
+            <div className="text-xs text-gray-700">
+              Concluded. {p.learners} learner{p.learners === 1 ? '' : 's'} flagged: {p.repeat} repeat, {p.promote} promoted (parent did not agree), {p.transfer} transferring out.
+              {' '}Repeat and Leaves school are filled in below from these outcomes; names are in red.
+            </div>
+          ) : (
+            <div className="text-xs text-amber-900">{gate.message}</div>
+          )}
+        </div>
+        <div className="flex gap-2">
+          {notices.length > 0 && (
+            <button type="button" onClick={() => printHtml(repeatListHtml(year, noticesToListRows(notices)))}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50">Print list ({notices.length})</button>
+          )}
+          <Link to="/dashboard/admin/repeat-consultation" className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50">
+            Open Repeat Consultation
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Step 4: the transition waits for the consultation. */
+function ConsultationGate({ gate, loading, year, notices, skip, onSkip }: {
+  gate: ReturnType<typeof transitionGate> | null; loading: boolean; year: number; notices: RepeatNotice[]; skip: boolean; onSkip: (v: boolean) => void;
+}) {
+  if (loading || !gate) return null;
+  if (gate.kind === 'concluded') {
+    const p = consultationProgress(notices);
+    return <Banner tone="ok">Repeat consultation {year} concluded: {p.repeat} repeat, {p.promote} promoted, {p.transfer} transferring out.</Banner>;
+  }
+  return (
+    <Card title="Repeat consultation" subtitle="Parents of learners who should repeat are consulted before the transition.">
+      <p className={`text-sm ${gate.kind === 'open' ? 'text-red-800' : 'text-amber-900'}`}>{gate.message}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Link to="/dashboard/admin/repeat-consultation" className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700">Open Repeat Consultation</Link>
+        {gate.kind === 'none' && (
+          <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" checked={skip} onChange={e => onSkip(e.target.checked)} />
+            Run the transition without a repeat consultation for {year}
+          </label>
+        )}
+      </div>
+    </Card>
+  );
+}
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (

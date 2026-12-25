@@ -74,7 +74,7 @@ function roots(h: Fn, a: number, b: number): number[] {
   return out.sort((p, q) => p - q).slice(0, 8);
 }
 
-function checkGraph(spec: GraphSpec, problems: string[], answers: Record<string, string>) {
+export function checkGraph(spec: GraphSpec, problems: string[], answers: Record<string, string>) {
   if (spec.x.min >= spec.x.max || spec.y.min >= spec.y.max) problems.push("An axis has its minimum at or above its maximum.");
   const fns: { f: Fn; name: string; from: number; to: number }[] = [];
   spec.functions.forEach((g) => {
@@ -249,7 +249,7 @@ function missingAsked(text: string | undefined, have: string[], problems: string
 const FOOD_LEVELS = ["Cereals, roots and tubers", "Fruits and vegetables", "Legumes, meat, fish, eggs and milk", "Fats, oils and sugar"];
 const foodLevel = (spec: SceneSpec, part: string) => spec.scene === "food-pyramid" ? (spec.items?.length ? spec.items : FOOD_LEVELS)[Number(part.split("-")[1]) - 1] : undefined;
 
-function checkScene(spec: SceneSpec, text: string | undefined, problems: string[], answers: Record<string, string>) {
+export function checkScene(spec: SceneSpec, text: string | undefined, problems: string[], answers: Record<string, string>) {
   const info = SCENES[spec.scene];
   if (!info) { problems.push(`There is no diagram called "${spec.scene}". Use one of: ${Object.keys(SCENES).join(", ")}.`); return; }
   if (spec.variant && !(info.variants ?? []).includes(spec.variant))
@@ -281,7 +281,7 @@ function checkScene(spec: SceneSpec, text: string | undefined, problems: string[
   missingAsked(text, letters, problems);
 }
 
-function checkCurve(spec: CurveSpec, problems: string[], answers: Record<string, string>) {
+export function checkCurve(spec: CurveSpec, problems: string[], answers: Record<string, string>) {
   const xName = spec.x?.label?.replace(/\s*[/(].*$/, "") || "x";
   spec.series.forEach((s, k) => {
     const pts = [...s.points].sort((a, b) => a[0] - b[0]);
@@ -305,7 +305,7 @@ function interpAt(points: [number, number][], x: number): number | null {
   return null;
 }
 
-function checkFoodWeb(spec: FoodWebSpec, text: string | undefined, problems: string[], answers: Record<string, string>) {
+export function checkFoodWeb(spec: FoodWebSpec, text: string | undefined, problems: string[], answers: Record<string, string>) {
   const names = [...new Set(spec.links.flat())];
   const eats = new Map<string, string[]>(), eatenBy = new Map<string, string[]>();
   for (const [food, eater] of spec.links) {
@@ -335,7 +335,7 @@ function checkFoodWeb(spec: FoodWebSpec, text: string | undefined, problems: str
   missingAsked(text, letters, problems);
 }
 
-function checkGeneticCross(spec: GeneticCrossSpec, problems: string[], answers: Record<string, string>) {
+export function checkGeneticCross(spec: GeneticCrossSpec, problems: string[], answers: Record<string, string>) {
   const [a, b] = spec.parents.map(parseGenotype);
   for (const [g, al] of [[spec.parents[0], a], [spec.parents[1], b]] as const)
     if (al.length !== 2) problems.push(`"${g}" is not a genotype of two alleles (write e.g. Tt, X^H X^h, X^h Y or I^A I^O).`);
@@ -355,7 +355,7 @@ function checkGeneticCross(spec: GeneticCrossSpec, problems: string[], answers: 
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-function checkClimate(spec: ClimateSpec, answers: Record<string, string>) {
+export function checkClimate(spec: ClimateSpec, answers: Record<string, string>) {
   const r = spec.rainfall, t = spec.temperature;
   const total = r.reduce((a, b) => a + b, 0);
   // Every month that ties (June, July and August can all have 0 mm)
@@ -375,7 +375,7 @@ function checkClimate(spec: ClimateSpec, answers: Record<string, string>) {
   answers["Months with 50 mm or more of rain"] = String(wetMonths);
 }
 
-function checkPopulation(spec: PopulationSpec, problems: string[], answers: Record<string, string>) {
+export function checkPopulation(spec: PopulationSpec, problems: string[], answers: Record<string, string>) {
   const groups = spec.groups ?? ["0-4", "5-9", "10-14", "15-19", "20-24", "25-29", "30-34", "35-39", "40-44", "45-49", "50-54", "55-59", "60-64", "65-69", "70-74", "75-79", "80+"].slice(0, spec.male.length);
   if (spec.male.length !== spec.female.length) problems.push(`There are ${spec.male.length} male values but ${spec.female.length} female values.`);
   if (groups.length !== spec.male.length) problems.push(`There are ${groups.length} age groups but ${spec.male.length} values.`);
@@ -546,7 +546,13 @@ export async function checkFigure(spec: FigureSpec, ctx: CheckContext): Promise<
       break;
     case "topo":
       // The map is rebuilt from its seed; everything a learner can read from it goes to the key.
-      Object.assign(answers, topoFacts(buildTopo(spec.seed)).answers);
+      {
+        const all = topoFacts(buildTopo(spec.seed)).answers;
+        // Cross-section answers only when the figure shows the line A–B or the section itself.
+        const withSection = spec.section || spec.view === "section";
+        for (const [k, v] of Object.entries(all)) if (withSection || !/cross-section|visible from A/i.test(k)) answers[k] = v;
+        if (withSection && !all["Cross-section A–B"]) problems.push("This map has no two features far enough apart for a cross-section; drop \"section\" or use another seed from the kit.");
+      }
       break;
     case "population":
       checkPopulation(spec, problems, answers);

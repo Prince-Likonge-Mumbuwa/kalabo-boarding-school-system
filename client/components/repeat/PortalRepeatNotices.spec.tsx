@@ -6,18 +6,18 @@ import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/re
 const api = vi.hoisted(() => ({ calls: [] as any[], fail: '' }));
 vi.mock('@/services/portalApi', () => ({
   portalApi: {
-    repeatNotices: async () => [{ learnerId: 'a', learnerName: 'Ann Phiri', className: 'Grade 9A', year: 2026, subjectsWritten: 8, consent: 'pending', consentVia: null,
+    repeatNotices: async () => [{ learnerId: 'a', learnerName: 'Ann Phiri', className: 'Grade 9A', year: 2026, subjectsWritten: 8, consent: 'pending', consentVia: null, outcome: null, closed: false,
       failed: [{ subjectName: 'Mathematics', average: 22 }, { subjectName: 'Science', average: 31 }] }],
     repeatConsent: async (...args: any[]) => {
       api.calls.push(args);
       if (api.fail) throw new Error(api.fail);
-      return { learnerId: 'a', learnerName: 'Ann Phiri', className: 'Grade 9A', year: 2026, subjectsWritten: 8, consent: args[4], consentVia: 'portal', failed: [] };
+      return { learnerId: 'a', learnerName: 'Ann Phiri', className: 'Grade 9A', year: 2026, subjectsWritten: 8, consent: args[4], consentVia: 'portal', outcome: args[4] === 'agreed' ? 'repeat' : null, closed: false, failed: [] };
     },
   },
   portalErrorMessage: (e: Error) => e.message,
 }));
 
-import { PortalRepeatNotices } from './PortalRepeatNotices';
+import { PortalRepeatNotices, statusText } from './PortalRepeatNotices';
 
 beforeEach(() => { cleanup(); api.calls = []; api.fail = ''; });
 
@@ -41,5 +41,14 @@ describe('Parent Portal repeat notice', () => {
     fireEvent.click(screen.getByRole('button', { name: 'I do not agree' }));
     await screen.findByText(/You did not agree. Please come to the school admin office/);
     expect(api.calls[api.calls.length - 1]).toEqual(['0977000001', 'a', 2026, 'wrong1', 'refused']);
+  });
+
+  it('tells the parent the outcome, and takes no answers once settled or closed', () => {
+    const base = { learnerId: 'a', learnerName: 'Ann Phiri', className: 'Grade 9A', year: 2026, subjectsWritten: 8, failed: [], consent: 'refused', consentVia: 'office' } as any;
+    expect(statusText({ ...base, outcome: 'transfer', closed: false })).toBe('The school has recorded that Ann will transfer to another school.');
+    expect(statusText({ ...base, outcome: 'promote', closed: true })).toBe('After your meeting with the school, Ann will be promoted.');
+    expect(statusText({ ...base, consent: 'agreed', consentVia: 'portal', outcome: 'repeat', closed: false })).toMatch(/You agreed that Ann repeats/);
+    expect(statusText({ ...base, consent: 'agreed', consentVia: 'portal', outcome: 'repeat', closed: true })).toBe('Ann will repeat Grade 9.');
+    expect(statusText({ ...base, consent: 'pending', consentVia: null, outcome: null, closed: true })).toMatch(/closed this consultation/);
   });
 });

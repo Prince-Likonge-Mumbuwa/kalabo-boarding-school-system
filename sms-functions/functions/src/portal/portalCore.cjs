@@ -3646,7 +3646,7 @@ const schoolService = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defin
 }, Symbol.toStringTag, { value: "Module" }));
 const noticeId = (year, learnerId) => `${year}_${learnerId}`;
 const normalizeConsentCode = (s) => (s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-function toPortalNotice(n) {
+function toPortalNotice(n, closed = false) {
   return {
     learnerId: n.learnerId,
     learnerName: n.learnerName,
@@ -3655,10 +3655,13 @@ function toPortalNotice(n) {
     failed: n.failed.map((f) => ({ subjectName: f.subjectName, average: f.average })),
     subjectsWritten: n.subjectsWritten,
     consent: n.consent,
-    consentVia: n.consentVia
+    consentVia: n.consentVia,
+    outcome: n.outcome,
+    closed
   };
 }
 const COL = "repeat_notices";
+const CONSULT = "repeat_consultations";
 function fromDoc(id, x) {
   return {
     id,
@@ -3679,16 +3682,41 @@ function fromDoc(id, x) {
     consentAt: x.consentAt ?? null,
     consentByName: x.consentByName ?? null,
     note: x.note || "",
-    createdAt: x.createdAt || ""
+    createdAt: x.createdAt || "",
+    outcome: ["repeat", "promote", "transfer"].includes(x.outcome) ? x.outcome : null,
+    outcomeAt: x.outcomeAt ?? null,
+    outcomeByName: x.outcomeByName ?? null,
+    withdrawn: x.withdrawn === true
   };
+}
+function consultationFromDoc(x) {
+  return {
+    year: Number(x.year),
+    status: x.status === "concluded" ? "concluded" : "open",
+    startedAt: x.startedAt || "",
+    startedByName: x.startedByName || "",
+    lastCheckedAt: x.lastCheckedAt || x.startedAt || "",
+    concludedAt: x.concludedAt ?? null,
+    concludedByName: x.concludedByName ?? null
+  };
+}
+async function getConsultation(year) {
+  const snap = await getDoc(doc(db, CONSULT, String(year)));
+  return snap.exists() ? consultationFromDoc(snap.data()) : null;
 }
 async function portalNotices(childIds) {
   const out = [];
+  const closedByYear = /* @__PURE__ */ new Map();
   for (const id of childIds) {
     const snap = await getDocs(query(collection(db, COL), where("learnerId", "==", id)));
-    snap.docs.forEach((d) => out.push(fromDoc(d.id, d.data())));
+    for (const d of snap.docs) {
+      const n = fromDoc(d.id, d.data());
+      if (n.withdrawn) continue;
+      if (!closedByYear.has(n.year)) closedByYear.set(n.year, (await getConsultation(n.year))?.status === "concluded");
+      out.push({ n, closed: closedByYear.get(n.year) });
+    }
   }
-  return out.sort((a, b) => b.year - a.year).map(toPortalNotice);
+  return out.sort((a, b) => b.n.year - a.n.year).map((x) => toPortalNotice(x.n, x.closed));
 }
 async function portalConsent(childIds, learnerId, year, code, decision) {
   if (!childIds.includes(learnerId)) throw new Error("That learner is not linked to this phone number.");
@@ -3697,15 +3725,20 @@ async function portalConsent(childIds, learnerId, year, code, decision) {
   const snap = await getDoc(ref);
   if (!snap.exists()) throw new Error("There is no repeat notice for this learner.");
   const n = fromDoc(snap.id, snap.data());
+  if (n.withdrawn) throw new Error("Your child is no longer recommended to repeat. Please contact the school office if you have questions.");
   if (!n.code || normalizeConsentCode(code) !== n.code) throw new Error("That code is not correct. Please use the code in the SMS from the school.");
-  if (n.consentVia === "office") throw new Error("Your answer was already recorded at the school office. Please contact the office to change it.");
+  if ((await getConsultation(year))?.status === "concluded") throw new Error("The school has closed this consultation. Please contact the school office.");
+  if (n.consentVia === "office" || n.outcome && n.outcomeByName !== "Parent (portal)") {
+    throw new Error("Your answer was already recorded at the school office. Please contact the office to change it.");
+  }
   const now = (/* @__PURE__ */ new Date()).toISOString();
-  const update = { consent: decision, consentVia: "portal", consentAt: now, consentByName: "Parent (portal)" };
+  const update = decision === "agreed" ? { consent: "agreed", consentVia: "portal", consentAt: now, consentByName: "Parent (portal)", outcome: "repeat", outcomeAt: now, outcomeByName: "Parent (portal)" } : { consent: "refused", consentVia: "portal", consentAt: now, consentByName: "Parent (portal)", outcome: null, outcomeAt: null, outcomeByName: null };
   await updateDoc(ref, update);
-  return toPortalNotice({ ...n, ...update });
+  return toPortalNotice({ ...n, ...update }, false);
 }
 const repeatNoticeService = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
+  getConsultation,
   portalConsent,
   portalNotices
 }, Symbol.toStringTag, { value: "Module" }));

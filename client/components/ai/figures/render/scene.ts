@@ -13,7 +13,7 @@ import { hep, irrigation, mining } from './scenes/economy';
 import { flower, germination, leafSection, rootSection, rootTip, seed, stemSection } from './scenes/plants';
 import { alveolus, circulation, digestiveSystem, heart, kidney, nephron, respiratorySystem, tooth } from './scenes/human1';
 import { armMuscles, brain, ear, endocrineGlands, eye, femaleReproductive, foetus, maleReproductive, neurone, reflexArc, skin } from './scenes/human2';
-import { fishGill, synovialJoint, vertebra } from './scenes/skeleton';
+import { fishGill, spinalCord, synovialJoint, vertebra } from './scenes/skeleton';
 import { choiceChamber, germinationFlasks, menstrualCycle, osmometer, potometer, respirationApparatus, soilDrainage } from './scenes/apparatus';
 import { foodTest, microscope, photosynthesis } from './scenes/practicals';
 import { bloodVessels, insect, tissueFluid, villus } from './scenes/structures';
@@ -47,7 +47,7 @@ const DRAWERS: Record<string, Drawer> = {
   flower, 'leaf-section': leafSection, 'root-section': rootSection, 'stem-section': stemSection, seed, germination, 'root-tip': rootTip,
   heart, circulation, 'digestive-system': digestiveSystem, tooth, 'respiratory-system': respiratorySystem, alveolus, kidney, nephron,
   eye, ear, brain, skin, 'endocrine-glands': endocrineGlands, 'female-reproductive': femaleReproductive, 'male-reproductive': maleReproductive, foetus,
-  vertebra, 'arm-muscles': armMuscles, 'synovial-joint': synovialJoint, 'fish-gill': fishGill, 'reflex-arc': reflexArc, neurone,
+  vertebra, 'arm-muscles': armMuscles, 'synovial-joint': synovialJoint, 'fish-gill': fishGill, 'spinal-cord': spinalCord, 'reflex-arc': reflexArc, neurone,
   osmometer, potometer, 'respiration-apparatus': respirationApparatus, 'germination-flasks': germinationFlasks, 'choice-chamber': choiceChamber, 'soil-drainage': soilDrainage, 'menstrual-cycle': menstrualCycle,
   microscope, photosynthesis, 'food-test': foodTest, villus, 'blood-vessels': bloodVessels, 'tissue-fluid': tissueFluid, insect, rhizopus, 'mammal-teeth': mammalTeeth,
   'rainfall-relief': rainfallRelief, 'rainfall-convectional': rainfallConvectional, 'rainfall-frontal': rainfallFrontal,
@@ -88,7 +88,7 @@ const MIRROR_SAFE = new Set([
   // Biology
   'plant-cell', 'animal-cell', 'bacterial-cell', 'specialised-cell', 'flower', 'leaf-section', 'root-section', 'stem-section', 'seed', 'root-tip', 'tooth',
   'alveolus', 'nephron', 'neurone', 'villus', 'insect', 'blood-vessels', 'osmometer', 'potometer', 'choice-chamber', 'soil-drainage', 'photosynthesis',
-  'food-test', 'microscope', 'synovial-joint', 'vertebra', 'skin', 'rhizopus', 'fish-gill',
+  'food-test', 'microscope', 'synovial-joint', 'vertebra', 'skin', 'rhizopus', 'fish-gill', 'spinal-cord',
   // Agricultural Science
   'root-systems', 'vegetative-propagation', 'soil-sedimentation', 'soil-capillarity', 'top-bar-hive', 'fish-pond', 'maize-crib', 'knapsack-sprayer',
   'cultivator', 'mouldboard-plough', 'disc-plough',
@@ -137,10 +137,12 @@ export function renderScene(spec: SceneSpec): { svg: string; problems: string[] 
   // The view the AI server picked for this figure (none in older documents: the classic drawing).
   const seed = Math.abs(Math.round(spec.view?.seed ?? 0));
   const flip = Boolean(spec.view?.flip) && MIRROR_SAFE.has(spec.scene);
-  const plain = draw({ variant, items: spec.items ?? [], id, labels: spec.labels ?? allNames, seed });
+  const plain = draw({ variant, items: spec.items ?? [], id, labels: spec.labels ?? allNames, seed, values: spec.values });
   const drawn = flip ? mirror(plain) : plain;
   const labels = spec.labels ?? Object.fromEntries(Object.keys(drawn.anchors).filter((k) => info.parts[k]).map((k) => [k, allNames[k]]));
-  const out = withLabels(drawn, labels, spec.title ?? info.title, sceneDefs(id), { seed, values: spec.values });
+  // Values the drawing used itself (teeth on the gears) are not written a second time.
+  const values = spec.values && Object.fromEntries(Object.entries(spec.values).filter(([k]) => !drawn.usedValues?.includes(k)));
+  const out = withLabels(drawn, labels, spec.title ?? info.title, sceneDefs(id), { seed, values });
   for (const k of Object.keys(spec.labels ?? {})) if (drawn.inline?.includes(k) && !drawn.anchors[k]) out.problems.push(`This diagram has no part "${k}".`);
   return { svg: out.svg, problems: [...problems, ...out.problems] };
 }

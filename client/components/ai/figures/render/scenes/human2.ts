@@ -3,7 +3,7 @@
 // arm muscles, nerves (reflex arc, neurones). Vertebrae and the synovial joint are in skeleton.ts.
 import { INK, n } from '../svg';
 import { fill, path, words, type Anchor, type Drawer, type Drawn } from './kit';
-import { blob, circle, curve, ellipse, nucleus, roundRect, tube, type Pt } from './biokit';
+import { blob, circle, curve, ellipse, limb, nucleus, roundRect, tube, type Pt } from './biokit';
 
 const ar = (id: string) => `${id}-arr`;
 const P = (cx: number, cy: number, r: number, deg: number): Pt => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
@@ -207,53 +207,55 @@ export const maleReproductive: Drawer = ({ id }): Drawn => {
 };
 
 export const foetus: Drawer = ({ id }): Drawn => {
-  // Uterus: thick muscular wall (stippled) around the cavity, narrowing to the cervix and vagina.
+  // Uterus: a thick muscular wall (stippled) round the cavity, narrowing to the cervix (closed by
+  // a mucus plug) and the vagina. Inside, the amnion holds the amniotic fluid round the foetus,
+  // which lies head down; the umbilical cord joins it to the placenta on the uterus wall.
   let b = tube([[180, 372], [180, 424]], 30);
   b += blob([[180, 30], [270, 46], [330, 120], [338, 220], [300, 316], [226, 368], [196, 384], [164, 384], [134, 368], [60, 316], [22, 220], [30, 120], [90, 46]], fill(id, 'sand'), 1.9);
   b += blob([[180, 56], [256, 70], [306, 132], [312, 220], [280, 300], [214, 346], [180, 356], [146, 346], [80, 300], [48, 220], [54, 132], [104, 70]], '#fff', 1.2);
-  // Cervix closed by a mucus plug.
   b += `<rect x="172" y="350" width="16" height="30" fill="#fff"/>` + path('M168,364 L192,364', { width: 6 });
-  // Amnion: a thin membrane lining the cavity, holding the amniotic fluid.
-  b += blob([[180, 74], [250, 86], [294, 140], [298, 220], [268, 292], [210, 334], [180, 340], [150, 334], [92, 292], [62, 220], [66, 140], [110, 86]], 'none', 1, '6 3');
-  // Placenta on the upper wall, with its villi.
-  b += blob([[96, 66], [140, 50], [196, 48], [238, 58], [232, 84], [190, 80], [140, 82], [104, 90]], fill(id, 'dots'), 1.4);
-  for (let x = 114; x <= 222; x += 9) b += path(`M${x},84 l-2,7 M${x},84 l2,7`, { width: 0.7 });
-  // The foetus, head down near the cervix, back to the reader's right, knees drawn up.
-  const body: Pt[] = [[226, 318], [252, 280], [266, 226], [262, 168], [244, 126], [212, 108], [178, 112], [150, 132], [136, 160], [144, 182], [168, 190], [186, 194],
-    [170, 212], [148, 230], [146, 252], [162, 264], [158, 278], [140, 298], [138, 326], [154, 346], [184, 354], [212, 344]];
-  b += blob(body, '#fff', 1.6);
-  b += curve([[244, 132], [210, 138], [168, 156], [146, 170]], 1.1);           // thigh
-  b += curve([[168, 190], [194, 184], [212, 166]], 1.1) + ellipse(218, 162, 8, 5, { fill: '#fff', width: 1.1, rot: -40 }); // lower leg and foot
-  b += curve([[214, 220], [184, 232], [166, 252], [176, 264]], 1.1);           // arm folded under the chin
-  b += curve([[160, 278], [194, 280], [234, 296]], 1.1);                          // neck: head below, body above
-  b += curve([[200, 312], [210, 320], [202, 330]], 1) + path('M160,318 l8,2', { width: 1.2 }); // ear, closed eye
-  // Umbilical cord: a twisted cord from the placenta to the foetus's belly.
-  const cord: Pt[] = [[176, 82], [160, 110], [120, 130], [104, 170], [122, 200], [168, 206], [196, 210]];
+  b += blob([[180, 76], [250, 88], [292, 140], [296, 220], [266, 290], [210, 332], [180, 338], [150, 332], [94, 290], [64, 220], [68, 140], [110, 88]], 'none', 1, '6 3');
+  // Placenta: a thick disc on the upper wall, its villi reaching into the wall.
+  b += blob([[92, 70], [140, 54], [196, 52], [236, 62], [230, 90], [190, 86], [140, 88], [100, 96]], fill(id, 'dots'), 1.4);
+  for (let x = 108; x <= 222; x += 9) b += path(`M${x},60 l-2,-6 M${x},60 l2,-6`, { width: 0.7 });
+  // Foetus, head down: the trunk curled, legs folded up in front, an arm by the face.
+  const trunk: Pt[] = [[204, 268], [236, 238], [250, 192], [242, 150], [216, 126], [186, 126], [164, 142], [154, 172], [160, 208], [170, 242], [178, 262]];
+  b += blob(trunk, '#fff', 1.6);
+  b += limb([[156, 188], [148, 212], [168, 232], [186, 236]], [17, 12]);                                   // lower leg and foot
+  b += limb([[228, 158], [194, 164], [156, 186]], [28, 18]);                                             // thigh, folded up in front
+  b += limb([[200, 248], [172, 254], [152, 270]], [14, 10]) + circle(148, 274, 7, { fill: '#fff', width: 1.3 }); // arm and hand by the face
+  b += circle(188, 292, 40, { fill: '#fff', width: 1.6 });                                              // head, near the cervix
+  b += path('M170,286 q6,4 12,0', { width: 1.1 }) + `<path d="M208,288 q9,4 2,13" fill="none" stroke="${INK}" stroke-width="1.1"/>`; // closed eye, ear
+  // Umbilical cord: twisted, from the placenta to the foetus's belly.
+  const cord: Pt[] = [[170, 88], [150, 112], [116, 132], [104, 166], [120, 194], [152, 202]];
   b += curve(cord, 6) + curve(cord, 3).replace(`stroke="${INK}"`, 'stroke="#fff"') + curve(cord, 0.7, { dash: '2 3' });
   return { w: 360, h: 424, body: b, edge: true, anchors: {
-    placenta: { x: 120, y: 70, side: 'l' }, 'umbilical-cord': { x: 106, y: 168, side: 'l' }, amnion: { x: 64, y: 230, side: 'l' }, 'amniotic-fluid': { x: 96, y: 280, side: 'l' },
-    'uterus-wall': { x: 324, y: 160, side: 'r' }, foetus: { x: 240, y: 230, side: 'r' }, cervix: { x: 188, y: 364, side: 'r' }, vagina: { x: 194, y: 404, side: 'r' },
+    placenta: { x: 120, y: 76, side: 'l' }, 'umbilical-cord': { x: 106, y: 162, side: 'l' }, amnion: { x: 66, y: 230, side: 'l' }, 'amniotic-fluid': { x: 96, y: 262, side: 'l' },
+    'uterus-wall': { x: 324, y: 160, side: 'r' }, foetus: { x: 236, y: 196, side: 'r' }, cervix: { x: 188, y: 364, side: 'r' }, vagina: { x: 194, y: 404, side: 'r' },
   } };
 };
 
 // ── Skeleton and muscles ──
 export const armMuscles: Drawer = ({ id }): Drawn => {
-  // Side view, elbow bent: the biceps in front of the humerus pulls on the radius (flexes),
-  // the triceps behind it pulls on the ulna's point at the elbow (extends). An antagonistic pair.
+  // Side view, elbow bent, hand to the right. The biceps lies in front of the humerus: a tendon
+  // from its top to the scapula, one from its bottom to the radius just below the elbow (it bends
+  // the arm). The triceps lies behind: tendons to the scapula and to the point of the ulna behind
+  // the elbow (it straightens the arm). They are an antagonistic pair; the elbow is a hinge joint.
   const muscle = fill(id, 'sand');
-  let b = blob([[34, 24], [156, 22], [140, 58], [76, 132], [44, 80]], fill(id, 'dots'), 1.2);                           // scapula
-  b += blob([[112, 42], [130, 30], [150, 40], [148, 62], [140, 80], [140, 186], [152, 208], [146, 228], [124, 230], [110, 214], [118, 186], [118, 80], [106, 60]], '#fff', 1.5); // humerus
-  b += blob([[92, 230], [112, 220], [130, 230], [142, 250], [260, 260], [404, 262], [406, 274], [260, 274], [128, 266], [100, 256]], '#fff', 1.5); // ulna (with its point behind the elbow)
-  b += blob([[146, 222], [164, 228], [260, 238], [404, 240], [406, 252], [260, 252], [154, 244], [140, 234]], '#fff', 1.5);    // radius
-  b += circle(132, 236, 3, { fill: INK, width: 0 });                                                                          // the hinge
+  let b = blob([[28, 28], [126, 20], [116, 48], [62, 124], [34, 78]], fill(id, 'dots'), 1.3);                              // scapula
+  b += blob([[118, 40], [130, 30], [143, 38], [140, 58], [138, 194], [150, 204], [148, 220], [132, 226], [116, 220], [114, 204], [122, 194], [122, 58]], '#fff', 1.6); // humerus
+  b += blob([[100, 206], [114, 196], [124, 212], [140, 236], [250, 246], [356, 250], [358, 262], [250, 260], [136, 252], [108, 236], [96, 220]], '#fff', 1.6); // ulna, with its point behind the elbow
+  b += blob([[146, 214], [160, 212], [170, 224], [250, 232], [356, 232], [358, 244], [250, 244], [166, 238], [150, 230]], '#fff', 1.6); // radius
+  b += blob([[356, 228], [384, 224], [408, 232], [410, 252], [392, 266], [358, 264]], '#fff', 1.3);                         // hand
+  b += circle(132, 222, 3, { fill: INK, width: 0 });                                                                        // hinge
   // Biceps (front) and triceps (back), each with a tendon at both ends.
-  b += blob([[152, 74], [178, 94], [198, 140], [196, 188], [182, 214], [164, 190], [154, 140]], muscle, 1.5);
-  b += path('M152,76 L146,50 M182,212 L186,240', { width: 2.8 });
-  b += blob([[110, 74], [88, 112], [80, 160], [88, 204], [102, 222], [114, 176], [116, 114]], muscle, 1.5);
-  b += path('M110,76 L116,56 M101,220 L102,236', { width: 2.8 });
-  return { w: 420, h: 290, body: b, edge: true, anchors: {
-    scapula: { x: 60, y: 60, side: 'l' }, triceps: { x: 96, y: 150, side: 'l' }, ulna: { x: 300, y: 268, side: 'r' }, humerus: { x: 129, y: 120, side: 'l' },
-    biceps: { x: 182, y: 140, side: 'r' }, tendon: { x: 184, y: 226, side: 'r' }, radius: { x: 330, y: 246, side: 'r' }, 'elbow-joint': { x: 132, y: 236, side: 'l' },
+  b += blob([[146, 74], [168, 92], [182, 140], [178, 186], [164, 206], [152, 184], [146, 140]], muscle, 1.5);
+  b += path('M148,76 L138,34 M162,204 L176,228', { width: 2.6 });
+  b += blob([[112, 82], [92, 112], [84, 156], [90, 192], [104, 204], [116, 168], [118, 120]], muscle, 1.5);
+  b += path('M112,84 L96,98 M104,202 L104,210', { width: 2.6 });
+  return { w: 420, h: 280, body: b, edge: true, anchors: {
+    scapula: { x: 58, y: 58, side: 'l' }, triceps: { x: 94, y: 150, side: 'l' }, ulna: { x: 300, y: 256, side: 'r' }, humerus: { x: 130, y: 120, side: 'l' },
+    biceps: { x: 172, y: 140, side: 'r' }, tendon: { x: 170, y: 218, side: 'r' }, radius: { x: 300, y: 238, side: 'r' }, 'elbow-joint': { x: 132, y: 222, side: 'l' },
   } };
 };
 

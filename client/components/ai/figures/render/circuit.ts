@@ -201,9 +201,10 @@ export function renderCircuit(spec: CircuitSpec): { svg: string; problems: strin
     ctx.out.push(`<circle cx="${n(x0)}" cy="${n(a.y)}" r="3" fill="${INK}"/><circle cx="${n(x1)}" cy="${n(a.y)}" r="3" fill="${INK}"/>`);
     ctx.out.push(ring(cx, yy, 12) + letter(cx, yy, 'V'));
     const name = vm.label ?? (vm.id && !/^V$/.test(vm.id) ? vm.id : '');
-    if (name) ctx.out.push(text(cx + 16, yy - 10, name, { size: 13, halo: true }));
-    maxY = Math.max(maxY, yy + 14);
-    minY = Math.min(minY, yy - 16);
+    // The name goes under the meter (over it when the voltmeter is drawn above the circuit), clear of its wires.
+    if (name) ctx.out.push(text(cx, down ? yy + 30 : yy - 18, name, { size: 13, anchor: 'middle', halo: true }));
+    maxY = Math.max(maxY, yy + (name && down ? 36 : 14));
+    minY = Math.min(minY, yy - (name && !down ? 34 : 16));
   });
 
   for (const l of ctx.labelsAbove) {

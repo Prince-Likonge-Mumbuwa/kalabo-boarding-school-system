@@ -317,6 +317,10 @@ export interface SceneSpec extends Base {
 export interface TopoSpec extends Base {
   type: 'topo';
   seed: number;
+  /** Draw the cross-section line A–B on the map. */
+  section?: boolean;
+  /** 'section' draws the cross-section A–B of the same map instead of the map (for the marking key). */
+  view?: 'map' | 'section';
 }
 
 /**

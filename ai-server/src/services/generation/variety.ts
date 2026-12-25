@@ -21,6 +21,8 @@
  * paper's figure kits. The figure checker (services/figures) still measures
  * whatever the AI finally writes.
  */
+import { bankFigures } from "./figureBank/index.js";
+import { chemistryKits, physicsKits } from "./scienceKits.js";
 import { applyTransform, constructionLayout, describeTransformation, feasibleRegion, parseInequality, type Pt, type Transform } from "../figures/figureMath.js";
 import { buildTopo, topoFacts } from "../figures/topoMath.js";
 import { toFrac, vectorText } from "../figures/checkMaths.js";
@@ -670,8 +672,8 @@ const TOWNS: Record<string, string[]> = {
   Luapula: ["Mansa", "Nchelenge", "Kawambwa", "Samfya"],
   Eastern: ["Chipata", "Petauke", "Katete", "Lundazi", "Nyimba"],
 };
-const LAKES = ["Lake Kariba", "Lake Tanganyika", "Lake Bangweulu", "Lake Mweru", "Lake Itezhi-Tezhi", "Lake Mweru Wantipa"];
-const RIVERS = ["Zambezi", "Kafue", "Luangwa", "Chambeshi", "Luapula", "Kabompo", "Lunga"];
+const LAKES = ["Lake Kariba", "Lake Tanganyika", "Lake Bangweulu", "Lake Mweru"];
+const RIVERS = ["Zambezi", "Kafue", "Luangwa", "Chambeshi", "Luapula", "Kabompo"];
 
 export function mapKit(r: Rng): Record<string, unknown> {
   const provinces = shuffle(r, Object.keys(TOWNS)).slice(0, int(r, 3, 5));
@@ -687,15 +689,25 @@ export function mapKit(r: Rng): Record<string, unknown> {
 
 // ───────────────────────────── The block for the prompt ─────────────────────────────
 
+/** The syllabus topics each of the kits below is on. */
+const KIT_TOPICS: [string, RegExp][] = [
+  ["CIRCLE", /circle|\bangles?\b/i], ["CONSTRUCTION", /construct|loc(us|i)/i], ["VENN", /\bsets?\b|venn/i], ["EARTH", /earth geometry|latitude|longitude/i], ["CUBIC", /functions?|graphs?|polynomial|calculus|cubic/i],
+  ["INEQUALITIES", /inequalit|linear programming/i], ["TRIGONOMETRY", /trigonom/i], ["BEARINGS", /bearing|trigonom|scale drawing/i], ["MENSURATION", /mensuration|volume|area|solid/i], ["TRANSFORMATION", /transformation|reflection|rotation|symmetry/i],
+  ["SPEED-TIME", /travel graph|speed|kinematic|velocity|calculus/i], ["VECTORS", /vector/i], ["STATISTICS", /statistic|data handling|frequency/i],
+  ["TOPOGRAPHICAL", /map|topograph|survey|practical geography/i], ["MAP KIT", /zambia|\bmaps?\b|transport|tourism|drainage|lake|fishing|mining|settlement|agricultur/i], ["CLIMATE", /climate|weather|rainfall/i], ["POPULATION", /population/i],
+];
+
 const fence = (o: unknown) => `\`\`\`figure\n${json(o)}\n\`\`\``;
 
 /**
  * Fresh figure kits for one paper, as prompt text, and replacement examples for
  * figures.ts. `family` is figures.ts's subject family.
  */
-export function freshFigures(family: string, r: Rng = Math.random): { kits: string; examples: Record<string, string> } {
+export function freshFigures(family: string, r: Rng = Math.random, paper: { subject?: string; mode?: string; topics?: string; syllabus?: string } = {}): { kits: string; examples: Record<string, string> } {
   const examples: Record<string, string> = {};
-  const parts: string[] = [];
+  const all: { topics: RegExp; text: string }[] = [];
+  // Which topics each kit below belongs to, by the first words of its name.
+  const parts = { push: (text: string) => { all.push({ topics: KIT_TOPICS.find(([name]) => text.startsWith(name))?.[1] ?? /./, text }); } };
   if (family === "maths") {
     const circles = [circleKit(r), circleKit(r), circleKit(r)];
     examples.circle = json(circles[0].figure);
@@ -735,7 +747,7 @@ export function freshFigures(family: string, r: Rng = Math.random): { kits: stri
   if (family === "geography") {
     const seed = 1 + Math.floor(r() * 2147483646);
     const facts = topoFacts(buildTopo(seed));
-    parts.push(`TOPOGRAPHICAL MAP KIT (a 1:50 000 map extract made for this paper; put it once, before the map-work questions, and base every map-work question on it): ${fence({ type: "topo", seed })}\nWhat the map shows (exact; the marking key gives these):\n- ${facts.lines.join("\n- ")}`);
+    parts.push(`TOPOGRAPHICAL MAP KIT (a 1:50 000 map extract made for this paper; put it once, before the map-work questions, and base every map-work question on it): ${fence({ type: "topo", seed, section: true })}\nKeep "section": true only if a question uses the line A–B (cross-section, intervisibility, vertical exaggeration); otherwise drop it. In the marking key you may show the cross-section itself with ${fence({ type: "topo", seed, view: "section" })}.\nWhat the map shows (exact; the marking key gives these):\n- ${facts.lines.join("\n- ")}`);
     const maps = [mapKit(r), mapKit(r)];
     examples.map = json(maps[0]);
     maps.forEach((m, i) => parts.push(`MAP KIT ${i + 1}: ${fence(m)}`));
@@ -751,9 +763,22 @@ export function freshFigures(family: string, r: Rng = Math.random): { kits: stri
   examples.climate ??= json(climateKit(r).figure);
   examples.population ??= json(populationKit(r).figure);
   examples.globe ??= json(globeKit(r));
-  if (!parts.length) return { kits: "", examples };
+  // A paper on chosen topics gets only the kits on them; with no topics given, all of them.
+  const onTopic = (re: RegExp) => !paper.topics?.trim() || re.test(paper.topics) || Boolean(paper.syllabus && re.test(paper.syllabus));
+  const own = all.filter((k) => onTopic(k.topics)).map((k) => k.text);
+  // The figure bank: kits for every subject that uses figures (figureBank/index.ts). None when the teacher asked for no figures.
+  const mode = (paper.mode ?? "none").toLowerCase(), wanted = mode === "none" || mode === "" ? 0 : mode === "many" ? 8 : 5;
+  const bank = paper.subject ? bankFigures(paper.subject, paper.topics, paper.syllabus, r, Math.max(wanted && 3, wanted - Math.floor(own.length / 2))) : [];
+  const kitTexts = [...own, ...bank];
+  // Physics and Chemistry: the guidance's one fixed example of each figure type is swapped for a
+  // checked figure of the same kind (scienceKits.ts), so no two papers copy the same circuit or lens.
+  // The kits themselves come from the figure bank above.
+  const subj = paper.subject ?? "";
+  if (/physic|integrated science|^\s*(combined\s+|general\s+)?science\b/i.test(subj)) Object.assign(examples, physicsKits(r).examples);
+  if (/chemi|integrated science|^\s*(combined\s+|general\s+)?science\b/i.test(subj)) Object.assign(examples, chemistryKits(r).examples);
+  if (!kitTexts.length) return { kits: "", examples };
   const kits = `FIGURE KITS FOR THIS PAPER ONLY (made new by the server for this paper; every other paper gets different ones):
-Build the paper's figure questions on these kits. Copy a kit's figure JSON exactly, state its given values in the question, and ask for the values listed; the values are measured from the figure, so the marking key must give exactly these (with the reasons). Never reuse the points, angles, numbers or places of the examples earlier in these instructions: those are only there to show the format, and every school sees them. You may leave a kit unused, or change one, but then the server will measure your figure instead.
-${parts.join("\n\n")}`;
+Build the paper's figure questions on these kits. Copy a kit's figure JSON exactly, state its given values in the question, and ask for the values listed; the values are measured from the figure, so the marking key must give exactly these (with the reasons). THE TOPIC LOCK COMES FIRST: leave out any kit, or any idea or answer under a kit, that is not on this paper's topics. Never reuse the points, angles, numbers or places of the examples earlier in these instructions: those are only there to show the format, and every school sees them. You may leave a kit unused, or change one, but then the server will measure your figure instead.
+${kitTexts.join("\n\n")}`;
   return { kits, examples };
 }

@@ -9,8 +9,6 @@ vi.mock('firebase/firestore', async () => await import('../../test/fakeFirestore
 vi.mock('@/lib/firebase', () => ({ db: {}, auth: {} }));
 vi.mock('firebase/auth', () => ({ getAuth: () => ({ currentUser: { uid: 'ADMIN' } }) }));
 vi.mock('@/components/DashboardLayout', () => ({ DashboardLayout: ({ children }: any) => <div>{children}</div> }));
-const sms = vi.hoisted(() => ({ calls: [] as any[] }));
-vi.mock('@/services/smsService', () => ({ smsService: { sendAnnouncement: async (p: any) => { sms.calls.push(p); return { sent: 1, failedList: [] }; } } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { uid: 'ADMIN', fullName: 'Head Teacher', userType: 'admin' } }) }));
 
 import { resetStore, getDocData } from '../../test/fakeFirestore';
@@ -70,6 +68,9 @@ describe('Year transition page', () => {
     const run = screen.getByRole('button', { name: /Move 4 learners to 2027/ }) as HTMLButtonElement;
     expect(run.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Type 2027 to confirm'), { target: { value: '2027' } });
+    // No repeat consultation was held for 2026: the admin must say so.
+    expect(run.disabled).toBe(true);
+    fireEvent.click(await screen.findByLabelText('Run the transition without a repeat consultation for 2026'));
     expect(run.disabled).toBe(false);
     fireEvent.click(run);
 
@@ -85,6 +86,7 @@ describe('Year transition page', () => {
     await screen.findByText('Which year is closing?');
     fireEvent.click(screen.getByRole('button', { name: /Review & run/ }));
     fireEvent.change(await screen.findByLabelText('Type 2027 to confirm'), { target: { value: '2027' } });
+    fireEvent.click(await screen.findByLabelText('Run the transition without a repeat consultation for 2026'));
     fireEvent.click(screen.getByRole('button', { name: /Move 4 learners to 2027/ }));
     await screen.findByText(/2027 is ready/);
 
@@ -100,45 +102,62 @@ describe('Year transition page', () => {
     await screen.findByText(/No former learners/);
   });
 
-  it('flags a learner who failed six subjects in red, prepares the parent notice, sends the SMS and records consent', async () => {
-    sms.calls = [];
-    // Ben: six subjects below 40% all year; one passed.
-    const results: Record<string, any> = {};
-    const subjects: Array<[string, number]> = [['Maths', 20], ['English', 30], ['Biology', 25], ['Chemistry', 35], ['Physics', 15], ['Geography', 38], ['Civics', 60]];
-    for (const [name, pct] of subjects) for (const term of ['Term 1', 'Term 2', 'Term 3']) for (const examType of ['week4', 'week8', 'endOfTerm'])
-      results[`b_${name}_${term}_${examType}`] = { year: 2026, studentId: 'b', subjectId: name.toLowerCase(), subjectName: name, term, examType, marks: pct, totalMarks: 100, percentage: pct };
-    // Alice: five failed subjects is not enough.
-    for (const [name, pct] of subjects.slice(0, 5)) results[`a_${name}`] = { year: 2026, studentId: 'a', subjectId: name.toLowerCase(), subjectName: name, term: 'Term 3', examType: 'endOfTerm', marks: pct, totalMarks: 100, percentage: pct };
-    resetStore({
-      classes: { F1A: { name: 'Form 1A', type: 'form', level: 1, section: 'A', year: 2026, isActive: true }, F2A: { name: 'Form 2A', type: 'form', level: 2, section: 'A', year: 2026, isActive: true } },
-      learners: { a: learner('F1A', 'F1A_001', 'Alice Banda'), b: { ...learner('F1A', 'F1A_002', 'Ben Chola'), guardian: 'Mr Chola', guardianPhone: '0977123456' } },
-      results,
-    });
-
-    renderPage();
-    await screen.findByText('Which year is closing?');
+  const notice = (learnerId: string, learnerName: string, className: string, outcome: string | null) => ({
+    year: 2026, learnerId, learnerName, className, subjectsWritten: 9, withdrawn: false, code: 'K7MQ2D',
+    failed: Array.from({ length: 6 }, (_, k) => ({ subjectId: `s${k}`, subjectName: `Subject ${k}`, average: 20 + k, tests: 9 })),
+    consent: outcome === 'repeat' ? 'agreed' : outcome ? 'refused' : 'pending', outcome, smsSentAt: '2026-12-20', smsCount: 1,
+  });
+  const goToReview = async () => {
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
     await screen.findByText('Where does each class go?');
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Check 2026 results/ }));
+  };
 
-    const panel = await screen.findByLabelText('Tell parents');
-    expect(screen.getByText(/1 learner flagged/)).toBeTruthy();
-    expect(screen.getAllByText('Ben Chola')[0].className).toContain('text-red-700');
-    expect(screen.queryByText('Alice Banda', { selector: '.text-red-700' })).toBeNull();
+  it('waits while the repeat consultation is open', async () => {
+    const { store } = await import('../../test/fakeFirestore');
+    store.set('repeat_consultations', new Map([['2026', { year: 2026, status: 'open', startedAt: '2026-12-20', startedByName: 'Head' }]]));
+    store.set('repeat_notices', new Map([['2026_b', notice('b', 'Ben Chola', 'Form 1A', null)]]));
+    renderPage();
+    await screen.findByText('Which year is closing?');
+    await goToReview();
+    expect(await screen.findByText(/repeat consultation is still open \(0 of 1 learners concluded\)/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+    await screen.findByText('Classes in 2027');
+    fireEvent.change(screen.getByLabelText('Type 2027 to confirm'), { target: { value: '2027' } });
+    expect((screen.getByRole('button', { name: /Move 4 learners to 2027/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Conclude the repeat consultation first.')).toBeTruthy();
+    expect(screen.queryByLabelText(/without a repeat consultation/)).toBeNull();
+  });
 
-    fireEvent.click(within(panel).getByRole('button', { name: /Prepare parent notices \(1\)/ }));
-    fireEvent.click(await within(panel).findByRole('button', { name: /Send SMS to 1 parent/ }));
-    const dialog = await within(panel).findByRole('dialog', { name: 'Confirm SMS' });
-    expect(dialog.textContent).toContain('Ben (Form 1A) failed 6 subjects in 2026');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Send now' }));
-    await waitFor(() => expect(sms.calls).toHaveLength(1));
-    expect(sms.calls[0].target).toEqual({ type: 'student', studentId: 'b' });
-    await within(panel).findByText(/^Sent /);
-    expect(within(panel).getByText('Parent to come to the office')).toBeTruthy();
+  it('once concluded, fills in Repeat and Leaves school from the outcomes, names in red, and runs', async () => {
+    const { store } = await import('../../test/fakeFirestore');
+    store.set('repeat_consultations', new Map([['2026', { year: 2026, status: 'concluded', startedAt: '2026-12-20', startedByName: 'Head', concludedAt: '2027-01-05', concludedByName: 'Head' }]]));
+    store.set('repeat_notices', new Map([
+      ['2026_b', notice('b', 'Ben Chola', 'Form 1A', 'repeat')],
+      ['2026_d', notice('d', 'Dora Mwila', 'Form 2A', 'transfer')],
+      ['2026_a', notice('a', 'Alice Banda', 'Form 1A', 'promote')],
+    ]));
+    renderPage();
+    await screen.findByText('Which year is closing?');
+    await goToReview();
+    const summary = await screen.findByLabelText('Repeat consultation');
+    expect(summary.textContent).toContain('1 repeat, 1 promoted (parent did not agree), 1 transferring out');
 
-    fireEvent.change(within(panel).getByLabelText("Parent's answer for Ben Chola"), { target: { value: 'agreed' } });
-    await waitFor(() => expect(getDocData('repeat_notices', '2026_b')).toMatchObject({ consent: 'agreed', consentVia: 'office', consentByName: 'Head Teacher' }));
-    await waitFor(() => expect(within(panel).queryByText('Parent to come to the office')).toBeNull());
+    fireEvent.click(await screen.findByRole('button', { name: /Form 1A/ }));
+    const benRow = screen.getByText('Ben Chola').closest('tr')!;
+    expect(screen.getByText('Ben Chola').className).toContain('text-red-700');
+    expect((within(benRow).getAllByRole('combobox')[0] as HTMLSelectElement).value).toBe('repeat');
+    expect(within(benRow).getByText(/Failed 6 of 9 · Repeats/)).toBeTruthy();
+    const aliceRow = screen.getByText('Alice Banda').closest('tr')!;
+    expect((within(aliceRow).getAllByRole('combobox')[0] as HTMLSelectElement).value).toBe('promote');
+
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+    await screen.findByText(/Repeat consultation 2026 concluded: 1 repeat, 1 promoted, 1 transferring out/);
+    fireEvent.change(screen.getByLabelText('Type 2027 to confirm'), { target: { value: '2027' } });
+    fireEvent.click(screen.getByRole('button', { name: /Move 4 learners to 2027/ }));
+    await screen.findByText(/2027 is ready/);
+    expect(getDocData('learners', 'b')).toMatchObject({ classId: 'F1A', academicYear: 2027 });
+    expect(getDocData('learners', 'd')).toMatchObject({ status: 'transferred' });
+    expect(getDocData('learners', 'a')).toMatchObject({ classId: 'F2A' });
   });
 });

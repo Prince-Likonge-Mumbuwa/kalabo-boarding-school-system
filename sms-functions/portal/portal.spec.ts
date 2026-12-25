@@ -211,20 +211,24 @@ describe('repeat notices (Year Transition → Tell parents)', () => {
   const notice = (learnerId: string, name: string, code: string, extra: Record<string, unknown> = {}) => ({
     year: 2026, learnerId, learnerName: name, className: 'Form 1A', subjectsWritten: 7,
     failed: [{ subjectId: 'm', subjectName: 'Mathematics', average: 22, tests: 9 }],
-    guardianName: 'Mr Banda', guardianPhone: PHONE, code, consent: 'pending', consentVia: null, smsSentAt: '2026-12-20', smsCount: 1, note: 'office only', ...extra,
+    guardianName: 'Mr Banda', guardianPhone: PHONE, code, consent: 'pending', consentVia: null, smsSentAt: '2026-12-20', smsCount: 1, note: 'office only',
+    outcome: null, outcomeAt: null, outcomeByName: null, withdrawn: false, ...extra,
   });
   const seedNotices = async () => {
     const { store } = await import('../../client/test/fakeFirestore');
     store.set('repeat_notices', new Map<string, any>([
       ['2026_docA', notice('docA', 'Alice Banda', 'K7MQ2D')],
+      ['2026_docB', notice('docB', 'Ben Chola', 'BBBBBB', { withdrawn: true })],
       ['2026_docC', notice('docC', 'Chipo Daka', 'ZZZZZZ')],
     ]));
+    store.set('repeat_consultations', new Map<string, any>([['2026', { year: 2026, status: 'open' }]]));
   };
 
   it('shows a parent only their own children\'s notices, without the code or notes', async () => {
     await seedNotices();
     const { notices } = await call({ action: 'parentRepeatNotices', phone: PHONE });
-    expect(notices.map((n: any) => [n.learnerName, n.consent, n.failed[0].subjectName])).toEqual([['Alice Banda', 'pending', 'Mathematics']]);
+    // Ben shares the number but is no longer flagged (results checked again).
+    expect(notices.map((n: any) => [n.learnerName, n.consent, n.failed[0].subjectName, n.closed])).toEqual([['Alice Banda', 'pending', 'Mathematics', false]]);
     expect(JSON.stringify(notices)).not.toMatch(/K7MQ2D|office only/);
   });
 
@@ -238,8 +242,18 @@ describe('repeat notices (Year Transition → Tell parents)', () => {
     expect(missing.code).toBe('invalid-argument');
 
     const { notice: n } = await call({ action: 'parentRepeatConsent', phone: PHONE, learnerId: 'docA', year: 2026, code: 'k7m q2d', decision: 'agreed' });
-    expect(n).toMatchObject({ consent: 'agreed', consentVia: 'portal' });
-    expect(getDocData('repeat_notices', '2026_docA')).toMatchObject({ consent: 'agreed', consentByName: 'Parent (portal)' });
+    expect(n).toMatchObject({ consent: 'agreed', consentVia: 'portal', outcome: 'repeat' });
+    expect(getDocData('repeat_notices', '2026_docA')).toMatchObject({ consent: 'agreed', consentByName: 'Parent (portal)', outcome: 'repeat' });
+  });
+
+  it('takes no answers once the school has concluded the consultation', async () => {
+    await seedNotices();
+    const { store } = await import('../../client/test/fakeFirestore');
+    store.get('repeat_consultations')!.set('2026', { year: 2026, status: 'concluded' });
+    const { notices } = await call({ action: 'parentRepeatNotices', phone: PHONE });
+    expect(notices[0].closed).toBe(true);
+    const err = await call({ action: 'parentRepeatConsent', phone: PHONE, learnerId: 'docA', year: 2026, code: 'K7MQ2D', decision: 'agreed' }).catch((e) => e);
+    expect(err.message).toMatch(/closed this consultation/);
   });
 });
 

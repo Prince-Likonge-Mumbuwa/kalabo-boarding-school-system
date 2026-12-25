@@ -300,6 +300,12 @@ export const SCENES: Record<string, SceneInfo> = {
       'gill-arch': 'gill arch (supports the gill)', 'blood-vessels': 'blood vessels (bring deoxygenated blood, take oxygenated blood away)',
     },
   },
+  'spinal-cord': {
+    title: 'The spinal cord in cross-section', parts: {
+      'grey-matter': 'grey matter (cell bodies, relay neurones)', 'white-matter': 'white matter (nerve fibres)', 'central-canal': 'central canal',
+      'dorsal-root': 'dorsal root (sensory neurones in)', 'dorsal-root-ganglion': 'dorsal root ganglion (sensory cell bodies)', 'ventral-root': 'ventral root (motor neurones out)', 'spinal-nerve': 'spinal nerve',
+    },
+  },
   'reflex-arc': {
     title: 'A reflex arc', parts: {
       receptor: 'receptor', 'sensory-neurone': 'sensory neurone', 'relay-neurone': 'relay neurone', 'motor-neurone': 'motor neurone', effector: 'effector (muscle)',

@@ -1,5 +1,7 @@
 // Fresh figures: every paper gets figure kits of its own, built from random but
 // valid numbers, and every kit passes the same checker as the AI's figures.
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkFigure } from "../figures/check.js";
 import { figureSchema } from "../figures/spec.js";
@@ -98,5 +100,20 @@ describe("test prompts", () => {
   it("leave the checking prompts (key check, repairs) unchanged", () => {
     expect(figureGuide("Mathematics", "some")).toBe(figureGuide("Mathematics", "some"));
     expect(freshFigures("biology").kits).toBe("");
+  });
+
+  it("a paper on chosen topics gets only the kits on them, and more when the teacher asks for many figures", () => {
+    const venn = freshFigures("maths", seededRng(3), { subject: "Mathematics I", mode: "some", topics: "SETS" }).kits;
+    expect(venn).toContain("VENN KIT");
+    expect(venn).not.toMatch(/CIRCLE KIT|BEARINGS KIT|STATISTICS KIT/);
+    expect(freshFigures("science", seededRng(3), { subject: "Physics", mode: "many" }).kits.match(/```figure/g)!.length).toBe(8);
+    expect(freshFigures("science", seededRng(3), { subject: "Physics", mode: "none" }).kits).toBe("");
+  });
+
+  it("the towns of the Zambia map kit are all on the map data", () => {
+    const geo = (f: string) => JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../../../../public/geo", f), "utf8"));
+    const known = new Set([...geo("places.json"), ...geo("history-places.json").places].map((p: { name: string }) => p.name));
+    const r = seededRng(11);
+    for (let i = 0; i < 200; i++) for (const f of mapKit(r).features as { kind: string; name: string }[]) if (f.kind === "place") expect(known.has(f.name), f.name).toBe(true);
   });
 });

@@ -123,3 +123,18 @@ export function tube(pts: Pt[], width: number, o: { fill?: string; wall?: number
   return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${n(width + wall * 2)}" stroke-linecap="butt" stroke-linejoin="round"/>`
     + `<path d="${d}" fill="none" stroke="${o.fill ?? '#fff'}" stroke-width="${n(width)}" stroke-linecap="butt" stroke-linejoin="round"/>`;
 }
+
+/** A limb, root or stalk: a smooth closed outline round a centre line, rounded at both ends
+ * (instead of tube(), whose ends are cut square). `w` may taper: [start width, end width]. */
+export function limb(pts: Pt[], w: number | [number, number], o: { fill?: string; width?: number } = {}) {
+  const [w0, w1] = typeof w === 'number' ? [w, w] : w;
+  const left: Pt[] = [], right: Pt[] = [];
+  pts.forEach((p, k) => {
+    const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, hw = (w0 + (w1 - w0) * (k / Math.max(1, pts.length - 1))) / 2;
+    left.push([p[0] - (dy / L) * hw, p[1] + (dx / L) * hw]); right.push([p[0] + (dy / L) * hw, p[1] - (dx / L) * hw]);
+  });
+  const cap = (p: Pt, q: Pt, toward: Pt): Pt => { const c: Pt = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], dx = c[0] - toward[0], dy = c[1] - toward[1], L = Math.hypot(dx, dy) || 1, r = Math.hypot(p[0] - q[0], p[1] - q[1]) / 2; return [c[0] + (dx / L) * r * 0.9, c[1] + (dy / L) * r * 0.9]; };
+  const outline: Pt[] = [...left, cap(left[left.length - 1], right[right.length - 1], pts[pts.length - 2] ?? pts[0]), ...right.reverse(), cap(right[right.length - 1], left[0], pts[1] ?? pts[0])];
+  return blob(outline, o.fill ?? '#fff', o.width ?? 1.4);
+}

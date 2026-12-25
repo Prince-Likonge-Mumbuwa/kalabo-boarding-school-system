@@ -30,6 +30,7 @@ const ResultsDataCheck = lazy(() => import("./pages/admin/ResultsDataCheck"));
 const TimetableDataCheck = lazy(() => import("./pages/admin/TimetableDataCheck"));
 const ReportCards = lazy(() => import("./pages/admin/ReportCards"));
 const YearTransition = lazy(() => import("./pages/admin/YearTransition"));
+const RepeatConsultation = lazy(() => import("./pages/admin/RepeatConsultation"));
 const AuditTrail = lazy(() => import("./pages/admin/AuditTrail"));
 const DemoMode = lazy(() => import("./pages/admin/DemoMode"));
 const OfficerAdmissions = lazy(() => import("./pages/teacher/Admissions"));
@@ -207,6 +208,13 @@ const App = () => (
             <Route path="/dashboard/teacher/transport" element={
               <ProtectedRoute allowedRoles={['teacher']}>
                 <TeacherTransport />
+              </ProtectedRoute>
+            } />
+
+            {/* Repeat consultation: after Term 3 is published, before the year transition */}
+            <Route path="/dashboard/admin/repeat-consultation" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <RepeatConsultation />
               </ProtectedRoute>
             } />
 
