@@ -20,6 +20,7 @@
 13. Learners to repeat and the **Repeat Consultation** (after Term 3 results are published; Year Transition waits until it is concluded). See `BOARDING_AND_REPEATERS.md`.
 14. **Boarding**: hostels, boarder or day scholar at admission, automatic hostel. See `BOARDING_AND_REPEATERS.md`.
 15. **Boarding care**: hostel tutors (My Hostel), Boarding Master and Assistant, bed checks, sick bay, exeats, welfare notes, guardian SMS. See `BOARDING_CARE.md`.
+16. **Deploy fix**: the Firestore index the SMS retry worker needs (`firestore.indexes.json`, collection `messages`: status + attempts).
 
 ## How to use
 1. Open the project folder (`kalabo-boarding-school-github`).

@@ -168,6 +168,7 @@ call :add "sms-functions/portal/portal.spec.ts"
 call :add "firestore.rules"
 call :add "BOARDING_AND_REPEATERS.md"
 call :add "BOARDING_CARE.md"
+call :add "firestore.indexes.json"
 call :add "push-boarding-repeaters.bat"
 
 echo  Files found: %ADDED%   Missing (skipped): %MISSING%
