@@ -56,6 +56,7 @@ import {
 import { resultsService } from '@/services/resultsService';
 import { describeFlag, failedSubjectsText, type RepeatFlag } from '@/services/repeatFlags';
 import { loadRepeatFlags } from '@/services/repeatFlagsLoader';
+import { RepeatNoticesPanel } from '@/components/repeat/RepeatNoticesPanel';
 
 /**
  * After learners were promoted, graduated or left: bring the face records in
@@ -534,11 +535,12 @@ function LearnerDecisions(props: {
   onNext: () => void;
 }) {
   const { data, plan, newClasses, decisions, setDecisions, settings } = props;
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<Set<string>>(new Set());
 
   // ── Learners who should repeat (services/repeatFlags.ts) ─────────────────
-  // Failed more than four subjects: year average below 40% in 5 or more
+  // Failed more than five subjects: year average below 40% in 6 or more
   // subjects (Week 4, Week 8 and End of Term of Terms 1–3). Names shown in
   // red. Read only when the admin asks,
   // because it reads all of the year's results.
@@ -629,7 +631,7 @@ function LearnerDecisions(props: {
           <div className="text-amber-900">
             <div className="font-medium">Learners who should repeat</div>
             <div className="text-xs text-amber-800">
-              Learners who failed more than four subjects in {settings.fromYear}: a year average below 40% (Week 4, Week 8 and End of Term tests of Terms 1–3) in 5 or more subjects.
+              Learners who failed more than five subjects in {settings.fromYear}: a year average below 40% (Week 4, Week 8 and End of Term tests of Terms 1–3) in 6 or more subjects.
             </div>
           </div>
           {!checkRepeaters && (
@@ -646,7 +648,7 @@ function LearnerDecisions(props: {
         )}
         {flagsQuery.data && !flagsQuery.isFetching && (
           flaggedItems.length === 0 ? (
-            <p className="mt-2 text-xs text-emerald-800">No learner failed more than four subjects in {settings.fromYear}.</p>
+            <p className="mt-2 text-xs text-emerald-800">No learner failed more than five subjects in {settings.fromYear}.</p>
           ) : (
             <div className="mt-2">
               <p className="text-xs text-amber-900">
@@ -667,6 +669,8 @@ function LearnerDecisions(props: {
                   </li>
                 ))}
               </ul>
+              {/* Report, SMS and consent before the transition (components/repeat/RepeatNoticesPanel.tsx) */}
+              <RepeatNoticesPanel year={settings.fromYear} flagged={flaggedItems} flags={flags} user={{ uid: user?.uid ?? '', name: user?.fullName || 'Admin' }} />
             </div>
           )
         )}

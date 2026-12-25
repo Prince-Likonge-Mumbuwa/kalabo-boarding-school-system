@@ -1,7 +1,7 @@
 // @/services/repeatFlags.ts — which learners should repeat the year.
 //
 // Rule (agreed with the school, Dec 2026): a learner is flagged when they
-// FAILED MORE THAN FOUR SUBJECTS in the year (5 or more).
+// FAILED MORE THAN FIVE SUBJECTS in the year (6 or more).
 //
 // A subject is failed when the learner's average for the year in it is below
 // 40% (grade 9, the school's fail grade). The average is taken over every
@@ -18,7 +18,7 @@
 
 export const PASS_MARK = 40;
 /** Flag when the number of failed subjects is MORE than this. */
-export const MAX_FAILED_SUBJECTS = 4;
+export const MAX_FAILED_SUBJECTS = 5;
 export const EXAM_TYPES = ['week4', 'week8', 'endOfTerm'] as const;
 export const TERMS = ['Term 1', 'Term 2', 'Term 3'] as const;
 
@@ -49,7 +49,7 @@ export interface RepeatFlag {
   subjectsWritten: number;
   /** Subjects with a year average below 40%, lowest first. */
   failed: SubjectAverage[];
-  /** True when more than four subjects are failed. */
+  /** True when more than five subjects are failed. */
   shouldRepeat: boolean;
 }
 

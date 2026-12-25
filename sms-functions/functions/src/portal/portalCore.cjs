@@ -23,6 +23,19 @@ const portalDirect = {
       publicView: true
     });
   },
+  /** Repeat notices (Year Transition → Tell parents) for this guardian's children. */
+  async repeatNotices(phone) {
+    const children = await portalDirect.parentChildren(phone);
+    if (children.length === 0) return [];
+    const { portalNotices: portalNotices2 } = await Promise.resolve().then(() => repeatNoticeService);
+    return portalNotices2(children.map((c) => c.id));
+  },
+  /** The parent agrees (or not) that the child repeats, with the code from the SMS. */
+  async repeatConsent(phone, learnerId, year, code, decision) {
+    const children = await portalDirect.parentChildren(phone);
+    const { portalConsent: portalConsent2 } = await Promise.resolve().then(() => repeatNoticeService);
+    return portalConsent2(children.map((c) => c.id), learnerId, year, code, decision);
+  },
   async sponsorCheck(code) {
     const { checkSponsorCode: checkSponsorCode2 } = await Promise.resolve().then(() => guidanceService);
     const c = await checkSponsorCode2(code);
@@ -210,7 +223,7 @@ function isReleased(record, term, year) {
 }
 const isPermissionDenied$2 = (e) => e?.code === "permission-denied" || /missing or insufficient permissions/i.test(e?.message ?? "");
 const toDate$3 = (v) => v && typeof v.toDate === "function" ? v.toDate() : v instanceof Date ? v : null;
-const fromDoc = (d) => ({
+const fromDoc$1 = (d) => ({
   term: String(d.term ?? ""),
   year: Number(d.year),
   published: d.published === true,
@@ -225,7 +238,7 @@ const fromDoc = (d) => ({
 async function getPublication(term, year) {
   try {
     const snap = await getDoc(doc(db, PUBLICATION_COLLECTION, publicationId(term, year)));
-    return snap.exists() ? fromDoc(snap.data()) : null;
+    return snap.exists() ? fromDoc$1(snap.data()) : null;
   } catch (e) {
     if (isPermissionDenied$2(e)) return null;
     throw e;
@@ -261,6 +274,22 @@ const resultsPublication = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.
   isTermReleased,
   publicationId
 }, Symbol.toStringTag, { value: "Module" }));
+const KEY = "kalabo.demoMode";
+function readFlag() {
+  try {
+    if (typeof window === "undefined") return false;
+    const q = new URLSearchParams(window.location.search).get("demo");
+    if (q === "off") {
+      window.localStorage.removeItem(KEY);
+      return false;
+    }
+    return window.localStorage.getItem(KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+const DEMO_MODE = readFlag();
+const SCHOOL_SMS_FOOTER = DEMO_MODE ? "Sunrise Sec School" : "Kalabo Sec School";
 const levelNumber = (v) => {
   const n = typeof v === "number" ? v : parseInt(String(v ?? "").replace(/\D+/g, ""), 10);
   return Number.isFinite(n) ? n : 99;
@@ -837,117 +866,116 @@ function teacherCommentFor(card) {
   }
   return text;
 }
-const TERM_MONTHS = {
-  TERM_1_START: 0,
-  // January
-  TERM_1_END: 3,
-  // April
-  TERM_2_START: 4,
-  // May
-  TERM_2_END: 7,
-  // August
-  TERM_3_START: 8,
-  // September
-  TERM_3_END: 11
-  // December
+const TERM_NAMES = ["Term 1", "Term 2", "Term 3"];
+const MINISTRY_CALENDAR = {
+  "2026": {
+    "Term 1": { start: "2026-01-12", end: "2026-04-10" },
+    "Term 2": { start: "2026-05-11", end: "2026-08-07" },
+    "Term 3": { start: "2026-09-07", end: "2026-12-04" }
+  },
+  "2027": {
+    "Term 1": { start: "2027-01-11", end: "2027-04-09" },
+    "Term 2": { start: "2027-05-10", end: "2027-08-06" },
+    "Term 3": { start: "2027-09-06", end: "2027-12-03" }
+  },
+  "2028": {
+    "Term 1": { start: "2028-01-10", end: "2028-04-07" },
+    "Term 2": { start: "2028-05-08", end: "2028-08-04" },
+    "Term 3": { start: "2028-09-04", end: "2028-12-01" }
+  },
+  "2029": {
+    "Term 1": { start: "2029-01-08", end: "2029-04-06" },
+    "Term 2": { start: "2029-05-07", end: "2029-08-03" },
+    "Term 3": { start: "2029-09-03", end: "2029-11-30" }
+  },
+  "2030": {
+    "Term 1": { start: "2030-01-14", end: "2030-04-12" },
+    "Term 2": { start: "2030-05-13", end: "2030-08-09" },
+    "Term 3": { start: "2030-09-09", end: "2030-12-06" }
+  }
 };
-function buildTermInfo(term, year, startDate, endDate, isCurrent = false) {
+function getMinistryTermDates(term, year) {
+  return MINISTRY_CALENDAR[String(year)]?.[term] ?? null;
+}
+let calendar = {};
+const YMD = /^(\d{4})-(\d{2})-(\d{2})$/;
+function parseYmd(s) {
+  const m = typeof s === "string" ? YMD.exec(s.trim()) : null;
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
+  const date = new Date(y, mo, d, 0, 0, 0, 0);
+  return date.getFullYear() === y && date.getMonth() === mo && date.getDate() === d ? date : null;
+}
+function startOfDay(year, month, day) {
+  return new Date(year, month, day, 0, 0, 0, 0);
+}
+function endOfDay(year, month, day) {
+  return new Date(year, month, day, 23, 59, 59, 999);
+}
+function defaultDates(term, year) {
+  switch (term) {
+    case "Term 1":
+      return { start: startOfDay(year, 0, 1), end: endOfDay(year, 3, 30) };
+    // Jan 1 – Apr 30
+    case "Term 2":
+      return { start: startOfDay(year, 4, 1), end: endOfDay(year, 7, 31) };
+    // May 1 – Aug 31
+    case "Term 3":
+      return { start: startOfDay(year, 8, 1), end: endOfDay(year + 1, 0, 31) };
+  }
+}
+function datesFor(term, year) {
+  const sources = [
+    ["school", calendar[String(year)]?.[term]],
+    ["ministry", getMinistryTermDates(term, year)]
+  ];
+  for (const [source, set] of sources) {
+    const start = parseYmd(set?.start);
+    const end = parseYmd(set?.end);
+    if (start && end && end >= start) {
+      return { start, end: endOfDay(end.getFullYear(), end.getMonth(), end.getDate()), source };
+    }
+  }
+  return { ...defaultDates(term, year), source: "default" };
+}
+function buildTermInfo(term, year, isCurrent = false) {
+  const { start, end, source } = datesFor(term, year);
+  const datesSet = source !== "default";
   return {
     term,
     year,
-    startDate,
-    endDate,
+    startDate: start,
+    endDate: end,
     label: formatTermLabel(term, year),
     shortLabel: `${term.replace("Term ", "T")} ${year}`,
-    isCurrent
+    isCurrent,
+    datesSet,
+    source
   };
 }
 function formatTermLabel(term, year) {
   return `${term} ${year}`;
 }
-function endOfDay(year, month, day) {
-  const d = new Date(year, month, day, 23, 59, 59, 999);
-  return d;
-}
-function startOfDay(year, month, day) {
-  const d = new Date(year, month, day, 0, 0, 0, 0);
-  return d;
-}
 function getCurrentAcademicTerm(date = /* @__PURE__ */ new Date()) {
-  const month = date.getMonth();
-  const calendarYear = date.getFullYear();
-  if (month >= TERM_MONTHS.TERM_1_START && month <= TERM_MONTHS.TERM_1_END) {
-    return buildTermInfo(
-      "Term 1",
-      calendarYear,
-      startOfDay(calendarYear, 0, 1),
-      // Jan 1
-      endOfDay(calendarYear, 3, 30),
-      // Apr 30
-      true
-    );
+  const y = date.getFullYear();
+  let best = null;
+  for (let year = y - 1; year <= y + 1; year++) {
+    for (const name of TERM_NAMES) {
+      const t = buildTermInfo(name, year);
+      if (t.startDate.getTime() > date.getTime()) continue;
+      if (!best || t.startDate.getTime() > best.startDate.getTime()) best = t;
+    }
   }
-  if (month >= TERM_MONTHS.TERM_2_START && month <= TERM_MONTHS.TERM_2_END) {
-    return buildTermInfo(
-      "Term 2",
-      calendarYear,
-      startOfDay(calendarYear, 4, 1),
-      // May 1
-      endOfDay(calendarYear, 7, 31),
-      // Aug 31
-      true
-    );
-  }
-  if (month >= TERM_MONTHS.TERM_3_START && month <= TERM_MONTHS.TERM_3_END) {
-    return buildTermInfo(
-      "Term 3",
-      calendarYear,
-      startOfDay(calendarYear, 8, 1),
-      // Sep 1
-      endOfDay(calendarYear + 1, 0, 31),
-      // Jan 31 (next year)
-      true
-    );
-  }
-  return buildTermInfo(
-    "Term 1",
-    calendarYear,
-    startOfDay(calendarYear, 0, 1),
-    endOfDay(calendarYear, 3, 30),
-    true
-  );
-}
-function getAllTermsForYear(year) {
-  return [
-    buildTermInfo(
-      "Term 1",
-      year,
-      startOfDay(year, 0, 1),
-      endOfDay(year, 3, 30)
-    ),
-    buildTermInfo(
-      "Term 2",
-      year,
-      startOfDay(year, 4, 1),
-      endOfDay(year, 7, 31)
-    ),
-    buildTermInfo(
-      "Term 3",
-      year,
-      startOfDay(year, 8, 1),
-      endOfDay(year + 1, 0, 31)
-    )
-  ];
+  const current = best ?? buildTermInfo("Term 1", y);
+  return { ...current, isCurrent: true };
 }
 function isCurrentTerm(term, year) {
   const current = getCurrentAcademicTerm();
   return current.term === term && current.year === year;
 }
 function getTermByName(term, year) {
-  const validTerms = ["Term 1", "Term 2", "Term 3"];
-  if (!validTerms.includes(term)) return null;
-  const allTerms = getAllTermsForYear(year);
-  return allTerms.find((t) => t.term === term) ?? null;
+  if (!TERM_NAMES.includes(term)) return null;
+  return buildTermInfo(term, year);
 }
 const toDate$2 = (timestamp) => {
   if (!timestamp) return void 0;
@@ -966,6 +994,35 @@ function cleanNotWritten(v) {
     if (ids.length) out[k] = ids;
   }
   return Object.keys(out).length ? out : null;
+}
+const toMillis = (v) => {
+  const d = toDate$2(v) ?? (typeof v === "string" ? new Date(v) : void 0);
+  const t = d?.getTime();
+  return typeof t === "number" && !Number.isNaN(t) ? t : 0;
+};
+function chooseTermDoc(docs) {
+  if (!docs.length) return null;
+  const newestFirst = [...docs].sort((a, b) => toMillis(b.data().createdAt) - toMillis(a.data().createdAt));
+  return newestFirst.find((d) => d.data().isActive !== false) ?? newestFirst[0];
+}
+function configFields(data) {
+  return {
+    term: data.term,
+    year: data.year,
+    examTypes: data.examTypes || { week4: true, week8: true, endOfTerm: true },
+    week4Date: data.week4Date ?? null,
+    week8Date: data.week8Date ?? null,
+    endOfTermDate: data.endOfTermDate ?? null,
+    week4Deadline: data.week4Deadline ?? null,
+    week8Deadline: data.week8Deadline ?? null,
+    endOfTermDeadline: data.endOfTermDeadline ?? null,
+    notWrittenBy: cleanNotWritten(data.notWrittenBy),
+    notWrittenReason: data.notWrittenReason ?? null,
+    week4TotalMarks: data.week4TotalMarks ?? 100,
+    week8TotalMarks: data.week8TotalMarks ?? 100,
+    endOfTermTotalMarks: data.endOfTermTotalMarks ?? 100,
+    isActive: true
+  };
 }
 function resolveTermMetadata(term, year) {
   const info = getTermByName(term, year);
@@ -1108,7 +1165,10 @@ const examConfigService = {
   // WRITE
   // ═══════════════════════════════════════════════════════════════════════
   /**
-   * Create a new exam configuration.
+   * Save the exam configuration of a term. There is ONE per term and year:
+   * if the term already has one, that one is updated in place (nothing new
+   * is added); otherwise it is created. Returns the id of the saved
+   * configuration.
    *
    * Term-window metadata (termStartDate, termEndDate, termLabel, etc.)
    * is derived automatically — callers must NOT supply it.
@@ -1118,32 +1178,22 @@ const examConfigService = {
       if (!data.term || data.year === void 0) {
         throw new Error("createConfig requires both `term` and `year`.");
       }
-      const configData = {
-        term: data.term,
-        year: data.year,
-        examTypes: data.examTypes || {
-          week4: true,
-          week8: true,
-          endOfTerm: true
-        },
-        week4Date: data.week4Date ?? null,
-        week8Date: data.week8Date ?? null,
-        endOfTermDate: data.endOfTermDate ?? null,
-        week4Deadline: data.week4Deadline ?? null,
-        week8Deadline: data.week8Deadline ?? null,
-        endOfTermDeadline: data.endOfTermDeadline ?? null,
-        notWrittenBy: cleanNotWritten(data.notWrittenBy),
-        notWrittenReason: data.notWrittenReason ?? null,
-        week4TotalMarks: data.week4TotalMarks ?? 100,
-        week8TotalMarks: data.week8TotalMarks ?? 100,
-        endOfTermTotalMarks: data.endOfTermTotalMarks ?? 100,
-        isActive: true,
+      const configsRef = collection(db, "examConfigs");
+      const saved = await getDocs(
+        query(configsRef, where("term", "==", data.term), where("year", "==", data.year))
+      );
+      const existing = chooseTermDoc(saved.docs);
+      if (existing) {
+        const { term: _t, year: _y, ...changes } = configFields(data);
+        await examConfigService.updateConfig(existing.id, changes);
+        return existing.id;
+      }
+      const docRef = await addDoc(configsRef, {
+        ...configFields(data),
         createdBy: data.createdBy,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
-      };
-      const configsRef = collection(db, "examConfigs");
-      const docRef = await addDoc(configsRef, configData);
+      });
       return docRef.id;
     } catch (error) {
       console.error("Error creating exam config:", error);
@@ -1201,63 +1251,62 @@ const examConfigService = {
   // BULK OPERATIONS
   // ═══════════════════════════════════════════════════════════════════════
   /**
-   * Copy configurations from one term to another.
+   * Copy a term's configuration to another term. The target term keeps ONE
+   * configuration: if it already has one, it is replaced by the copy (the
+   * same document, edited in place); otherwise the copy is created.
    * Term-window metadata is NOT copied — it's always derived at read-time.
    */
   copyConfigs: async (fromYear, fromTerm, toYear, toTerm) => {
     try {
       const configsRef = collection(db, "examConfigs");
-      const q = query(
-        configsRef,
-        where("year", "==", fromYear),
-        where("term", "==", fromTerm)
+      const snapshot = await getDocs(
+        query(configsRef, where("year", "==", fromYear), where("term", "==", fromTerm))
       );
-      const snapshot = await getDocs(q);
-      if (snapshot.empty) {
+      const source = chooseTermDoc(snapshot.docs);
+      if (!source) {
         throw new Error(
           `No configurations found for ${fromTerm} ${fromYear}.`
         );
       }
-      const batch = writeBatch(db);
-      snapshot.docs.forEach((docSnapshot) => {
-        const data = docSnapshot.data();
-        const newConfigRef = doc(collection(db, "examConfigs"));
-        const {
-          termStartDate: _ignoreTermStart,
-          termEndDate: _ignoreTermEnd,
-          termLabel: _ignoreTermLabel,
-          termShortLabel: _ignoreTermShort,
-          isCurrentTerm: _ignoreIsCurrent,
-          id: _ignoreId,
-          createdAt: _ignoreCreatedAt,
-          updatedAt: _ignoreUpdatedAt,
-          // Deadlines are dates of the source term: never carry them over.
-          week4Deadline: _ignoreW4Deadline,
-          week8Deadline: _ignoreW8Deadline,
-          endOfTermDeadline: _ignoreEotDeadline,
-          // Which classes skip a test is decided per term (e.g. Grade 12
-          // only skips End of Term in Term 3): never carried over.
-          notWrittenBy: _ignoreNotWritten,
-          notWrittenReason: _ignoreNotWrittenReason,
-          ...copyable
-        } = data;
-        batch.set(newConfigRef, {
-          ...copyable,
-          week4Deadline: null,
-          week8Deadline: null,
-          endOfTermDeadline: null,
-          notWrittenBy: null,
-          notWrittenReason: null,
-          term: toTerm,
-          year: toYear,
-          isActive: true,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        });
-      });
-      await batch.commit();
+      const data = source.data();
+      const {
+        termStartDate: _ignoreTermStart,
+        termEndDate: _ignoreTermEnd,
+        termLabel: _ignoreTermLabel,
+        termShortLabel: _ignoreTermShort,
+        isCurrentTerm: _ignoreIsCurrent,
+        id: _ignoreId,
+        createdAt: _ignoreCreatedAt,
+        updatedAt: _ignoreUpdatedAt,
+        createdBy: _ignoreCreatedBy,
+        week4Deadline: _ignoreW4Deadline,
+        week8Deadline: _ignoreW8Deadline,
+        endOfTermDeadline: _ignoreEotDeadline,
+        notWrittenBy: _ignoreNotWritten,
+        notWrittenReason: _ignoreNotWrittenReason,
+        ...copyable
+      } = data;
+      const copied = {
+        ...copyable,
+        week4Deadline: null,
+        week8Deadline: null,
+        endOfTermDeadline: null,
+        notWrittenBy: null,
+        notWrittenReason: null,
+        term: toTerm,
+        year: toYear,
+        isActive: true
+      };
+      const target = chooseTermDoc(
+        (await getDocs(query(configsRef, where("year", "==", toYear), where("term", "==", toTerm)))).docs
+      );
+      if (target) {
+        await updateDoc(doc(db, "examConfigs", target.id), { ...copied, updatedAt: serverTimestamp() });
+      } else {
+        await addDoc(configsRef, { ...copied, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      }
       console.log(
-        `✅ Copied ${snapshot.size} config(s) from ${fromTerm} ${fromYear} → ${toTerm} ${toYear}`
+        `✅ Copied the configuration of ${fromTerm} ${fromYear} → ${toTerm} ${toYear}`
       );
     } catch (error) {
       console.error("Error copying exam configs:", error);
@@ -1273,6 +1322,37 @@ const examConfigService = {
   hasActiveConfig: async (term, year) => {
     const config = await examConfigService.getActiveConfigForTerm(term, year);
     return config !== null;
+  },
+  /**
+   * Older saved versions of a term's configuration (from before there was one
+   * per term): every active configuration of the term and year except the
+   * one the school uses. They are no longer used by any screen.
+   */
+  olderVersionsOf: (configs, term, year) => {
+    const mine = configs.filter((c) => c.term === term && Number(c.year) === Number(year));
+    const used = chooseTermDoc(mine.map((c) => ({ id: c.id, data: () => c })));
+    return mine.filter((c) => c.id !== used?.id && c.isActive !== false);
+  },
+  /**
+   * Switch off the older saved versions of a term's configuration (not
+   * deleted: they are only marked inactive). Returns how many were switched
+   * off. The configuration the school uses is never touched.
+   */
+  retireOlderVersions: async (term, year) => {
+    try {
+      const snapshot = await getDocs(
+        query(collection(db, "examConfigs"), where("term", "==", term), where("year", "==", year))
+      );
+      const used = chooseTermDoc(snapshot.docs);
+      const older = snapshot.docs.filter((d) => d.id !== used?.id && d.data().isActive !== false);
+      for (const d of older) {
+        await updateDoc(doc(db, "examConfigs", d.id), { isActive: false, updatedAt: serverTimestamp() });
+      }
+      return older.length;
+    } catch (error) {
+      console.error("Error retiring older exam configs:", error);
+      throw error;
+    }
   },
   /**
    * Convenience: list all active configs for the current academic term.
@@ -1700,6 +1780,7 @@ const GRADE_SYSTEM = {
   9: { min: 0, max: 39, description: "Unsatisfactory" }
 };
 const normalizeSubjectName = makeSubjectNormalizer(SUBJECT_NORMALIZATION_MAP);
+[...new Set(Object.values(SUBJECT_NORMALIZATION_MAP))].sort((x, y) => x.localeCompare(y));
 const KNOWN_SUBJECTS = new Set(Object.values(SUBJECT_NORMALIZATION_MAP));
 const isKnownSubject = (name) => KNOWN_SUBJECTS.has(name);
 function readResult(d) {
@@ -1739,14 +1820,14 @@ const getGradeDescription = (grade) => {
 const formatStudentResultsSMS = (payload, options = {}) => {
   const {
     includeHeader = true,
-    footer = "Kalabo Sec School",
+    footer = SCHOOL_SMS_FOOTER,
     includeGrade = true,
     maxSubjects = 20
   } = options;
   const lines = [];
   if (includeHeader) {
     const termShort = (payload.term || "").replace(/^Term\s*/i, "T");
-    lines.push(`KALABO SEC - ${termShort} ${payload.year}`);
+    lines.push(`${SCHOOL_SMS_FOOTER.replace(/ School$/, "").toUpperCase()} - ${termShort} ${payload.year}`);
   }
   const idPart = payload.studentId ? ` (${payload.studentId})` : "";
   const classPart = payload.className ? ` ${payload.className}` : "";
@@ -3562,6 +3643,71 @@ const schoolService = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defin
   normalizeDateOfBirth,
   normalizeSubjectName,
   toDate: toDate$1
+}, Symbol.toStringTag, { value: "Module" }));
+const noticeId = (year, learnerId) => `${year}_${learnerId}`;
+const normalizeConsentCode = (s) => (s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function toPortalNotice(n) {
+  return {
+    learnerId: n.learnerId,
+    learnerName: n.learnerName,
+    className: n.className,
+    year: n.year,
+    failed: n.failed.map((f) => ({ subjectName: f.subjectName, average: f.average })),
+    subjectsWritten: n.subjectsWritten,
+    consent: n.consent,
+    consentVia: n.consentVia
+  };
+}
+const COL = "repeat_notices";
+function fromDoc(id, x) {
+  return {
+    id,
+    year: Number(x.year),
+    learnerId: x.learnerId,
+    learnerName: x.learnerName || "",
+    className: x.className || "",
+    failed: Array.isArray(x.failed) ? x.failed : [],
+    subjectsWritten: Number(x.subjectsWritten) || 0,
+    guardianName: x.guardianName || "",
+    guardianPhone: x.guardianPhone || "",
+    code: x.code || "",
+    smsSentAt: x.smsSentAt ?? null,
+    smsError: x.smsError ?? null,
+    smsCount: Number(x.smsCount) || 0,
+    consent: ["agreed", "refused"].includes(x.consent) ? x.consent : "pending",
+    consentVia: x.consentVia ?? null,
+    consentAt: x.consentAt ?? null,
+    consentByName: x.consentByName ?? null,
+    note: x.note || "",
+    createdAt: x.createdAt || ""
+  };
+}
+async function portalNotices(childIds) {
+  const out = [];
+  for (const id of childIds) {
+    const snap = await getDocs(query(collection(db, COL), where("learnerId", "==", id)));
+    snap.docs.forEach((d) => out.push(fromDoc(d.id, d.data())));
+  }
+  return out.sort((a, b) => b.year - a.year).map(toPortalNotice);
+}
+async function portalConsent(childIds, learnerId, year, code, decision) {
+  if (!childIds.includes(learnerId)) throw new Error("That learner is not linked to this phone number.");
+  if (decision !== "agreed" && decision !== "refused") throw new Error("Please choose Agree or Do not agree.");
+  const ref = doc(db, COL, noticeId(year, learnerId));
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error("There is no repeat notice for this learner.");
+  const n = fromDoc(snap.id, snap.data());
+  if (!n.code || normalizeConsentCode(code) !== n.code) throw new Error("That code is not correct. Please use the code in the SMS from the school.");
+  if (n.consentVia === "office") throw new Error("Your answer was already recorded at the school office. Please contact the office to change it.");
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const update = { consent: decision, consentVia: "portal", consentAt: now, consentByName: "Parent (portal)" };
+  await updateDoc(ref, update);
+  return toPortalNotice({ ...n, ...update });
+}
+const repeatNoticeService = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  portalConsent,
+  portalNotices
 }, Symbol.toStringTag, { value: "Module" }));
 const SPONSOR_CODES = "sponsor_codes";
 const toDate = (v) => !v ? void 0 : v instanceof Date ? v : typeof v.toDate === "function" ? v.toDate() : typeof v === "string" ? new Date(v) : v.seconds ? new Date(v.seconds * 1e3) : void 0;

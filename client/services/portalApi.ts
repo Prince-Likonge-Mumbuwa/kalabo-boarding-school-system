@@ -15,6 +15,7 @@ import type { Functions } from 'firebase/functions';
 import type { resultsService } from '@/services/resultsService';
 import type { SponsorReports } from '@/services/guidanceService';
 import { portalDirect } from '@/services/portalDirect';
+import type { PortalRepeatNotice } from '@/services/repeatNotice';
 
 export const PORTAL_REGION = 'us-central1'; // same region as the SMS and face functions
 
@@ -282,6 +283,28 @@ export const portalApi = {
     return res.reportCard;
   },
 
+  /** Repeat notices for the guardian's children ([] when there are none). */
+  async repeatNotices(phone: string): Promise<PortalRepeatNotice[]> {
+    const clean = (phone || '').trim();
+    if (!clean) return [];
+    const res = await viaPortal(
+      () => call<{ notices?: PortalRepeatNotice[] }>({ action: 'parentRepeatNotices', phone: clean }),
+      async () => ({ notices: await portalDirect.repeatNotices(clean) })
+    );
+    return Array.isArray(res?.notices) ? res.notices : [];
+  },
+
+  /** The parent's answer on a repeat notice, with the code from the SMS. */
+  async repeatConsent(phone: string, learnerId: string, year: number, code: string, decision: 'agreed' | 'refused'): Promise<PortalRepeatNotice> {
+    const clean = (phone || '').trim();
+    const res = await viaPortal(
+      () => call<{ notice?: PortalRepeatNotice }>({ action: 'parentRepeatConsent', phone: clean, learnerId, year, code, decision }),
+      async () => ({ notice: await portalDirect.repeatConsent(clean, learnerId, year, code, decision) })
+    );
+    if (!res?.notice) throw new PortalError('Your answer could not be saved. Please try again or contact the school office.', 'internal');
+    return res.notice;
+  },
+
   /** Check a sponsor code without using it. */
   async sponsorCheck(code: string): Promise<PortalSponsorCode> {
     const clean = (code || '').trim();
@@ -339,4 +362,4 @@ export const portalApi = {
       async () => { await portalDirect.sponsorRedeem(clean); return { ok: true as const }; }
     );
   },
-};
+};
