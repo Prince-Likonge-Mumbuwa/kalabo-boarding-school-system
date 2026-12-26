@@ -80,7 +80,7 @@ export function createServices(config: AppConfig, overrides: Overrides = {}): Se
   return {
     config,
     superAdmin: new SuperAdminService(config.dataDir, config.sessionHours),
-    teacherVerifier: overrides.teacherVerifier ?? new FirebaseTokenVerifier(config.firebaseProjectId),
+    teacherVerifier: overrides.teacherVerifier ?? new FirebaseTokenVerifier([config.firebaseProjectId, ...config.firebaseExtraProjectIds]),
     settings: new SettingsService(config.dataDir),
     access: new AccessService(config.dataDir),
     curriculum,
@@ -93,7 +93,7 @@ export function createServices(config: AppConfig, overrides: Overrides = {}): Se
     indexing,
     generation,
     efile: new EFileService(config.dataDir),
-    finance: new FinanceService(config.dataDir),
+    finance: new FinanceService(config.dataDir, undefined, config.firebaseProjectId),
     figures: new FigureLibrary(config.dataDir),
     vision: new VisionService(config),
   };

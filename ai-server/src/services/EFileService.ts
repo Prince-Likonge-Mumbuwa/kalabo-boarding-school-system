@@ -216,6 +216,17 @@ export class EFileService {
     });
   }
 
+  /** The teacher's own edits to a document: its title and/or its text. */
+  async updateDocument(uid: string, id: string, change: { title?: string; content?: string }): Promise<EFileDocument> {
+    await this.get(uid, id);
+    return this.storeFor(uid).update((documents) => {
+      const document = documents.find((d) => d.id === id)!;
+      if (change.title !== undefined) document.title = change.title;
+      if (change.content !== undefined) document.content = change.content;
+      return structuredClone(document);
+    });
+  }
+
   /** Links a lesson plan to the remedial or continuation lesson written from its evaluation. */
   async setFollowUp(uid: string, id: string, followUp: NonNullable<EFileDocument["followUp"]>): Promise<void> {
     await this.get(uid, id);

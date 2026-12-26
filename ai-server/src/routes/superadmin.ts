@@ -114,7 +114,8 @@ const expenseSchema = z.object({
   reference: optionalText(120),
 });
 const voidSchema = z.object({ reason: z.string().trim().min(3, "give a short reason").max(300) });
-const feeSchema = z.object({ amount: amountSchema });
+// app "standalone": the stand-alone Catalyst AI app's fee; otherwise the school app's.
+const feeSchema = z.object({ amount: amountSchema, app: z.enum(["school", "standalone"]).default("school") });
 
 export function superAdminRoutes({ config, superAdmin, teacherVerifier, settings, access, curriculum, maps, modules, pdf, usage, indexing, store, embedder, generation, finance }: Services): Router {
   const router = Router();
@@ -228,10 +229,12 @@ export function superAdminRoutes({ config, superAdmin, teacherVerifier, settings
   });
 
   router.put("/finance/month-fee", async (req, res) => {
-    res.json({ monthFee: await finance.setMonthFee(feeSchema.parse(req.body).amount) });
+    const { amount, app } = feeSchema.parse(req.body);
+    res.json({ monthFee: await finance.setMonthFee(amount, app), app });
   });
   router.put("/finance/fee", async (req, res) => {
-    res.json({ termFee: await finance.setTermFee(feeSchema.parse(req.body).amount) });
+    const { amount, app } = feeSchema.parse(req.body);
+    res.json({ termFee: await finance.setTermFee(amount, app), app });
   });
 
   router.post("/curriculum", upload.array("files"), async (req, res) => {

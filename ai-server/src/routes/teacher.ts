@@ -14,6 +14,7 @@
  *                                       well, the AI writes its remedial work into the Remedial Work Plan section
  *   GET    /efile        the teacher's saved documents (without their text)
  *   GET    /efile/:id    one saved document
+ *   PUT    /efile/:id    the teacher's edits to a saved document: { title?, content? }
  *   DELETE /efile/:id    remove a saved document
  *   GET    /efile-file                  the rest of the Teacher's File: Teacher's Details and the teacher's own entries
  *   PUT    /efile-file/profile          save the Teacher's Details
@@ -22,6 +23,9 @@
  *   POST   /efile-file/work-plan        the AI writes the Individual Work Plan (section 3, Ministry format) from
  *                                       the timetable's classes, the calendar, the schemes and the curriculum
  *   POST   /efile-file/syllabus-grid    the AI writes the Lesson Grid (Syllabus Analysis Grid, section 7) for one class and term
+ *   (both with ?background=1: the reply is 202 { jobId } at once and the writing goes on here; the app asks
+ *    GET /efile-file/jobs/:id until it is done. A long grid takes minutes, longer than the Cloudflare tunnel
+ *    waits for a reply (100 seconds), so the app's request would fail although the grid was being written.)
  *   POST   /efile-file/scans            a scanned paper (multipart: "pages" pictures + "details" JSON): a marked
  *                                       script (highest/average/lowest) or the teacher's own question paper
  *   GET    /efile-file/scans/:id/pages/:n   one page (JPEG);  DELETE /efile-file/scans/:id  remove the scan
@@ -41,6 +45,7 @@
  *   { "type": "queue", "ahead" }                      waiting for a free writer (0 = writing starts now)
  *   { "type": "ping" }                                every 15 s, only to keep the connection open
  */
+import { randomUUID } from "node:crypto";
 import { Router, type Response } from "express";
 import multer from "multer";
 import sharp from "sharp";
@@ -180,7 +185,7 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
       dailyLimit: current.dailyLimit,
       remainingToday: current.dailyLimit > 0 ? Math.max(0, current.dailyLimit - used) : null,
       // What the teacher pays and what their payments cover (Catalyst AI's Settings page).
-      fees: await finance.fees(),
+      fees: await finance.fees(finance.appOf(teacher.project)),
       payment: await finance.coverFor(teacher.uid),
     });
   });
@@ -647,21 +652,49 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
 
   // ── 3 Individual Work Plan and 6 Syllabus Analysis Grid, written by the AI ──
   /** Runs one eFile writing job: daily limit, one job at a time per teacher, saved as an entry. */
+  // Writing in the background (?background=1): the jobs of the last half hour, by id.
+  type WriteJob = { uid: string; status: "running" | "done" | "failed"; startedAt: number; entry?: unknown; error?: { status: number; code: string; message: string } };
+  const jobs = new Map<string, WriteJob>();
+  const forgetOldJobs = () => { const old = Date.now() - 30 * 60_000; for (const [id, j] of jobs) if (j.startedAt < old && j.status !== "running") jobs.delete(id); };
   const writeEntry = async (res: Response, run: (uid: string) => Promise<{ section: "workPlan" | "lessonGrid"; title: string; content: string }>) => {
     const teacher = await check(res, "eFile", true);
     if (busy.has(teacher.uid)) throw new AppError(409, "Your previous document is still being written. Wait for it to finish.", "busy");
     busy.add(teacher.uid);
-    try {
-      const made = await run(teacher.uid);
-      const content = cleanDocument(made.content).content;
-      if (!content) throw new AppError(502, "The AI returned an empty document. Try again.", "empty_answer");
-      const entry = await efile.addEntry(teacher.uid, { ...made, content, date: new Date().toISOString().slice(0, 10) });
-      await usage.record(teacher.uid, "eFile", "generated");
-      res.status(201).json(entry);
-    } finally {
-      busy.delete(teacher.uid);
-    }
+    const write = async () => {
+      try {
+        const made = await run(teacher.uid);
+        const content = cleanDocument(made.content).content;
+        if (!content) throw new AppError(502, "The AI returned an empty document. Try again.", "empty_answer");
+        const entry = await efile.addEntry(teacher.uid, { ...made, content, date: new Date().toISOString().slice(0, 10) });
+        await usage.record(teacher.uid, "eFile", "generated");
+        return entry;
+      } finally {
+        busy.delete(teacher.uid);
+      }
+    };
+    if (res.req.query.background !== "1") { res.status(201).json(await write()); return; }
+    forgetOldJobs();
+    const jobId = randomUUID();
+    const job: WriteJob = { uid: teacher.uid, status: "running", startedAt: Date.now() };
+    jobs.set(jobId, job);
+    res.status(202).json({ jobId });
+    write().then(
+      (entry) => { job.status = "done"; job.entry = entry; },
+      (err: unknown) => {
+        const e = err instanceof AppError ? err : null;
+        job.status = "failed";
+        job.error = { status: e?.status ?? 500, code: e?.code ?? "error", message: e?.message ?? "The document could not be written. Try again." };
+        logError(`efile-write ${jobId}`, err); // also the teacher-side refusals, so a failed grid shows in the log
+      },
+    );
   };
+
+  router.get("/efile-file/jobs/:id", async (req, res) => {
+    const teacher = teacherOf(res);
+    const job = jobs.get(String(req.params.id));
+    if (!job || job.uid !== teacher.uid) throw new AppError(404, "That document is not being written (the server may have restarted). Try again.", "no_job");
+    res.json({ status: job.status, ...(job.entry ? { entry: job.entry } : {}), ...(job.error ? { error: job.error } : {}), seconds: Math.round((Date.now() - job.startedAt) / 1000) });
+  });
   const curriculumOf = (subject: string, level: string) => resolveCurriculum(maps, modules, subject, level).catch(() => null);
 
   router.post("/efile-file/work-plan", async (req, res) => {
@@ -746,6 +779,13 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
     res.json(await efile.get((await requireAccess(res)).uid, idOf(req.params.id)));
   });
 
+  // The teacher edits a document (its title or text) in the eFile.
+  router.put("/efile/:id", async (req, res) => {
+    const change = documentEditSchema.parse(req.body);
+    if (change.title === undefined && change.content === undefined) throw new AppError(400, "Nothing to change.", "empty_change");
+    res.json(await efile.updateDocument((await requireAccess(res)).uid, idOf(req.params.id), change));
+  });
+
   router.delete("/efile/:id", async (req, res) => {
     await efile.remove((await requireAccess(res)).uid, idOf(req.params.id));
     res.status(204).end();
@@ -779,6 +819,11 @@ const workPlanSchema = z.object({
   department: z.string().max(120).default(""),
   teacherName: z.string().max(120).default(""),
   school: z.string().trim().max(120).default("Kalabo Boarding Secondary School"),
+});
+
+const documentEditSchema = z.object({
+  title: z.string().trim().min(1, "Give the document a title.").max(200).optional(),
+  content: z.string().max(200_000).optional(),
 });
 
 const gridSchema = z.object({
