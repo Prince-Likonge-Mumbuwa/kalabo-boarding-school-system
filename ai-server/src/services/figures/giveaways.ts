@@ -133,3 +133,52 @@ export function hideGiveaways(content: string): { content: string; fixes: Giveaw
   });
   return { content: out + key, fixes };
 }
+
+// ── Values written into the question's words ──
+// "The council plans to spend K92 million." above "(b) Calculate the total planned spending":
+// once the server has worked out the figure's answers (_check), a value the question asks the
+// learner to work out (a total, balance, share, percentage, turnout, margin…) must not already be
+// in the question's own words. It becomes "the amount shown in Figure n"; the key keeps it.
+const ASKED: [RegExp, RegExp][] = [
+  [/\btotal\b|\bsum\b|\baltogether\b/i, /total|sum/i], [/\bbalance\b|\bsurplus\b|\bdeficit\b/i, /balance|surplus|deficit/i],
+  [/\bmean\b|\baverage\b/i, /mean|average/i], [/\brange\b/i, /range/i], [/\bdifference\b/i, /difference/i],
+  [/\bpercentage\b|\bper ?cent\b|\bshare\b|\bproportion\b/i, /percent|share|%/i], [/\bturnout\b/i, /turnout/i], [/\bmargin\b/i, /margin|winner/i],
+  [/\bprofit\b|\bloss\b|\bbreak[- ]even\b/i, /profit|loss|break/i],
+];
+const WORK_OUT = /\b(calculate|work out|find|determine|what (?:is|was)|how much|how many|state the (?:total|balance|percentage))\b/i;
+
+export function hideTextLeaks(content: string): { content: string; fixes: Giveaway[] } {
+  const keyAt = content.search(KEY_START);
+  if (keyAt < 0) return { content, fixes: [] };
+  let paper = content.slice(0, keyAt);
+  const key = content.slice(keyAt), fixes: Giveaway[] = [];
+  const blocks = [...paper.matchAll(BLOCK)].map((m) => ({ raw: m[0], at: m.index ?? 0, fig: (() => { try { return JSON.parse(m[1]) as Fig & { _check?: { answers?: Record<string, string> } }; } catch { return null; } })() }));
+  for (const b of blocks.reverse()) {
+    const answers = b.fig?._check?.answers;
+    if (!answers) continue;
+    const q = questionOf(paper, b.at, b.at + b.raw.length);
+    if (!WORK_OUT.test(q.words)) continue;
+    // The question's own text, outside the figure block, where a leaked value would be.
+    const start = paper.lastIndexOf(q.words.slice(0, 40)) >= 0 ? paper.lastIndexOf(q.words.slice(0, 40)) : b.at;
+    for (const [asks, key2] of ASKED) {
+      if (!asks.test(q.words)) continue;
+      for (const [name, value] of Object.entries(answers)) {
+        if (!key2.test(name + " " + value)) continue;
+        const num = /(\d[\d,]*(?:\.\d+)?)/.exec(value)?.[1];
+        if (!num || Number(num.replace(/,/g, "")) < 10) continue; // small numbers are too common to judge
+        const figNo = /\bFigure\s+(\d+)/i.exec(q.words)?.[1];
+        const phrase = new RegExp(`(?:K|ZMW|\\$)?\\s?${num.replace(/[.,]/g, (c) => "\\" + c)}(?!\\d)(?:\\s?(?:million|billion|thousand|%|per ?cent|votes|people|kg|km))?`, "g");
+        // Only in sentences that state facts (not in the question parts themselves), after the figure's question starts.
+        const region = paper.slice(start), end = region.search(/\n\s*\(a\)|\n\s*\(i\)/);
+        const stem = end > 0 ? region.slice(0, end) : region;
+        const stemNoFig = stem.replace(BLOCK, (m) => " ".repeat(m.length));
+        if (!phrase.test(stemNoFig)) continue;
+        phrase.lastIndex = 0;
+        const fixedStem = stem.replace(BLOCK, (m) => `\u0000${encodeURIComponent(m)}\u0000`).replace(phrase, `the amount shown in ${figNo ? `Figure ${figNo}` : "the figure"}`).replace(/\u0000([^\u0000]*)\u0000/g, (_, m) => decodeURIComponent(m));
+        paper = paper.slice(0, start) + fixedStem + region.slice(stem.length);
+        fixes.push({ question: q.n, what: `the ${name.toLowerCase()} the learner must work out was written in the question; it now points to the figure` });
+      }
+    }
+  }
+  return { content: paper + key, fixes };
+}

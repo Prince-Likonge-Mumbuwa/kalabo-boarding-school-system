@@ -18,7 +18,7 @@ import { logError } from "../../utils/errors.js";
 import { checkFigure, type CheckContext } from "./check.js";
 import { figureSchema, type FigureCheck } from "./spec.js";
 import { pruneUnusedLetters } from "./letters.js";
-import { hideGiveaways } from "./giveaways.js";
+import { hideGiveaways, hideTextLeaks } from "./giveaways.js";
 
 const BLOCK = /```figure[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*```/g;
 const FIGURE_TYPES = ["graph", "chart", "diagram", "timeline", "tree", "map", "molecule", "image", "circle", "globe", "venn", "plane", "geometry", "solid", "scene", "topo", "climate", "population", "curve", "food-web", "genetic-cross", "construction", "circuit", "rays", "instrument", "logic", "wave", "magnet", "machine", "periodic", "atom", "bonding", "energy-profile", "chromatogram", "particles", "structure", "lattice", "states"];
@@ -380,5 +380,9 @@ export async function processFigures(
   }
   let out = content;
   for (const a of analysed) if (a.output) out = out.replace(a.raw, () => a.output!);
-  return { content: out, figures: analysed.length, withProblems: analysed.filter((a) => a.problems.length || !a.output).length, repaired, keyFixes: [...aligned.fixes, ...measured.fixes], lettersRemoved, giveaways };
+  // With the figures' answers worked out, a value the learner must calculate may not be in the question's words.
+  const leaks = hideTextLeaks(out);
+  out = leaks.content;
+  const giveawaysAll = giveaways + leaks.fixes.length;
+  return { content: out, figures: analysed.length, withProblems: analysed.filter((a) => a.problems.length || !a.output).length, repaired, keyFixes: [...aligned.fixes, ...measured.fixes], lettersRemoved, giveaways: giveawaysAll };
 }
