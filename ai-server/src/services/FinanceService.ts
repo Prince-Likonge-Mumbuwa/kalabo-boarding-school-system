@@ -18,7 +18,7 @@
  */
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import type { FeePayment, FinanceData, FinanceSummary, FinanceView, SchoolTerm, ServicePayment, TeacherRecord } from "../types.js";
+import type { FeeApp, FeePayment, Fees, FinanceData, FinanceSummary, FinanceView, SchoolTerm, ServicePayment, TeacherRecord } from "../types.js";
 
 export type FeePeriod = "term" | "month";
 import { AppError } from "../utils/errors.js";
@@ -26,6 +26,11 @@ import { JsonStore } from "../utils/JsonStore.js";
 
 export const DEFAULT_TERM_FEE = 300;
 export const DEFAULT_MONTH_FEE = 100;
+/**
+ * The stand-alone Catalyst AI app (December 2026): K130 a month, K300 a term,
+ * so paying for the term (about three months) is the better deal.
+ */
+export const DEFAULT_STANDALONE_FEES = { termFee: 300, monthFee: 130 } as const;
 
 /** The school term a date falls in: Term 1 Jan–Apr, Term 2 May–Aug, Term 3 Sep–Dec (as in the school app). */
 export function termOf(date: Date): { term: SchoolTerm; year: number } {
@@ -116,7 +121,11 @@ export function summarize(data: FinanceData, teachers: TeacherRecord[], now: Dat
 export class FinanceService {
   private store: JsonStore<FinanceData>;
 
-  constructor(dataDir: string, private clock: () => Date = () => new Date()) {
+  /**
+   * `schoolProject`: the school app's Firebase project. A teacher from any other
+   * project signed up in the stand-alone Catalyst AI app and pays its fees.
+   */
+  constructor(dataDir: string, private clock: () => Date = () => new Date(), private schoolProject = "") {
     this.store = new JsonStore(path.join(dataDir, "finance.json"), empty);
   }
 
@@ -129,12 +138,48 @@ export class FinanceService {
     return d;
   }
 
+  /** Which fees a teacher pays: the stand-alone app's, or the school app's. */
+  appOf(project: string | undefined): FeeApp {
+    return project && this.schoolProject && project !== this.schoolProject ? "standalone" : "school";
+  }
+
+  private feesIn(d: FinanceData, app: FeeApp): Fees {
+    if (app === "standalone") return { ...DEFAULT_STANDALONE_FEES, ...d.standalone };
+    return { termFee: d.termFee, monthFee: d.monthFee ?? DEFAULT_MONTH_FEE };
+  }
+
+  /** The fees teachers pay (ZMW): shown on the Catalyst AI website and in the teacher apps. */
+  async fees(app: FeeApp = "school"): Promise<Fees> {
+    return this.feesIn(await this.data(), app);
+  }
+
+  /**
+   * What one teacher's payments cover today, for their own Settings page:
+   * this term, a month that is still running, or nothing (same rules as the
+   * "Not paid" list in summarize()).
+   */
+  async coverFor(uid: string): Promise<
+    | { kind: "term"; term: SchoolTerm; year: number }
+    | { kind: "month"; paidUntil: string }
+    | { kind: "none"; lastMonthEnded?: string }
+  > {
+    const d = await this.data();
+    const now = this.clock();
+    const current = termOf(now);
+    const mine = live(d.payments).filter((p) => p.teacherUid === uid);
+    if (mine.some((p) => !isMonth(p) && p.term === current.term && p.year === current.year)) return { kind: "term", ...current };
+    const until = lastMonthEnd(mine, uid);
+    if (until && until >= ymd(now)) return { kind: "month", paidUntil: until };
+    return until ? { kind: "none", lastMonthEnded: until } : { kind: "none" };
+  }
+
   async view(teachers: TeacherRecord[]): Promise<FinanceView> {
     const d = await this.data();
     const byNewest = <T extends { recordedAt: string }>(a: T, b: T) => b.recordedAt.localeCompare(a.recordedAt);
     return {
       termFee: d.termFee,
       monthFee: d.monthFee ?? DEFAULT_MONTH_FEE,
+      standalone: this.feesIn(d, "standalone"),
       payments: [...d.payments].sort((a, b) => b.receivedOn.localeCompare(a.receivedOn) || byNewest(a, b)),
       expenses: [...d.expenses].sort((a, b) => b.paidOn.localeCompare(a.paidOn) || byNewest(a, b)),
       summary: summarize(d, teachers, this.clock()),
@@ -160,14 +205,15 @@ export class FinanceService {
         id: randomUUID(), teacherUid: teacher.uid, teacherName: teacher.name, teacherEmail: teacher.email,
         term: t.term, year: t.year, receivedOn: today, recordedAt: now.toISOString(), source: "grant" as const,
       };
+      const fees = this.feesIn(d, this.appOf(teacher.project));
       let payment: FeePayment;
       if (period === "month") {
         const running = lastMonthEnd(live_, teacher.uid);
         if (termPaid || (running && running >= today)) return null;
-        payment = { ...base, amount: d.monthFee ?? DEFAULT_MONTH_FEE, period: "month", paidUntil: monthCoveredUntil(today) };
+        payment = { ...base, amount: fees.monthFee, period: "month", paidUntil: monthCoveredUntil(today) };
       } else {
         if (termPaid) return null;
-        payment = { ...base, amount: d.termFee, period: "term" };
+        payment = { ...base, amount: fees.termFee, period: "term" };
       }
       d.payments.push(payment);
       return payment;
@@ -195,7 +241,7 @@ export class FinanceService {
       }
       const payment: FeePayment = {
         id: randomUUID(), teacherUid: teacher.uid, teacherName: teacher.name, teacherEmail: teacher.email,
-        term, year, amount: input.amount ?? (period === "month" ? d.monthFee ?? DEFAULT_MONTH_FEE : d.termFee), receivedOn, recordedAt: now.toISOString(),
+        term, year, amount: input.amount ?? (period === "month" ? this.feesIn(d, this.appOf(teacher.project)).monthFee : this.feesIn(d, this.appOf(teacher.project)).termFee), receivedOn, recordedAt: now.toISOString(),
         source: "manual", period, ...monthFields, ...(input.reference ? { reference: input.reference } : {}), ...(input.note ? { note: input.note } : {}),
       };
       d.payments.push(payment);
@@ -243,14 +289,20 @@ export class FinanceService {
   }
 
   /** The fee for one term. Entries already recorded keep the amount they were recorded with. */
-  async setTermFee(amount: number): Promise<number> {
+  async setTermFee(amount: number, app: FeeApp = "school"): Promise<number> {
     await this.data();
-    return this.store.update((d) => (d.termFee = amount));
+    return this.store.update((d) => {
+      if (app === "standalone") return (d.standalone = { ...this.feesIn(d, "standalone"), termFee: amount }).termFee;
+      return (d.termFee = amount);
+    });
   }
 
   /** The fee for one month. Entries already recorded keep the amount they were recorded with. */
-  async setMonthFee(amount: number): Promise<number> {
+  async setMonthFee(amount: number, app: FeeApp = "school"): Promise<number> {
     await this.data();
-    return this.store.update((d) => (d.monthFee = amount));
+    return this.store.update((d) => {
+      if (app === "standalone") return (d.standalone = { ...this.feesIn(d, "standalone"), monthFee: amount }).monthFee;
+      return (d.monthFee = amount);
+    });
   }
 }

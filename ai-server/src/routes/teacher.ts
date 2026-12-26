@@ -14,6 +14,7 @@
  *                                       well, the AI writes its remedial work into the Remedial Work Plan section
  *   GET    /efile        the teacher's saved documents (without their text)
  *   GET    /efile/:id    one saved document
+ *   PUT    /efile/:id    the teacher's edits to a saved document: { title?, content? }
  *   DELETE /efile/:id    remove a saved document
  *   GET    /efile-file                  the rest of the Teacher's File: Teacher's Details and the teacher's own entries
  *   PUT    /efile-file/profile          save the Teacher's Details
@@ -778,6 +779,13 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
     res.json(await efile.get((await requireAccess(res)).uid, idOf(req.params.id)));
   });
 
+  // The teacher edits a document (its title or text) in the eFile.
+  router.put("/efile/:id", async (req, res) => {
+    const change = documentEditSchema.parse(req.body);
+    if (change.title === undefined && change.content === undefined) throw new AppError(400, "Nothing to change.", "empty_change");
+    res.json(await efile.updateDocument((await requireAccess(res)).uid, idOf(req.params.id), change));
+  });
+
   router.delete("/efile/:id", async (req, res) => {
     await efile.remove((await requireAccess(res)).uid, idOf(req.params.id));
     res.status(204).end();
@@ -811,6 +819,11 @@ const workPlanSchema = z.object({
   department: z.string().max(120).default(""),
   teacherName: z.string().max(120).default(""),
   school: z.string().trim().max(120).default("Kalabo Boarding Secondary School"),
+});
+
+const documentEditSchema = z.object({
+  title: z.string().trim().min(1, "Give the document a title.").max(200).optional(),
+  content: z.string().max(200_000).optional(),
 });
 
 const gridSchema = z.object({

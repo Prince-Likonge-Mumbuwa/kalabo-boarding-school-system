@@ -32,6 +32,8 @@ export interface TeacherRecord {
   lastSeenAt: string;
   /** TEMPORARY (testing): access given for testing, with no fee recorded. Ending it withdraws access. */
   testMode?: { since: string };
+  /** The Firebase project the teacher signs in to: which app they use (school app or Catalyst AI). */
+  project?: string;
 }
 
 // ── Finances (storage/finance.json, see FinanceService) ─────────────────────
@@ -80,6 +82,12 @@ export interface FinanceData {
   termFee: number;
   /** The fee for one month, ZMW (for teachers who pay monthly). */
   monthFee?: number;
+  /**
+   * The fees of the stand-alone Catalyst AI app (teachers who sign up for
+   * themselves, any Firebase project other than the school app's). The fees
+   * above are the school app's. Absent until the superAdmin changes them.
+   */
+  standalone?: Fees;
   payments: FeePayment[];
   expenses: ServicePayment[];
 }
@@ -97,9 +105,20 @@ export interface FinanceSummary {
   monthly: { uid: string; name: string; email: string; paidUntil: string }[];
 }
 
+/** What a teacher pays, ZMW. */
+export interface Fees {
+  termFee: number;
+  monthFee: number;
+}
+
+/** Whose fees: the school app's teachers, or the stand-alone Catalyst AI app's. */
+export type FeeApp = "school" | "standalone";
+
 export interface FinanceView {
   termFee: number;
   monthFee: number;
+  /** The stand-alone Catalyst AI app's fees. */
+  standalone: Fees;
   payments: FeePayment[];
   expenses: ServicePayment[];
   summary: FinanceSummary;
