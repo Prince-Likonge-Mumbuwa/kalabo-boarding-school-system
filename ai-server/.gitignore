@@ -2,3 +2,6 @@ node_modules
 .env
 # Everything the AI server saves: the superAdmin account, curriculum PDFs, settings
 storage
+# Backups made by scripts\backup-storage.ps1 (when kept here) and restored copies
+backups
+storage-restored-*

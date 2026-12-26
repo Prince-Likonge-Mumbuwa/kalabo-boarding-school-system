@@ -15,6 +15,9 @@
  *     book, journal, trial balance or statement (Accounts,
  *     Commerce invoices and budgets)
  *
+ *   explain / describe / discuss (any subject)              →  each point's development written out, never a
+ *                                                              placeholder such as "brief explanation of why this matters ✓"
+ *
  * keyGaps lists what is missing. completeKeyEntries asks the AI, in one short call,
  * to rewrite only those key entries with what they lack (drawings are first left to
  * drawMissingFigures, which is cheaper). Whatever is still missing is told to the
@@ -28,8 +31,8 @@ import { splitKey } from "./keyCheck.js";
 
 export interface KeyGap {
   question: number;
-  /** "drawing", "table", "measurement", "labels", "format". */
-  kind: "drawing" | "table" | "measurement" | "labels" | "format";
+  /** "drawing", "table", "measurement", "labels", "format", "development". */
+  kind: "drawing" | "table" | "measurement" | "labels" | "format" | "development";
   /** What the key must show, in words for the AI and the teacher. */
   need: string;
 }
@@ -50,7 +53,15 @@ const TASKS: { kind: KeyGap["kind"]; asks: RegExp; has: (key: string) => boolean
     asks: /\b(?:prepare|draw up|write up|redraft|rewrite|show|record|enter|complete|post|journalise|balance)\b[^.?\n]{0,80}?\b(?:accounts?|cash ?book|day ?book|journal(?: entries)?|ledger|trial balance|statement of (?:profit|financial position|affairs)|income statement|balance sheet|appropriation|reconciliation statement|invoice|budget|wage sheet)\b/i,
     has: (k) => /^\s*\|.*\|\s*$/m.test(k),
     need: "the finished format as a Markdown table in the ECZ layout (every entry, its amount on the correct side, the totals and the balance), not a description" },
+  // Every subject: a 2-mark "explain" point must give the explanation itself. The AI turns "the point and its
+  // development" into a placeholder ("brief explanation of how this raises income ✓ (1)") that a marker cannot use.
+  { kind: "development", asks: /./,
+    has: (k) => !PLACEHOLDER.test(plain(k)),
+    need: "every marking point written out in full with its development in words (the explanation, example or effect itself, e.g. 'Collect property rates ✓ (1): every owner pays them each year, giving the council a steady income ✓ (1)'), never a placeholder such as 'brief explanation of …' or 'development of the point'" },
 ];
+
+/** A marking point that names its development instead of giving it. */
+export const PLACEHOLDER = /\b(?:brief|short|suitable|relevant|valid|correct)\s+(?:explanation|description|justification|development|elaboration|illustration|example)\b|\b(?:explanation|development|justification|elaboration) of (?:the|this|that|why|how)\b[^\n]{0,80}✓|\bany (?:relevant|valid) (?:explanation|development)\b/i;
 
 /** What each question asks the learner to do that its key entry does not show. */
 export function keyGaps(content: string, subject = ""): KeyGap[] {
@@ -71,7 +82,7 @@ const SYSTEM = (subject: string) => `You complete entries of a ${subject} markin
 
 RULES:
 - Keep everything correct in the draft entry: its parts, marks, worked steps and any \`\`\`figure block, copied exactly.
-- Add what is MISSING, in the part that asks for it: the finished drawing as a \`\`\`figure block; the completed table in full (a Markdown table, every value); a measured value with its unit and tolerance; the name of every labelled part; a prepared account, book, journal or statement written out in full as a Markdown table in the ECZ layout, with correct totals that agree.
+- Add what is MISSING, in the part that asks for it: a marking point's development written out in words where the draft only names it ("brief explanation of …"); the finished drawing as a \`\`\`figure block; the completed table in full (a Markdown table, every value); a measured value with its unit and tolerance; the name of every labelled part; a prepared account, book, journal or statement written out in full as a Markdown table in the ECZ layout, with correct totals that agree.
 - The marks of each part stay as the paper gives them.
 - Output, for each question in order, a line "### Question n" then the whole rewritten entry. Nothing else: no notes, no thinking aloud.
 
@@ -121,4 +132,4 @@ export async function completeKeyEntries(writer: Writer, content: string, gaps: 
 
 /** For the teacher: "Question 12 (the measured value…); Question 14 (the completed table…)". */
 export const describeGaps = (gaps: KeyGap[]) =>
-  [...new Set(gaps.map((g) => g.question))].map((n) => `Question ${n} (${gaps.filter((g) => g.question === n).map((g) => ({ drawing: "the drawing", table: "the completed table", measurement: "the measured value", labels: "the labels", format: "the prepared account or statement" })[g.kind]).join(", ")})`).join("; ");
+  [...new Set(gaps.map((g) => g.question))].map((n) => `Question ${n} (${gaps.filter((g) => g.question === n).map((g) => ({ drawing: "the drawing", table: "the completed table", measurement: "the measured value", labels: "the labels", format: "the prepared account or statement", development: "each point explained in full" })[g.kind]).join(", ")})`).join("; ");

@@ -124,7 +124,7 @@ const scanUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize:
 
 const saveEvaluationSchema = z.object({ answers: answersSchema, statement: z.string().trim().min(20, "The evaluation is too short.").max(4000) });
 
-export function teacherRoutes({ config, teacherVerifier, settings, access, usage, curriculum, maps, modules, generation, efile, figures, vision }: Services): Router {
+export function teacherRoutes({ config, teacherVerifier, settings, access, usage, curriculum, maps, modules, generation, efile, figures, vision, finance }: Services): Router {
   const router = Router();
   router.use(requireTeacher(teacherVerifier));
   // Only one document at a time per teacher, so a double click cannot be billed twice.
@@ -179,6 +179,9 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
       maps: mergeCoverage([...(await maps.approvedCoverage()), ...(await modules.coverage())]),
       dailyLimit: current.dailyLimit,
       remainingToday: current.dailyLimit > 0 ? Math.max(0, current.dailyLimit - used) : null,
+      // What the teacher pays and what their payments cover (Catalyst AI's Settings page).
+      fees: await finance.fees(),
+      payment: await finance.coverFor(teacher.uid),
     });
   });
 
@@ -307,8 +310,15 @@ export function teacherRoutes({ config, teacherVerifier, settings, access, usage
         const report = auditMarks(paper, { total: Number(inputs.marks) || undefined, plan });
         if (report.problems.length) {
           send({ type: "status", message: "Checking that the marks add up…" });
-          const fixed = await fixMarks(generation.writer, paper, report, inputs, plan, controller.signal);
+          let fixed = await fixMarks(generation.writer, paper, report, inputs, plan, controller.signal);
           if (controller.signal.aborted) return;
+          // Still not adding up: one more try on the best paper so far, with what is left to correct.
+          if (fixed.left.length) {
+            const base = fixed.fixed ? fixed.paper : paper;
+            const again = await fixMarks(generation.writer, base, auditMarks(base, { total: Number(inputs.marks) || undefined, plan }), inputs, plan, controller.signal);
+            if (controller.signal.aborted) return;
+            if (again.fixed) fixed = again;
+          }
           if (fixed.fixed) content = parts ? [fixed.paper, parts.key, parts.rest].filter(Boolean).join("\n\n") : fixed.paper;
           if (fixed.left.length) send({ type: "notice", message: `Check the marks before using this paper: ${fixed.left.join(" ")}` });
           else send({ type: "status", message: "Marks corrected: every question and section adds up." });

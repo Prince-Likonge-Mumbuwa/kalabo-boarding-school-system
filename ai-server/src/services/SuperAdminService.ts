@@ -6,6 +6,12 @@
  *   - the password is never saved, only a scrypt hash of it;
  *   - `login` hands out a signed token that expires after SESSION_HOURS;
  *   - `verify` checks that token on every superAdmin request.
+ *
+ * Wrong passwords (security review, December 2026): after 5 failures from one
+ * network address, that address is locked out for 1 minute, then 2, 4, 8 … up
+ * to 60 minutes for each further failure; a correct sign-in clears it, and an
+ * address with no failures for a day starts again from zero. The address is
+ * the visitor's real one (utils/rateLimit.ts, clientAddress), not the tunnel's.
  */
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import fs from "node:fs/promises";
@@ -25,11 +31,13 @@ interface Account {
 }
 
 const MAX_FAILURES = 5;
-const LOCK_MINUTES = 1;
+const FIRST_LOCK_MINUTES = 1;
+const LONGEST_LOCK_MINUTES = 60;
+const FORGET_AFTER_MS = 24 * 3_600_000;
 
 export class SuperAdminService {
   private file: string;
-  private failures = new Map<string, { count: number; lockedUntil: number }>();
+  private failures = new Map<string, { count: number; lockedUntil: number; lastAt: number }>();
 
   constructor(
     dataDir: string,
@@ -71,9 +79,12 @@ export class SuperAdminService {
 
   /** `client` identifies who is trying (their network address), for the lock after repeated failures. */
   async login(email: string, password: string, client: string): Promise<{ token: string; expiresAt: string }> {
-    const lock = this.failures.get(client);
-    if (lock && lock.lockedUntil > Date.now())
-      throw new AppError(429, `Too many failed sign-ins. Try again in ${LOCK_MINUTES} minutes.`, "locked");
+    let lock = this.failures.get(client);
+    if (lock && Date.now() - lock.lastAt > FORGET_AFTER_MS) { this.failures.delete(client); lock = undefined; }
+    if (lock && lock.lockedUntil > Date.now()) {
+      const minutes = Math.ceil((lock.lockedUntil - Date.now()) / 60_000);
+      throw new AppError(429, `Too many failed sign-ins. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`, "locked");
+    }
 
     const account = await this.account();
     if (!account) throw new AppError(503, "No superAdmin account exists yet. Run: npm run create-superadmin", "not_created");
@@ -82,7 +93,10 @@ export class SuperAdminService {
     const ok = email.toLowerCase() === account.email && timingSafeEqual(hash, Buffer.from(account.hash, "hex"));
     if (!ok) {
       const count = (lock?.count ?? 0) + 1;
-      this.failures.set(client, { count, lockedUntil: count >= MAX_FAILURES ? Date.now() + LOCK_MINUTES * 60_000 : 0 });
+      // 5th failure: 1 minute; 6th: 2; 7th: 4 … never more than an hour.
+      const minutes = count >= MAX_FAILURES ? Math.min(LONGEST_LOCK_MINUTES, FIRST_LOCK_MINUTES * 2 ** (count - MAX_FAILURES)) : 0;
+      this.failures.set(client, { count, lockedUntil: minutes ? Date.now() + minutes * 60_000 : 0, lastAt: Date.now() });
+      console.warn(`[superadmin] wrong password from ${client} (${count} in a row${minutes ? `, locked for ${minutes} min` : ""})`);
       throw new AppError(401, "Wrong email or password.", "invalid_credentials");
     }
     this.failures.delete(client);

@@ -39,6 +39,7 @@ import { requireSuperAdmin } from "../middleware/auth.js";
 import { looksLikePdf, sanitizeFilename } from "../services/CurriculumService.js";
 import { type CurriculumDocument, DOC_TYPES, FEATURE_KEYS, LEVELS } from "../types.js";
 import { AppError, logError } from "../utils/errors.js";
+import { clientAddress, limitByAddress } from "../utils/rateLimit.js";
 
 const label = z.string().trim().min(1).max(80);
 /**
@@ -115,7 +116,7 @@ const expenseSchema = z.object({
 const voidSchema = z.object({ reason: z.string().trim().min(3, "give a short reason").max(300) });
 const feeSchema = z.object({ amount: amountSchema });
 
-export function superAdminRoutes({ config, superAdmin, settings, access, curriculum, maps, modules, pdf, usage, indexing, store, embedder, generation, finance }: Services): Router {
+export function superAdminRoutes({ config, superAdmin, teacherVerifier, settings, access, curriculum, maps, modules, pdf, usage, indexing, store, embedder, generation, finance }: Services): Router {
   const router = Router();
   const upload = multer({
     storage: multer.memoryStorage(), // held in memory just long enough to be checked
@@ -146,13 +147,15 @@ export function superAdminRoutes({ config, superAdmin, settings, access, curricu
     if (document.docType === "syllabus" && !(await maps.hasMapFor(id))) readMapInBackground(document);
   };
 
-  router.post("/login", async (req, res) => {
+  // At most 10 sign-in attempts a minute from one address (and SuperAdminService
+  // locks an address out for longer and longer after repeated wrong passwords).
+  router.post("/login", limitByAddress(10, 60_000, "Too many sign-in attempts. Wait a minute and try again."), async (req, res) => {
     const { email, password } = loginSchema.parse(req.body);
-    res.json(await superAdmin.login(email, password, req.ip ?? "unknown"));
+    res.json(await superAdmin.login(email, password, clientAddress(req)));
   });
 
   // Everything below this line needs a valid superAdmin session.
-  router.use(requireSuperAdmin(superAdmin));
+  router.use(requireSuperAdmin(superAdmin, teacherVerifier, config.superAdminFirebaseEmails));
 
   router.get("/overview", async (_req, res) => {
     const teachers = await access.list();

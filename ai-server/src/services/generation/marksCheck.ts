@@ -65,6 +65,10 @@ export function readMarks(paper: string): SectionMarks[] {
       continue;
     }
     if (!question) continue;
+    // "[Total: 10 marks]" alone on a line after a section's last question is the SECTION's total
+    // when it equals the total under the section's heading and not the question's own parts.
+    const alone = /^\s*\[\s*Total\s*:?\s*(\d{1,3})\s*marks?\s*\]\s*$/i.exec(line);
+    if (alone && section.stated === Number(alone[1]) && question.parts && question.parts !== Number(alone[1])) continue;
     for (const m of line.matchAll(TOTAL)) question.stated = Number(m[1]);
     for (const m of line.replace(TOTAL, "").matchAll(PART)) question.parts += Number(m[1]);
   }
