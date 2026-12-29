@@ -26,7 +26,7 @@ import { keyHeader, keyName, splitPaper, type PaperPart } from '@/components/ai/
 import { Card, EmptyState, Skeleton } from '@/components/ai/ui';
 import { LessonEvaluationDialog } from '@/components/ai/LessonEvaluationDialog';
 import { FollowUpPanel } from '@/components/ai/FollowUpPanel';
-import { sectionOfFeature, type EFileDocument } from '@/types/ai';
+import { sectionOfFeature, type EFileDocument, type EFileSummary } from '@/types/ai';
 import { Button } from '@/components/ui/button';
 import { teacherAi } from '@/services/aiApi';
 import { cn } from '@/lib/utils';
@@ -47,12 +47,18 @@ function Document({ id, back }: { id: string; back: string }) {
 
   const remove = async () => {
     if (!data || !window.confirm(`Delete "${data.title}" from your eFile? This cannot be undone.`)) return;
+    // At once: back to the eFile without the document. The AI server is told
+    // meanwhile; if it refuses, the document comes back and the teacher sees why.
+    const before = queryClient.getQueryData<EFileSummary[]>(['efile']);
+    queryClient.setQueryData<EFileSummary[]>(['efile'], (list) => list?.filter((d) => d.id !== id));
+    navigate(back, { replace: true });
     try {
       await teacherAi.efileDelete(id);
-      await queryClient.invalidateQueries({ queryKey: ['efile'] });
-      navigate(back, { replace: true });
     } catch (err) {
-      setError((err as Error).message);
+      queryClient.setQueryData(['efile'], before);
+      window.alert(`"${data.title}" was not deleted: ${(err as Error).message}`);
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: ['efile'], exact: true });
     }
   };
 

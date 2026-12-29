@@ -251,7 +251,7 @@ const ParentPortal = () => {
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: 'url("/images/signin-bg.jpg")',
+            backgroundImage: 'url("/images/signin-bg-1920.jpg")', // 240 KB copy (signin-bg.jpg is 800 KB): parents open this on phones
             backgroundAttachment: 'fixed',
           }}
         />

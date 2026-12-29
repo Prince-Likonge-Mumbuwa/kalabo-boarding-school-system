@@ -627,11 +627,15 @@ class SbaService {
     const batch = writeBatch(db);
     const written: SbaResult[] = [];
 
-    for (const s of input.subjects) {
+    // The learner's existing records of all these subjects, read at the same time.
+    const snapsBefore = await Promise.all(input.subjects.map(s =>
+      getDoc(doc(this.resultsCollection, buildResultId(input.learnerId, normalizeSubjectName(s.subjectId), input.examYear)))));
+
+    for (const [k, s] of input.subjects.entries()) {
       const cfg = byCode.get(s.subjectCode)!;
       const subjectId = normalizeSubjectName(s.subjectId);
       const id = buildResultId(input.learnerId, subjectId, input.examYear);
-      const snap = await getDoc(doc(this.resultsCollection, id));
+      const snap = snapsBefore[k]!;
       const existing = snap.exists() ? (snap.data() as SbaResult) : null;
 
       // Take out marks carried last time, so a correction replaces them.
@@ -1182,4 +1186,4 @@ class SbaService {
 export const sbaService = new SbaService();
 
 // Re-export utils for convenience
-export { normalizeSubjectName, resolveSubjectCode };
+export { normalizeSubjectName, resolveSubjectCode };

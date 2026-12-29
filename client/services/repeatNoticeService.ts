@@ -103,9 +103,15 @@ export async function loadFlaggedLearners(year: number): Promise<FlaggedLearner[
   const classNames = new Map<string, string>();
   const classes = await getDocs(collection(db, 'classes'));
   classes.docs.forEach(d => classNames.set(d.id, (d.data() as any).name || ''));
+  // The flagged learners are read in groups of 25 at the same time, not one by one.
+  const list = [...flags];
+  const snaps: Array<Awaited<ReturnType<typeof getDoc>>> = [];
+  for (let i = 0; i < list.length; i += 25) {
+    snaps.push(...(await Promise.all(list.slice(i, i + 25).map(([learnerId]) => getDoc(doc(db, 'learners', learnerId))))));
+  }
   const out: FlaggedLearner[] = [];
-  for (const [learnerId, flag] of flags) {
-    const snap = await getDoc(doc(db, 'learners', learnerId));
+  for (const [k, [learnerId, flag]] of list.entries()) {
+    const snap = snaps[k]!;
     if (!snap.exists()) continue;
     const l: any = snap.data();
     if (l.status && l.status !== 'active') continue; // graduated, transferred …

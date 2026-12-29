@@ -146,11 +146,9 @@ const toLeave = (id: string, x: any): BoardingLeave => ({
 /** Sick bay / exeats of one hostel, or of every hostel (only those not back yet). */
 export async function listLeave(hostelId?: string): Promise<BoardingLeave[]> {
   const ids = hostelId ? [hostelId] : await allHostelIds();
-  const out: BoardingLeave[] = [];
-  for (const id of ids) {
-    const snap = await getDocs(hostelId ? sub(id, 'leave') : query(sub(id, 'leave'), where('returnedAt', '==', null)));
-    out.push(...snap.docs.map(d => toLeave(d.id, { ...d.data(), hostelId: id })));
-  }
+  // Every hostel at the same time (not one after another).
+  const snaps = await Promise.all(ids.map(id => getDocs(hostelId ? sub(id, 'leave') : query(sub(id, 'leave'), where('returnedAt', '==', null)))));
+  const out = snaps.flatMap((snap, k) => snap.docs.map(d => toLeave(d.id, { ...d.data(), hostelId: ids[k] })));
   return out.sort((a, b) => b.from.localeCompare(a.from));
 }
 
@@ -185,11 +183,8 @@ const toCheck = (id: string, x: any): BedCheck => ({
 export async function listBedChecks(opts: { hostelId?: string; sinceIso?: string } = {}): Promise<BedCheck[]> {
   const ids = opts.hostelId ? [opts.hostelId] : await allHostelIds();
   const since = opts.sinceIso ?? new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const out: BedCheck[] = [];
-  for (const id of ids) {
-    const snap = await getDocs(opts.hostelId ? sub(id, 'bed_checks') : query(sub(id, 'bed_checks'), where('startedAt', '>=', since)));
-    out.push(...snap.docs.map(d => toCheck(d.id, { ...d.data(), hostelId: id })));
-  }
+  const snaps = await Promise.all(ids.map(id => getDocs(opts.hostelId ? sub(id, 'bed_checks') : query(sub(id, 'bed_checks'), where('startedAt', '>=', since)))));
+  const out = snaps.flatMap((snap, k) => snap.docs.map(d => toCheck(d.id, { ...d.data(), hostelId: ids[k] })));
   return out.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
@@ -249,11 +244,9 @@ export async function listWelfareNotes(hostelId: string): Promise<WelfareNote[]>
 
 /** Referrals to guidance from every hostel (guidance officers, admin, Boarding Master). */
 export async function listReferrals(): Promise<WelfareNote[]> {
-  const out: WelfareNote[] = [];
-  for (const id of await allHostelIds()) {
-    const snap = await getDocs(query(sub(id, 'welfare_notes'), where('category', '==', 'referral')));
-    out.push(...snap.docs.map(d => toNote(d.id, { ...d.data(), hostelId: id })));
-  }
+  const ids = await allHostelIds();
+  const snaps = await Promise.all(ids.map(id => getDocs(query(sub(id, 'welfare_notes'), where('category', '==', 'referral')))));
+  const out = snaps.flatMap((snap, k) => snap.docs.map(d => toNote(d.id, { ...d.data(), hostelId: ids[k] })));
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
 
