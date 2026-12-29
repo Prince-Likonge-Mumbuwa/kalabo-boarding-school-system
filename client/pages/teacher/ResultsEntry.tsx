@@ -44,7 +44,7 @@ import {
   Lock,
   Ban,
   Clock
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { useResults, useSubjectCompletion } from '@/hooks/useResults';
 import { useExamConfig } from '@/hooks/useExamConfig';
@@ -2171,7 +2171,7 @@ export default function ResultsEntry() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 tracking-tight truncate">
+            <h1 className="page-title truncate">
               Results Entry
             </h1>
             <p className="text-xs sm:text-sm text-gray-600 mt-0.5 sm:mt-1 truncate">

@@ -7,7 +7,7 @@ import {
   Loader2,
   AlertCircle,
   ChevronRight
-} from 'lucide-react';
+} from '@/components/icons';
 import { Class, Learner } from '@/types/school';
 import { useDebounce } from '@/hooks/useDebounce';
 
@@ -78,7 +78,7 @@ export const TransferLearnerModal = ({
   };
 
   const getClassTypeColor = (type: 'grade' | 'form') => {
-    return type === 'grade' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800';
+    return type === 'grade' ? 'bg-blue-100 text-blue-800' : 'bg-blue-100 text-blue-700';
   };
 
   const getCurrentClass = () => {
@@ -110,17 +110,17 @@ export const TransferLearnerModal = ({
       <div className="flex min-h-full items-center justify-center p-4">
         <div className="relative bg-white rounded-2xl w-full max-w-2xl shadow-2xl">
           {/* Header */}
-          <div className="p-6 border-b border-gray-200">
+          <div className="p-6 border-b border-slate-200">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-xl font-bold text-gray-900">Transfer Learner</h2>
-                <p className="text-gray-600 mt-1">
+                <p className="text-slate-600 mt-1">
                   Move {learner.name} to another class
                 </p>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-gray-100 rounded-lg"
+                className="p-2 hover:bg-slate-100 rounded-lg"
                 disabled={isLoading}
               >
                 <X size={20} />
@@ -136,8 +136,8 @@ export const TransferLearnerModal = ({
           </div>
 
           {/* Current Class Info */}
-          <div className="p-6 border-b border-gray-200">
-            <h3 className="text-sm font-medium text-gray-700 mb-3">Current Class</h3>
+          <div className="p-6 border-b border-slate-200">
+            <h3 className="text-sm font-medium text-slate-700 mb-3">Current Class</h3>
             <div className="bg-blue-50 rounded-lg p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -147,7 +147,7 @@ export const TransferLearnerModal = ({
                   <div>
                     <p className="font-medium text-gray-900">{currentClass?.name || 'Unknown Class'}</p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-sm text-gray-600">Year: {currentClass?.year}</span>
+                      <span className="text-sm text-slate-600">Year: {currentClass?.year}</span>
                       {currentClass && (
                         <span className={`text-xs px-2 py-1 rounded-full ${getClassTypeColor(currentClass.type)}`}>
                           {currentClass.type === 'grade' ? 'Grade' : 'Form'}
@@ -157,9 +157,9 @@ export const TransferLearnerModal = ({
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm text-gray-600">Learner</p>
+                  <p className="text-sm text-slate-600">Learner</p>
                   <p className="font-medium text-gray-900">{learner.name}</p>
-                  <p className="text-xs text-gray-500">{learner.studentId}</p>
+                  <p className="text-xs text-slate-500">{learner.studentId}</p>
                 </div>
               </div>
             </div>
@@ -167,49 +167,49 @@ export const TransferLearnerModal = ({
 
           {/* Transfer To Section */}
           <div className="p-6">
-            <h3 className="text-sm font-medium text-gray-700 mb-3">Transfer To</h3>
+            <h3 className="text-sm font-medium text-slate-700 mb-3">Transfer To</h3>
             
             {/* Search */}
             <div className="relative mb-4">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
               <input
                 type="text"
                 placeholder="Search classes by name or ID..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 disabled={isLoading}
               />
             </div>
 
             {/* Classes Grid */}
-            <div className="max-h-64 overflow-y-auto border border-gray-200 rounded-lg">
+            <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-lg">
               {sortedClasses.length === 0 ? (
                 <div className="text-center py-8">
-                  <Users className="mx-auto mb-3 text-gray-300" size={32} />
-                  <p className="text-gray-600">No classes found</p>
-                  <p className="text-sm text-gray-500 mt-1">
+                  <Users className="mx-auto mb-3 text-slate-300" size={32} />
+                  <p className="text-slate-600">No classes found</p>
+                  <p className="text-sm text-slate-500 mt-1">
                     {searchTerm ? 'Try a different search term' : 'All classes are archived or unavailable'}
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-gray-200">
+                <div className="divide-y divide-slate-200">
                   {sortedClasses.map((cls) => (
                     <button
                       key={cls.id}
                       onClick={() => setSelectedClassId(cls.id)}
                       disabled={isLoading}
-                      className={`w-full p-4 text-left hover:bg-gray-50 transition-colors ${
+                      className={`w-full p-4 text-left hover:bg-slate-50 transition-colors ${
                         selectedClassId === cls.id ? 'bg-blue-50 border-l-4 border-blue-500' : ''
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                            selectedClassId === cls.id ? 'bg-blue-100' : 'bg-gray-100'
+                            selectedClassId === cls.id ? 'bg-blue-100' : 'bg-slate-100'
                           }`}>
                             <Users size={18} className={
-                              selectedClassId === cls.id ? 'text-blue-600' : 'text-gray-600'
+                              selectedClassId === cls.id ? 'text-blue-600' : 'text-slate-600'
                             } />
                           </div>
                           <div>
@@ -219,7 +219,7 @@ export const TransferLearnerModal = ({
                                 {cls.type === 'grade' ? 'Grade' : 'Form'}
                               </span>
                             </div>
-                            <div className="flex items-center gap-3 mt-1 text-sm text-gray-600">
+                            <div className="flex items-center gap-3 mt-1 text-sm text-slate-600">
                               <span>Year: {cls.year}</span>
                               <span>•</span>
                               <span>{cls.students} learners</span>
@@ -247,7 +247,7 @@ export const TransferLearnerModal = ({
                       <span className="font-medium">{currentClass?.name}</span> to{' '}
                       <span className="font-medium">{selectedClass.name}</span>
                     </p>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-slate-600 mt-1">
                       This change will be effective immediately
                     </p>
                   </div>
@@ -257,12 +257,12 @@ export const TransferLearnerModal = ({
             )}
 
             {/* Actions */}
-            <div className="mt-6 pt-6 border-t border-gray-200">
+            <div className="mt-6 pt-6 border-t border-slate-200">
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium disabled:opacity-50"
+                  className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium disabled:opacity-50"
                   disabled={isLoading}
                 >
                   Cancel
@@ -270,7 +270,7 @@ export const TransferLearnerModal = ({
                 <button
                   onClick={handleTransfer}
                   disabled={!selectedClassId || isLoading}
-                  className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 flex items-center justify-center"
+                  className="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold disabled:opacity-50 flex items-center justify-center"
                 >
                   {isLoading ? (
                     <>

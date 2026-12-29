@@ -3,7 +3,7 @@
 // which every generator has).
 //
 // The box names must match `fields` in ai-server/src/services/generation/prompts.ts.
-import { BookOpenCheck, CalendarDays, ClipboardList, FileQuestion, FolderOpen, NotebookPen, type LucideIcon } from 'lucide-react';
+import { BookOpenCheck, CalendarDays, ClipboardList, FileQuestion, FolderOpen, NotebookPen, type LucideIcon } from '@/components/icons';
 import type { FeatureKey } from '@/types/ai';
 
 export interface AiField {

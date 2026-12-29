@@ -10,7 +10,7 @@
 // The pages go to the AI server (POST /teacher/efile-file/scans).
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Camera, ImagePlus, Loader2, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Camera, ImagePlus, Loader2, Save, Sparkles, Trash2 } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';

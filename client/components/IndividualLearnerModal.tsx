@@ -22,7 +22,7 @@ import {
   ChevronDown,
   ChevronUp,
   HelpCircle,
-} from 'lucide-react';
+} from '@/components/icons';
 
 interface IndividualLearnerModalProps {
   isOpen: boolean;
@@ -688,19 +688,19 @@ export const IndividualLearnerModal = ({
         className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-3xl shadow-2xl flex flex-col max-h-[100dvh] sm:max-h-[95vh]"
       >
         {/* Header */}
-        <div className="p-4 sm:p-6 border-b border-gray-200 bg-white rounded-t-2xl flex-shrink-0">
+        <div className="p-4 sm:p-6 border-b border-slate-200 bg-white rounded-t-2xl flex-shrink-0">
           <div className="flex items-center justify-between mb-2">
             <div className="min-w-0 flex-1">
               <h2 className="text-lg sm:text-xl font-bold text-gray-900 truncate">
                 Add Learners
               </h2>
-              <p className="text-xs sm:text-sm text-gray-600 mt-1 truncate">
+              <p className="text-xs sm:text-sm text-slate-600 mt-1 truncate">
                 Class: {className}
               </p>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg ml-2 flex-shrink-0"
+              className="p-1.5 sm:p-2 hover:bg-slate-100 rounded-lg ml-2 flex-shrink-0"
               disabled={isLoading || isImporting}
               aria-label="Close"
             >
@@ -709,14 +709,14 @@ export const IndividualLearnerModal = ({
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-1 sm:gap-2 mt-3 sm:mt-4 border-b border-gray-200">
+          <div className="flex gap-1 sm:gap-2 mt-3 sm:mt-4 border-b border-slate-200">
             <button
               type="button"
               onClick={() => setActiveTab('single')}
               className={`px-3 sm:px-4 py-2 font-medium text-xs sm:text-sm transition-colors relative flex-1 sm:flex-none ${
                 activeTab === 'single'
                   ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-500 hover:text-gray-700'
+                  : 'text-slate-500 hover:text-slate-700'
               }`}
             >
               Single Entry
@@ -727,7 +727,7 @@ export const IndividualLearnerModal = ({
               className={`px-3 sm:px-4 py-2 font-medium text-xs sm:text-sm transition-colors relative flex-1 sm:flex-none ${
                 activeTab === 'bulk'
                   ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-500 hover:text-gray-700'
+                  : 'text-slate-500 hover:text-slate-700'
               }`}
             >
               Bulk Import
@@ -781,9 +781,9 @@ export const IndividualLearnerModal = ({
 
                 {/* Full Name */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                  <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                     <div className="flex items-center gap-1 sm:gap-2">
-                      <User size={14} className="sm:w-4 sm:h-4 text-gray-400" />
+                      <User size={14} className="sm:w-4 sm:h-4 text-slate-400" />
                       Full Name *
                     </div>
                   </label>
@@ -793,7 +793,7 @@ export const IndividualLearnerModal = ({
                     value={formData.fullName}
                     onChange={(e) => setFormData((prev) => ({ ...prev, fullName: e.target.value }))}
                     className={`w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                      errors.fullName ? 'border-red-300' : 'border-gray-300'
+                      errors.fullName ? 'border-red-300' : 'border-slate-200'
                     }`}
                     disabled={isLoading}
                   />
@@ -804,9 +804,9 @@ export const IndividualLearnerModal = ({
 
                 {/* Gender */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                  <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                     <div className="flex items-center gap-1 sm:gap-2">
-                      <Users size={14} className="sm:w-4 sm:h-4 text-gray-400" />
+                      <Users size={14} className="sm:w-4 sm:h-4 text-slate-400" />
                       Gender *
                     </div>
                   </label>
@@ -819,7 +819,7 @@ export const IndividualLearnerModal = ({
                         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
                         ${formData.gender === 'male'
                           ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}
                         ${errors.gender ? 'border-red-300' : ''}
                       `}
                       disabled={isLoading}
@@ -834,7 +834,7 @@ export const IndividualLearnerModal = ({
                         focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2
                         ${formData.gender === 'female'
                           ? 'bg-pink-600 text-white border-pink-600 hover:bg-pink-700'
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}
                         ${errors.gender ? 'border-red-300' : ''}
                       `}
                       disabled={isLoading}
@@ -851,15 +851,15 @@ export const IndividualLearnerModal = ({
               {/* Other Fields */}
               <div className="space-y-3 sm:space-y-4 pt-3 sm:pt-4">
                 <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                  <span className="w-1 h-4 bg-gray-400 rounded-full"></span>
+                  <span className="w-1 h-4 bg-slate-400 rounded-full"></span>
                   Additional Information
                 </h3>
 
                 {/* Address */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                  <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                     <div className="flex items-center gap-1 sm:gap-2">
-                      <MapPin size={14} className="sm:w-4 sm:h-4 text-gray-400" />
+                      <MapPin size={14} className="sm:w-4 sm:h-4 text-slate-400" />
                       Address
                     </div>
                   </label>
@@ -868,7 +868,7 @@ export const IndividualLearnerModal = ({
                     value={formData.address}
                     onChange={(e) => setFormData((prev) => ({ ...prev, address: e.target.value }))}
                     rows={2}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                     disabled={isLoading}
                   />
                 </div>
@@ -876,9 +876,9 @@ export const IndividualLearnerModal = ({
                 {/* Date of First Entry & Date of Birth */}
                 <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                   <div className="flex-1">
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                    <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                       <div className="flex items-center gap-1 sm:gap-2">
-                        <Calendar size={14} className="sm:w-4 sm:h-4 text-gray-400" />
+                        <Calendar size={14} className="sm:w-4 sm:h-4 text-slate-400" />
                         First School Entry
                       </div>
                     </label>
@@ -889,15 +889,15 @@ export const IndividualLearnerModal = ({
                       onChange={(e) =>
                         setFormData((prev) => ({ ...prev, dateOfFirstEntry: e.target.value }))
                       }
-                      className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       disabled={isLoading}
                     />
                   </div>
 
                   <div className="flex-1">
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                    <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                       <div className="flex items-center gap-1 sm:gap-2">
-                        <Calendar size={14} className="sm:w-4 sm:h-4 text-gray-400" />
+                        <Calendar size={14} className="sm:w-4 sm:h-4 text-slate-400" />
                         Date of Birth *
                       </div>
                     </label>
@@ -919,9 +919,9 @@ export const IndividualLearnerModal = ({
                 {/* Guardian & Sponsor */}
                 <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                   <div className="flex-1">
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                    <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                       <div className="flex items-center gap-1 sm:gap-2">
-                        <User size={14} className="sm:w-4 sm:h-4 text-gray-400" />
+                        <User size={14} className="sm:w-4 sm:h-4 text-slate-400" />
                         Guardian Name
                       </div>
                     </label>
@@ -930,15 +930,15 @@ export const IndividualLearnerModal = ({
                       placeholder="e.g., Mary Banda"
                       value={formData.guardian}
                       onChange={(e) => setFormData((prev) => ({ ...prev, guardian: e.target.value }))}
-                      className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       disabled={isLoading}
                     />
                   </div>
 
                   <div className="flex-1">
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                    <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                       <div className="flex items-center gap-1 sm:gap-2">
-                        <HandHeart size={14} className="sm:w-4 sm:h-4 text-gray-400" />
+                        <HandHeart size={14} className="sm:w-4 sm:h-4 text-slate-400" />
                         Sponsor
                       </div>
                     </label>
@@ -951,14 +951,14 @@ export const IndividualLearnerModal = ({
 
                 {/* Guardian Phone */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                  <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                     <div className="flex items-center gap-1 sm:gap-2">
-                      <Phone size={14} className="sm:w-4 sm:h-4 text-gray-400" />
+                      <Phone size={14} className="sm:w-4 sm:h-4 text-slate-400" />
                       Guardian Phone Number
                     </div>
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 text-sm">
                       +26
                     </span>
                     <input
@@ -967,7 +967,7 @@ export const IndividualLearnerModal = ({
                       value={formData.guardianPhone}
                       onChange={(e) => handlePhoneChange(e.target.value, 'guardianPhone')}
                       className={`w-full pl-12 pr-3 sm:pr-4 py-2 sm:py-2.5 text-sm border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                        errors.guardianPhone ? 'border-red-300' : 'border-gray-300'
+                        errors.guardianPhone ? 'border-red-300' : 'border-slate-200'
                       }`}
                       disabled={isLoading}
                     />
@@ -975,7 +975,7 @@ export const IndividualLearnerModal = ({
                   {errors.guardianPhone ? (
                     <p className="mt-1 text-xs sm:text-sm text-red-600">{errors.guardianPhone}</p>
                   ) : (
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-slate-500">
                       9–15 digits after +26 (e.g., 971234567)
                     </p>
                   )}
@@ -1004,10 +1004,10 @@ export const IndividualLearnerModal = ({
 
                 {/* Advanced Fields */}
                 {showAdvanced && (
-                  <div className="space-y-3 sm:space-y-4 pt-2 sm:pt-3 border-t border-gray-100">
+                  <div className="space-y-3 sm:space-y-4 pt-2 sm:pt-3 border-t border-slate-100">
                     {/* Preferred Name */}
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                         Preferred Name
                       </label>
                       <input
@@ -1017,7 +1017,7 @@ export const IndividualLearnerModal = ({
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, preferredName: e.target.value }))
                         }
-                        className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         disabled={isLoading}
                       />
                     </div>
@@ -1025,7 +1025,7 @@ export const IndividualLearnerModal = ({
                     {/* Alternative Guardian */}
                     <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                       <div className="flex-1">
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                           Alternative Guardian
                         </label>
                         <input
@@ -1038,16 +1038,16 @@ export const IndividualLearnerModal = ({
                               alternativeGuardian: e.target.value,
                             }))
                           }
-                          className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           disabled={isLoading}
                         />
                       </div>
                       <div className="flex-1">
-                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                           Alternative Guardian Phone
                         </label>
                         <div className="relative">
-                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
+                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 text-sm">
                             +26
                           </span>
                           <input
@@ -1057,7 +1057,7 @@ export const IndividualLearnerModal = ({
                             onChange={(e) =>
                               handlePhoneChange(e.target.value, 'alternativeGuardianPhone')
                             }
-                            className="w-full pl-12 pr-3 sm:pr-4 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            className="w-full pl-12 pr-3 sm:pr-4 py-2 sm:py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                             disabled={isLoading}
                           />
                         </div>
@@ -1066,7 +1066,7 @@ export const IndividualLearnerModal = ({
 
                     {/* Previous School */}
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                         Previous School
                       </label>
                       <input
@@ -1076,14 +1076,14 @@ export const IndividualLearnerModal = ({
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, previousSchool: e.target.value }))
                         }
-                        className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         disabled={isLoading}
                       />
                     </div>
 
                     {/* Medical Notes */}
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                         Medical Notes
                       </label>
                       <textarea
@@ -1093,14 +1093,14 @@ export const IndividualLearnerModal = ({
                           setFormData((prev) => ({ ...prev, medicalNotes: e.target.value }))
                         }
                         rows={2}
-                        className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                         disabled={isLoading}
                       />
                     </div>
 
                     {/* Allergies */}
                     <div>
-                      <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+                      <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1 sm:mb-2">
                         Allergies (comma-separated)
                       </label>
                       <input
@@ -1110,7 +1110,7 @@ export const IndividualLearnerModal = ({
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, allergies: e.target.value }))
                         }
-                        className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         disabled={isLoading}
                       />
                     </div>
@@ -1122,10 +1122,10 @@ export const IndividualLearnerModal = ({
             /* ============ BULK IMPORT ============ */
             <div className="space-y-4 sm:space-y-6">
               {/* Upload Section */}
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 sm:p-6">
+              <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 sm:p-6">
                 <div className="text-center">
-                  <Upload className="mx-auto h-8 w-8 sm:h-12 sm:w-12 text-gray-400" />
-                  <div className="mt-2 sm:mt-4 flex flex-col sm:flex-row items-center justify-center text-xs sm:text-sm leading-6 text-gray-600">
+                  <Upload className="mx-auto h-8 w-8 sm:h-12 sm:w-12 text-slate-400" />
+                  <div className="mt-2 sm:mt-4 flex flex-col sm:flex-row items-center justify-center text-xs sm:text-sm leading-6 text-slate-600">
                     <label
                       htmlFor="file-upload"
                       className="relative cursor-pointer rounded-md bg-white font-semibold text-blue-600 focus-within:outline-none focus-within:ring-2 focus-within:ring-blue-600 focus-within:ring-offset-2 hover:text-blue-500"
@@ -1143,7 +1143,7 @@ export const IndividualLearnerModal = ({
                     </label>
                     <p className="sm:pl-1">or drag and drop</p>
                   </div>
-                  <p className="text-xs leading-5 text-gray-500">CSV files only</p>
+                  <p className="text-xs leading-5 text-slate-500">CSV files only</p>
                 </div>
               </div>
 
@@ -1167,7 +1167,7 @@ export const IndividualLearnerModal = ({
                     <button
                       type="button"
                       onClick={() => setShowMappingHelp(!showMappingHelp)}
-                      className="text-gray-500 hover:text-gray-700"
+                      className="text-slate-500 hover:text-slate-700"
                       aria-label="Toggle mapping help"
                     >
                       <HelpCircle size={16} />
@@ -1186,21 +1186,21 @@ export const IndividualLearnerModal = ({
 
                   {/* Mapping Table */}
                   <div className="border rounded-lg overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-slate-200">
+                      <thead className="bg-slate-50">
                         <tr>
-                          <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                          <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-slate-500">
                             System Field
                           </th>
-                          <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                          <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-slate-500">
                             CSV Column
                           </th>
-                          <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase hidden sm:table-cell">
+                          <th className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-slate-500 hidden sm:table-cell">
                             Sample
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-200">
+                      <tbody className="divide-y divide-slate-200">
                         {fieldMappings.map((mapping) => (
                           <tr key={mapping.systemField}>
                             <td className="px-2 sm:px-4 py-2">
@@ -1215,7 +1215,7 @@ export const IndividualLearnerModal = ({
                                 onChange={(e) =>
                                   handleMappingChange(mapping.systemField, e.target.value)
                                 }
-                                className="w-full px-1 sm:px-2 py-1 text-xs sm:text-sm border border-gray-300 rounded"
+                                className="w-full px-1 sm:px-2 py-1 text-xs sm:text-sm border border-slate-200 rounded"
                                 disabled={isImporting}
                               >
                                 <option value="">-- Select --</option>
@@ -1228,7 +1228,7 @@ export const IndividualLearnerModal = ({
                                 ))}
                               </select>
                             </td>
-                            <td className="px-2 sm:px-4 py-2 text-xs sm:text-sm text-gray-600 hidden sm:table-cell">
+                            <td className="px-2 sm:px-4 py-2 text-xs sm:text-sm text-slate-600 hidden sm:table-cell">
                               {mapping.sample || '-'}
                             </td>
                           </tr>
@@ -1255,26 +1255,26 @@ export const IndividualLearnerModal = ({
                   {/* Data Preview */}
                   {bulkPreviewData.length > 0 && (
                     <div className="space-y-2">
-                      <h4 className="text-xs sm:text-sm font-medium text-gray-700">
+                      <h4 className="text-xs sm:text-sm font-medium text-slate-700">
                         Preview (First 5 rows)
                       </h4>
                       <div className="border rounded-lg overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                          <thead className="bg-gray-50">
+                        <table className="min-w-full divide-y divide-slate-200">
+                          <thead className="bg-slate-50">
                             <tr>
                               {fieldMappings
                                 .filter((m) => m.csvField)
                                 .map((mapping) => (
                                   <th
                                     key={mapping.systemField}
-                                    className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-gray-500 whitespace-nowrap"
+                                    className="px-2 sm:px-4 py-2 text-left text-xs font-medium text-slate-500 whitespace-nowrap"
                                   >
                                     {mapping.systemField}
                                   </th>
                                 ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-gray-200">
+                          <tbody className="divide-y divide-slate-200">
                             {bulkPreviewData.map((row, idx) => (
                               <tr key={idx}>
                                 {fieldMappings
@@ -1282,7 +1282,7 @@ export const IndividualLearnerModal = ({
                                   .map((mapping) => (
                                     <td
                                       key={mapping.systemField}
-                                      className="px-2 sm:px-4 py-2 text-xs sm:text-sm text-gray-600 whitespace-nowrap"
+                                      className="px-2 sm:px-4 py-2 text-xs sm:text-sm text-slate-600 whitespace-nowrap"
                                     >
                                       {row[mapping.csvField] || '-'}
                                     </td>
@@ -1317,7 +1317,7 @@ export const IndividualLearnerModal = ({
                         <span>Importing...</span>
                         <span>{importProgress}%</span>
                       </div>
-                      <div className="w-full bg-gray-200 rounded-full h-1.5 sm:h-2">
+                      <div className="w-full bg-slate-200 rounded-full h-1.5 sm:h-2">
                         <div
                           className="bg-blue-600 h-1.5 sm:h-2 rounded-full transition-all duration-300"
                           style={{ width: `${importProgress}%` }}
@@ -1332,12 +1332,12 @@ export const IndividualLearnerModal = ({
         </form>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-6 border-t border-gray-200 bg-gray-50 rounded-b-2xl flex-shrink-0">
+        <div className="p-4 sm:p-6 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex-shrink-0">
           <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium text-sm disabled:opacity-50 transition-colors w-full sm:w-auto order-1 sm:order-none"
+              className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-100 font-medium text-sm disabled:opacity-50 transition-colors w-full sm:w-auto order-1 sm:order-none"
               disabled={isLoading || isImporting}
             >
               Cancel
@@ -1350,7 +1350,7 @@ export const IndividualLearnerModal = ({
                 isImporting ||
                 (activeTab === 'bulk' && (!csvData.length || !isMappingValid))
               }
-              className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm disabled:opacity-50 flex items-center justify-center transition-colors w-full sm:w-auto"
+              className="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold text-sm disabled:opacity-50 flex items-center justify-center transition-colors w-full sm:w-auto"
             >
               {isLoading || isImporting ? (
                 <>

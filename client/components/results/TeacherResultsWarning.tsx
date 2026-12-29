@@ -18,7 +18,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { CheckCircle, ChevronDown, ChevronRight, ClipboardList, Info, PenLine } from 'lucide-react';
+import { CheckCircle, ChevronDown, ChevronRight, ClipboardList, Info, PenLine } from '@/components/icons';
 import { useResultsEntryMonitor } from '@/hooks/useResultsEntryMonitor';
 import { useAcademicTerm } from '@/hooks/useAcademicTerm';
 import { getAllTermsForYear, isCurrentTerm, type TermName, type AcademicTermInfo } from '@/utils/academicTerm';
@@ -78,14 +78,14 @@ function EntryRow({ entry, onEnter }: { entry: any; onEnter: () => void }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-gray-900">
           <span className="font-semibold">{entry.className}</span>
-          <span className="text-gray-400"> · </span>
+          <span className="text-slate-400"> · </span>
           {entry.subjectName}
         </p>
         <div className="mt-1 flex items-center gap-2">
-          <span className="h-1.5 w-24 overflow-hidden rounded-full bg-gray-200 sm:w-32">
+          <span className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 sm:w-32">
             <span className="block h-full rounded-full bg-blue-500" style={{ width: `${donePct}%` }} />
           </span>
-          <span className="text-xs text-gray-600">
+          <span className="text-xs text-slate-600">
             <span className="font-semibold text-gray-900">{missing}</span> of {total} still to enter
           </span>
         </div>
@@ -94,7 +94,7 @@ function EntryRow({ entry, onEnter }: { entry: any; onEnter: () => void }) {
         type="button"
         onClick={onEnter}
         aria-label={`Enter ${EXAM_NAME[entry.examType] ?? entry.examType} marks for ${entry.className} ${entry.subjectName}`}
-        className="inline-flex flex-shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+        className="inline-flex flex-shrink-0 items-center gap-1 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
       >
         <PenLine size={12} /> Enter
       </button>
@@ -112,16 +112,16 @@ function TestSection({ group, onEnter }: { group: TestGroup; onEnter: (entry: an
   const hidden = group.entries.length - rows.length;
   return (
     <section aria-label={`${EXAM_NAME[group.examType]} ${EXAM_KIND[group.examType]}`} className="py-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-gray-100 pb-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-slate-100 pb-1">
         <h4 className="text-sm font-bold text-gray-900">
           {EXAM_NAME[group.examType] ?? group.examType} {EXAM_KIND[group.examType] ?? 'test'}
-          <span className="ml-2 text-xs font-normal text-gray-500">
+          <span className="ml-2 text-xs font-normal text-slate-500">
             {group.deadline ? `results due ${formatDay(group.deadline, { weekday: 'short', day: 'numeric', month: 'short' })}` : 'no deadline set'}
           </span>
         </h4>
-        <span className="text-xs text-gray-600">{plural(group.missing, 'mark')} missing</span>
+        <span className="text-xs text-slate-600">{plural(group.missing, 'mark')} missing</span>
       </div>
-      <ul className="divide-y divide-gray-100">
+      <ul className="divide-y divide-slate-100">
         {rows.map(e => (
           <EntryRow key={`${e.classId}|${e.subjectId}|${e.examType}`} entry={e} onEnter={() => onEnter(e)} />
         ))}
@@ -161,9 +161,9 @@ function Countdowns({ groups, onEnter }: { groups: TestGroup[]; onEnter: (entry:
         }
       />
       {rest.map(g => (
-        <p key={g.examType} className="flex flex-wrap items-center gap-x-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700">
+        <p key={g.examType} className="flex flex-wrap items-center gap-x-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700">
           <CountdownText deadline={g.deadline!} label={`${EXAM_NAME[g.examType]} results`} />
-          <span className="text-gray-500">· {plural(g.missing, 'mark')} to enter</span>
+          <span className="text-slate-500">· {plural(g.missing, 'mark')} to enter</span>
         </p>
       ))}
     </div>
@@ -242,9 +242,9 @@ export const TeacherResultsWarning = ({ term: termProp, year: yearProp, compact 
   if (isLoading) {
     if (compact) return null;
     return (
-      <div className="animate-pulse rounded-xl border border-gray-200 bg-white p-4">
-        <div className="mb-3 h-5 w-1/3 rounded bg-gray-200" />
-        <div className="h-16 rounded bg-gray-100" />
+      <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="mb-3 h-5 w-1/3 rounded bg-slate-200" />
+        <div className="h-16 rounded bg-slate-100" />
       </div>
     );
   }
@@ -254,11 +254,11 @@ export const TeacherResultsWarning = ({ term: termProp, year: yearProp, compact 
     const anyAssignments = reports.some(r => (r.progress.teachingAssignments?.length ?? 0) > 0);
     if (!anyAssignments) {
       return (
-        <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
-          <Info className="text-gray-500" size={20} />
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <Info className="text-slate-500" size={20} />
           <div>
-            <p className="font-medium text-gray-700">No class assignments found</p>
-            <p className="text-sm text-gray-500">You don't have any subjects to enter marks for in {year}. Please contact the administrator.</p>
+            <p className="font-medium text-slate-700">No class assignments found</p>
+            <p className="text-sm text-slate-500">You don't have any subjects to enter marks for in {year}. Please contact the administrator.</p>
           </div>
         </div>
       );
@@ -289,8 +289,8 @@ export const TeacherResultsWarning = ({ term: termProp, year: yearProp, compact 
         ))}
       </div>
       {earlier.length > 0 && (
-        <div className="space-y-2 border-t border-gray-100 pt-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Earlier terms</p>
+        <div className="space-y-2 border-t border-slate-100 pt-3">
+          <p className="text-xs font-semibold text-slate-500">Earlier terms</p>
           {earlier.map(r => {
             const isOpen = openEarlier === r.info.term;
             return (
@@ -323,17 +323,17 @@ export const TeacherResultsWarning = ({ term: termProp, year: yearProp, compact 
   );
 
   const header = (
-    <div className="flex flex-col gap-2 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <h3 className="flex items-center gap-2 font-bold text-gray-900">
         <ClipboardList size={18} className="text-blue-700" />
         Results to enter
-        <span className="text-sm font-normal text-gray-500">· {main.info.label}</span>
+        <span className="text-sm font-normal text-slate-500">· {main.info.label}</span>
       </h3>
       <div className="flex items-center gap-3">
-        <span className="text-xs text-gray-600">
+        <span className="text-xs text-slate-600">
           {p.completedCount} of {p.totalRequired} entered
         </span>
-        <span className="h-2 w-28 overflow-hidden rounded-full bg-gray-200" aria-hidden="true">
+        <span className="h-2 w-28 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
           <span className={`block h-full rounded-full ${pct < 50 ? 'bg-red-500' : pct < 75 ? 'bg-amber-500' : 'bg-blue-600'}`} style={{ width: `${pct}%` }} />
         </span>
         <span className="w-10 text-right text-sm font-bold text-gray-900">{pct}%</span>
@@ -373,7 +373,7 @@ export const TeacherResultsWarning = ({ term: termProp, year: yearProp, compact 
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       {header}
       {body}
     </div>

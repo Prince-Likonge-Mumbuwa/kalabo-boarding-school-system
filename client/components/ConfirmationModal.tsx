@@ -1,5 +1,5 @@
 // @/components/ConfirmationModal.tsx
-import { X, AlertTriangle, Trash2, Archive, AlertCircle } from 'lucide-react';
+import { X, AlertTriangle, Trash2, Archive, AlertCircle } from '@/components/icons';
 import { useState } from 'react';
 
 interface ConfirmationModalProps {
@@ -93,7 +93,7 @@ export const ConfirmationModal = ({
         {/* Close button */}
         <button 
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
+          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
         >
           <X size={20} />
         </button>
@@ -108,7 +108,7 @@ export const ConfirmationModal = ({
             {styles.title}
           </h3>
           
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-slate-600">
             {message}
           </p>
         </div>
@@ -128,7 +128,7 @@ export const ConfirmationModal = ({
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="flex-1 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+            className="flex-1 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-50"
           >
             {cancelText}
           </button>

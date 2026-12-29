@@ -31,7 +31,7 @@ import {
   RotateCcw,
   Search,
   Users,
-} from 'lucide-react';
+} from '@/components/icons';
 import {
   ACTION_LABEL,
   DEFAULT_SETTINGS,
@@ -92,8 +92,8 @@ const ACTION_STYLE: Record<PromotionAction, string> = {
   promote: 'bg-blue-50 text-blue-800 border-blue-200',
   repeat: 'bg-amber-50 text-amber-800 border-amber-200',
   graduate: 'bg-green-50 text-green-800 border-green-200',
-  leave: 'bg-gray-100 text-gray-700 border-gray-300',
-  stay: 'bg-purple-50 text-purple-800 border-purple-200',
+  leave: 'bg-slate-100 text-slate-700 border-slate-200',
+  stay: 'bg-blue-50 text-blue-700 border-blue-200',
 };
 
 const destKey = (d: ClassDestination | undefined) => (!d ? '' : d.kind === 'graduate' ? 'graduate' : d.classId);
@@ -117,22 +117,22 @@ export default function YearTransition() {
 
   return (
     <DashboardLayout activeTab="year-transition">
-      <div className="p-3 sm:p-6 lg:p-8 space-y-5 max-w-6xl">
+      <div className="mx-auto w-full max-w-[1360px] space-y-5 sm:space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Year transition</h1>
-            <p className="text-sm text-gray-600">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-gray-900 sm:text-[28px]">Year transition</h1>
+            <p className="mt-1 text-sm text-slate-600 sm:text-[15px]">
               Close the academic year: promote learners, graduate the final year, and get classes ready for new admissions.
             </p>
           </div>
           {data && (
-            <div className="text-sm text-gray-700 bg-white border border-gray-200 rounded-lg px-3 py-2">
+            <div className="text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-3 py-2">
               School year: <span className="font-semibold">{data.yearState?.currentYear ?? data.suggestedFromYear}</span>
             </div>
           )}
         </div>
 
-        <div className="flex gap-1 border-b border-gray-200">
+        <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
           {([
             ['transition', 'Year transition', GraduationCap],
             ['history', 'History', History],
@@ -141,8 +141,8 @@ export default function YearTransition() {
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 -mb-px ${
-                tab === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'
+              className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 ${
+                tab === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600 hover:text-gray-900'
               }`}
             >
               <Icon size={15} /> {label}
@@ -151,7 +151,7 @@ export default function YearTransition() {
         </div>
 
         {dataQuery.isLoading && (
-          <div className="flex items-center gap-2 text-gray-600 text-sm"><Loader2 size={16} className="animate-spin" /> Loading classes and learners…</div>
+          <div className="flex items-center gap-2 text-slate-600 text-sm"><Loader2 size={16} className="animate-spin" /> Loading classes and learners…</div>
         )}
         {dataQuery.error && (
           <div className="bg-red-50 border border-red-200 text-red-800 text-sm rounded-lg p-3">
@@ -270,7 +270,7 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
             <button
               onClick={() => !running && setStep(s.n)}
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm border ${
-                step === s.n ? 'bg-blue-600 text-white border-blue-600' : step > s.n ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-white text-gray-600 border-gray-300'
+                step === s.n ? 'bg-blue-600 text-white border-blue-600' : step > s.n ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-white text-slate-600 border-slate-200'
               }`}
             >
               <span className="font-semibold">{s.n}</span> {s.label}
@@ -299,24 +299,24 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
                   setMapOverrides({});
                   setDecisions({});
                 }}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
               />
             </Field>
             <Field label="New year">
-              <div className="px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg font-semibold">{settings.toYear}</div>
+              <div className="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg font-semibold">{settings.toYear}</div>
             </Field>
             <Field label="Final Form (graduates)">
               <select
                 value={settings.finalFormLevel}
                 onChange={e => { setSettings(s => ({ ...s, finalFormLevel: Number(e.target.value) })); setMapOverrides({}); }}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
               >
                 <option value={4}>Form 4 (O-level ends)</option>
                 <option value={5}>Form 5</option>
               </select>
             </Field>
             <Field label="Final Grade (graduates)">
-              <div className="px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg">Grade {settings.finalGradeLevel}</div>
+              <div className="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg">Grade {settings.finalGradeLevel}</div>
             </Field>
           </div>
 
@@ -339,8 +339,8 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
 
           {plan.skipped.length > 0 && (
             <details className="mt-3 text-sm">
-              <summary className="cursor-pointer text-gray-700">Not moved ({plan.skipped.length})</summary>
-              <ul className="mt-2 space-y-1 text-gray-600 max-h-48 overflow-auto">
+              <summary className="cursor-pointer text-slate-700">Not moved ({plan.skipped.length})</summary>
+              <ul className="mt-2 space-y-1 text-slate-600 max-h-48 overflow-auto">
                 {plan.skipped.map(s => <li key={s.learnerId}>{s.fullName} — {s.reason}</li>)}
               </ul>
             </details>
@@ -355,7 +355,7 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-500 border-b">
+                <tr className="text-left text-slate-500 border-b">
                   <th className="py-2 pr-3">Class in {settings.fromYear}</th>
                   <th className="py-2 pr-3">Learners</th>
                   <th className="py-2 pr-3" />
@@ -372,8 +372,8 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
                     return (
                       <tr key={c.id} className="border-b last:border-0">
                         <td className="py-2 pr-3 font-medium text-gray-900">{c.name}</td>
-                        <td className="py-2 pr-3 text-gray-700">{c.learnerCount}</td>
-                        <td className="py-2 pr-3 text-gray-400"><ArrowRight size={14} /></td>
+                        <td className="py-2 pr-3 text-slate-700">{c.learnerCount}</td>
+                        <td className="py-2 pr-3 text-slate-400"><ArrowRight size={14} /></td>
                         <td className="py-2 pr-3">
                           <select
                             value={destKey(dest)}
@@ -381,7 +381,7 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
                               const v = e.target.value;
                               setMapOverrides(m => ({ ...m, [c.id]: v === 'graduate' ? { kind: 'graduate' } : { kind: 'class', classId: v } }));
                             }}
-                            className={`border rounded-lg px-2 py-1.5 text-sm min-w-[14rem] ${isDefault ? 'border-gray-300' : 'border-amber-400 bg-amber-50'}`}
+                            className={`border rounded-lg px-2 py-1.5 text-sm min-w-[14rem] ${isDefault ? 'border-slate-200' : 'border-amber-400 bg-amber-50'}`}
                           >
                             {!dest && <option value="">— no next class —</option>}
                             <option value="graduate">Graduate (completes school)</option>
@@ -439,7 +439,7 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
                     {i.level === 'error' ? <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
                       : i.level === 'warning' ? <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
                         : <Info size={16} className="text-blue-600 shrink-0 mt-0.5" />}
-                    <span className={i.level === 'error' ? 'text-red-800' : 'text-gray-700'}>{i.message}</span>
+                    <span className={i.level === 'error' ? 'text-red-800' : 'text-slate-700'}>{i.message}</span>
                   </li>
                 ))}
               </ul>
@@ -450,7 +450,7 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-gray-500 border-b">
+                  <tr className="text-left text-slate-500 border-b">
                     <th className="py-2 pr-3">Class</th>
                     <th className="py-2 pr-3 text-right">Now</th>
                     <th className="py-2 pr-3 text-right">Leaving</th>
@@ -470,13 +470,13 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
                           {s.isNew && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">new</span>}
                         </td>
                         <td className="py-2 pr-3 text-right">{s.before}</td>
-                        <td className="py-2 pr-3 text-right text-gray-600">{s.outgoing || ''}</td>
-                        <td className="py-2 pr-3 text-right text-gray-600">{s.staying || ''}</td>
-                        <td className="py-2 pr-3 text-right text-gray-600">{s.incoming || ''}</td>
-                        <td className={`py-2 pr-3 text-right font-semibold ${s.after === 0 ? 'text-gray-400' : 'text-gray-900'}`}>{s.after}</td>
+                        <td className="py-2 pr-3 text-right text-slate-600">{s.outgoing || ''}</td>
+                        <td className="py-2 pr-3 text-right text-slate-600">{s.staying || ''}</td>
+                        <td className="py-2 pr-3 text-right text-slate-600">{s.incoming || ''}</td>
+                        <td className={`py-2 pr-3 text-right font-semibold ${s.after === 0 ? 'text-slate-400' : 'text-gray-900'}`}>{s.after}</td>
                         <td className="py-2 pr-3">
                           {empty ? (
-                            <label className="inline-flex items-center gap-2 text-xs text-gray-700">
+                            <label className="inline-flex items-center gap-2 text-xs text-slate-700">
                               <input
                                 type="checkbox"
                                 checked={archive.has(s.classId)}
@@ -505,7 +505,7 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
             <IdChanges items={plan.items} />
             <button
               onClick={() => downloadCsv(`id-changes-${settings.fromYear}-${settings.toYear}.csv`, idChangeRows(plan.items))}
-              className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 border border-gray-300 rounded-lg text-sm hover:bg-gray-50"
+              className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 border border-slate-200 rounded-xl text-sm hover:bg-slate-50"
             >
               <Download size={14} /> Download full list (CSV)
             </button>
@@ -515,7 +515,7 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
             skip={skipConsultation} onSkip={setSkipConsultation} />
 
           <Card title="Run the transition">
-            <ul className="text-sm text-gray-700 list-disc pl-5 space-y-1">
+            <ul className="text-sm text-slate-700 list-disc pl-5 space-y-1">
               <li>Learners move to their {settings.toYear} classes; graduates and leavers become former learners.</li>
               <li>The {settings.fromYear} class lists are saved, so {settings.fromYear} report cards, results and data checks stay as they were.</li>
               <li>SBA marks move with each learner (repeaters' SBA moves to their new exam year).</li>
@@ -523,7 +523,7 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
             </ul>
             <div className="mt-4 flex flex-wrap items-end gap-3">
               <Field label={`Type ${settings.toYear} to confirm`}>
-                <input value={confirmText} onChange={e => setConfirmText(e.target.value)} className="border border-gray-300 rounded-lg px-3 py-2 text-sm w-32" />
+                <input value={confirmText} onChange={e => setConfirmText(e.target.value)} className="border border-slate-200 rounded-xl px-3 py-2 text-sm w-32" />
               </Field>
               <button
                 onClick={run}
@@ -538,8 +538,8 @@ function Wizard({ data, onFinished }: { data: Awaited<ReturnType<typeof loadTran
             </div>
             {progress && running && (
               <div className="mt-4">
-                <div className="text-sm text-gray-700 mb-1">{progress.message}</div>
-                <div className="h-2 bg-gray-100 rounded">
+                <div className="text-sm text-slate-700 mb-1">{progress.message}</div>
+                <div className="h-2 bg-slate-100 rounded">
                   <div className="h-2 bg-blue-600 rounded" style={{ width: `${progress.total ? Math.round((progress.done / progress.total) * 100) : 0}%` }} />
                 </div>
               </div>
@@ -612,16 +612,16 @@ function LearnerDecisions(props: {
     >
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="relative">
-          <Search size={14} className="absolute left-2.5 top-2.5 text-gray-400" />
+          <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Find a learner or id"
-            className="pl-8 pr-3 py-2 border border-gray-300 rounded-lg text-sm w-64"
+            className="pl-8 pr-3 py-2 border border-slate-200 rounded-xl text-sm w-64"
           />
         </div>
         {changed > 0 && (
-          <button onClick={() => setDecisions({})} className="text-sm text-gray-600 underline">
+          <button onClick={() => setDecisions({})} className="text-sm text-slate-600 underline">
             Reset {changed} change(s)
           </button>
         )}
@@ -638,23 +638,23 @@ function LearnerDecisions(props: {
           const dest = props.map[c.id];
           const destName = dest?.kind === 'graduate' ? 'Graduate' : dest ? (destOptions.find(o => o.id === dest.classId)?.name ?? '—') : 'no next class';
           return (
-            <div key={c.id} className="border border-gray-200 rounded-lg">
+            <div key={c.id} className="border border-slate-200 rounded-lg">
               <button
                 onClick={() => setOpen(prev => { const n = new Set(prev); n.has(c.id) ? n.delete(c.id) : n.add(c.id); return n; })}
-                className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-gray-50"
+                className="w-full flex items-center justify-between px-3 py-2 text-sm hover:bg-slate-50"
               >
                 <span className="flex items-center gap-2 font-medium text-gray-900">
                   {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                  {c.name} <span className="text-gray-500 font-normal">→ {destName}</span>
+                  {c.name} <span className="text-slate-500 font-normal">→ {destName}</span>
                 </span>
-                <span className="text-gray-500">
+                <span className="text-slate-500">
                   {(byClass.get(c.id) ?? []).length} learners{exceptions ? ` · ${exceptions} changed` : ''}
                   {(() => { const f = (byClass.get(c.id) ?? []).filter(r => consulted.has(r.learnerId)).length; return f ? <span className="text-red-700"> · {f} flagged to repeat</span> : null; })()}
                 </span>
               </button>
               {isOpen && (
-                <div className="border-t border-gray-100 overflow-x-auto">
-                  <div className="flex flex-wrap gap-2 px-3 py-2 text-xs text-gray-600">
+                <div className="border-t border-slate-100 overflow-x-auto">
+                  <div className="flex flex-wrap gap-2 px-3 py-2 text-xs text-slate-600">
                     Set whole class:
                     {(['promote', 'repeat', 'graduate'] as PromotionAction[]).map(a => (
                       <button
@@ -664,7 +664,7 @@ function LearnerDecisions(props: {
                           for (const r of byClass.get(c.id) ?? []) n[r.learnerId] = { action: a };
                           return n;
                         })}
-                        className="px-2 py-0.5 border border-gray-300 rounded hover:bg-gray-50"
+                        className="px-2 py-0.5 border border-slate-200 rounded hover:bg-slate-50"
                       >
                         {ACTION_LABEL[a]}
                       </button>
@@ -675,7 +675,7 @@ function LearnerDecisions(props: {
                         for (const r of byClass.get(c.id) ?? []) delete n[r.learnerId];
                         return n;
                       })}
-                      className="px-2 py-0.5 border border-gray-300 rounded hover:bg-gray-50"
+                      className="px-2 py-0.5 border border-slate-200 rounded hover:bg-slate-50"
                     >
                       Default
                     </button>
@@ -687,14 +687,14 @@ function LearnerDecisions(props: {
                         const action = r.action;
                         const showDest = action === 'promote' || action === 'repeat' || action === 'stay';
                         return (
-                          <tr key={r.learnerId} className={`border-t border-gray-100 ${d ? 'bg-amber-50/40' : ''}`}>
+                          <tr key={r.learnerId} className={`border-t border-slate-100 ${d ? 'bg-amber-50/40' : ''}`}>
                             <td className="px-3 py-1.5">
                               <div className={consulted.has(r.learnerId) ? 'font-semibold text-red-700' : 'font-medium text-gray-900'}>{r.fullName}</div>
-                              <div className="text-xs text-gray-500">{r.fromStudentId || 'no id'}</div>
+                              <div className="text-xs text-slate-500">{r.fromStudentId || 'no id'}</div>
                               {consulted.has(r.learnerId) && (() => {
                                 const n = consulted.get(r.learnerId)!;
                                 return (
-                                  <div className="mt-0.5 inline-block rounded bg-red-100 px-1.5 py-0.5 text-[11px] text-red-800" title={n.failed.map(f => `${f.subjectName} ${f.average}%`).join(', ')}>
+                                  <div className="mt-0.5 inline-block rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-800" title={n.failed.map(f => `${f.subjectName} ${f.average}%`).join(', ')}>
                                     Failed {n.failed.length} of {n.subjectsWritten} · {n.outcome ? OUTCOME_SHORT[n.outcome] : 'Not concluded'}
                                   </div>
                                 );
@@ -717,7 +717,7 @@ function LearnerDecisions(props: {
                                 <select
                                   value={r.toClassId}
                                   onChange={e => setFor(r.learnerId, { action, toClassId: e.target.value })}
-                                  className="border border-gray-300 rounded px-2 py-1 text-xs"
+                                  className="border border-slate-200 rounded px-2 py-1 text-xs"
                                 >
                                   {!destOptions.some(o => o.id === r.toClassId) && <option value={r.toClassId}>{r.toClassName}</option>}
                                   {destOptions.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -727,18 +727,18 @@ function LearnerDecisions(props: {
                                   value={d?.reason ?? ''}
                                   onChange={e => setFor(r.learnerId, { action: 'leave', reason: e.target.value })}
                                   placeholder="Reason (e.g. transferred to …)"
-                                  className="border border-gray-300 rounded px-2 py-1 text-xs w-56"
+                                  className="border border-slate-200 rounded px-2 py-1 text-xs w-56"
                                 />
                               ) : (
-                                <span className="text-xs text-gray-500">Leaves {r.fromClassName} in {settings.fromYear}</span>
+                                <span className="text-xs text-slate-500">Leaves {r.fromClassName} in {settings.fromYear}</span>
                               )}
                             </td>
-                            <td className="px-3 py-1.5 text-xs text-gray-600 whitespace-nowrap">
+                            <td className="px-3 py-1.5 text-xs text-slate-600 whitespace-nowrap">
                               {r.toStudentId && r.toStudentId !== r.fromStudentId ? <>New id <span className="font-mono">{r.toStudentId}</span></> : null}
                             </td>
                             <td className="px-3 py-1.5 text-right">
                               {d && (
-                                <button onClick={() => setFor(r.learnerId, null)} className="text-xs text-gray-500 underline">default</button>
+                                <button onClick={() => setFor(r.learnerId, null)} className="text-xs text-slate-500 underline">default</button>
                               )}
                             </td>
                           </tr>
@@ -766,7 +766,7 @@ function IdChanges({ items }: { items: PlanItem[] }) {
   const shown = (renumbered.length > 0 ? renumbered : changed).slice(0, 12);
   return (
     <div className="text-sm">
-      <p className="text-gray-700">
+      <p className="text-slate-700">
         {changed.length} id(s) change. {renumbered.length > 0
           ? `${renumbered.length} learner(s) get a new number because theirs is taken in the new class:`
           : 'Everyone keeps their number.'}
@@ -777,8 +777,8 @@ function IdChanges({ items }: { items: PlanItem[] }) {
             {shown.map(i => (
               <tr key={i.learnerId}>
                 <td className="pr-4 py-0.5 text-gray-900">{i.fullName}</td>
-                <td className="pr-2 font-mono text-gray-500">{i.fromStudentId}</td>
-                <td className="pr-2 text-gray-400">→</td>
+                <td className="pr-2 font-mono text-slate-500">{i.fromStudentId}</td>
+                <td className="pr-2 text-slate-400">→</td>
                 <td className="font-mono text-gray-900">{i.toStudentId}</td>
               </tr>
             ))}
@@ -802,13 +802,13 @@ function Finished({ outcome, items, settings, onClose }: { outcome: RunOutcome; 
       </Banner>
       {outcome.warnings.length > 0 && (
         <Card title="Notes">
-          <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+          <ul className="list-disc pl-5 text-sm text-slate-700 space-y-1">
             {outcome.warnings.map((w, i) => <li key={i}>{w}</li>)}
           </ul>
         </Card>
       )}
       <Card title="Next steps">
-        <ol className="list-decimal pl-5 text-sm text-gray-700 space-y-2">
+        <ol className="list-decimal pl-5 text-sm text-slate-700 space-y-2">
           <li>
             <button onClick={() => downloadCsv(`id-changes-${settings.fromYear}-${settings.toYear}.csv`, idChangeRows(items))} className="text-blue-600 underline">
               Download the id changes
@@ -819,7 +819,7 @@ function Finished({ outcome, items, settings, onClose }: { outcome: RunOutcome; 
           <li><Link to="/dashboard/admin/exams" className="text-blue-600 underline">Set up the Term 1 {settings.toYear} exams</Link>.</li>
         </ol>
       </Card>
-      <button onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">Done</button>
+      <button onClick={onClose} className="px-4 py-2 border border-slate-200 rounded-xl text-sm hover:bg-slate-50">Done</button>
     </div>
   );
 }
@@ -865,17 +865,17 @@ function UnfinishedRun({ run, onDone }: { run: PromotionRun; onDone: () => void 
 
   return (
     <Card title={`The ${run.fromYear} → ${run.toYear} transition did not finish`}>
-      <p className="text-sm text-gray-700">
+      <p className="text-sm text-slate-700">
         Some learners may already be in their {run.toYear} classes. Resume to finish the same plan
         (learners already moved are skipped), or undo what was done.
       </p>
       {error && <Banner tone="error">{error}</Banner>}
-      {progress && busy && <p className="text-sm text-gray-600 mt-2">{progress.message}</p>}
+      {progress && busy && <p className="text-sm text-slate-600 mt-2">{progress.message}</p>}
       <div className="flex gap-3 mt-4">
         <button onClick={resume} disabled={busy} className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium disabled:opacity-50">
           {busy ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />} Resume
         </button>
-        <button onClick={undo} disabled={busy} className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm disabled:opacity-50">
+        <button onClick={undo} disabled={busy} className="inline-flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm disabled:opacity-50">
           <RotateCcw size={14} /> Undo
         </button>
       </div>
@@ -922,7 +922,7 @@ function RunHistory({ runs, onChanged }: { runs: PromotionRun[]; onChanged: () =
     }
   };
 
-  if (runs.length === 0) return <p className="text-sm text-gray-600">No year transitions yet.</p>;
+  if (runs.length === 0) return <p className="text-sm text-slate-600">No year transitions yet.</p>;
 
   return (
     <div className="space-y-4">
@@ -936,7 +936,7 @@ function RunHistory({ runs, onChanged }: { runs: PromotionRun[]; onChanged: () =
           <div className="flex flex-wrap gap-3 mt-4">
             <button
               onClick={() => downloadCsv(`id-changes-${r.fromYear}-${r.toYear}.csv`, idChangeRows(r.items))}
-              className="inline-flex items-center gap-2 px-3 py-1.5 border border-gray-300 rounded-lg text-sm hover:bg-gray-50"
+              className="inline-flex items-center gap-2 px-3 py-1.5 border border-slate-200 rounded-xl text-sm hover:bg-slate-50"
             >
               <Download size={14} /> Id changes (CSV)
             </button>
@@ -947,7 +947,7 @@ function RunHistory({ runs, onChanged }: { runs: PromotionRun[]; onChanged: () =
             )}
           </div>
           {(r.warnings?.length ?? 0) > 0 && (
-            <details className="mt-3 text-sm text-gray-700">
+            <details className="mt-3 text-sm text-slate-700">
               <summary className="cursor-pointer">Notes ({r.warnings!.length})</summary>
               <ul className="list-disc pl-5 mt-1">{r.warnings!.map((w, i) => <li key={i}>{w}</li>)}</ul>
             </details>
@@ -979,7 +979,7 @@ function RunHistory({ runs, onChanged }: { runs: PromotionRun[]; onChanged: () =
                 <button onClick={doUndo} disabled={busy || !check} className="inline-flex items-center gap-2 px-3 py-1.5 bg-red-600 text-white rounded-lg text-sm disabled:opacity-50">
                   {busy ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Undo
                 </button>
-                <button onClick={() => setUndoing(null)} disabled={busy} className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white">Cancel</button>
+                <button onClick={() => setUndoing(null)} disabled={busy} className="px-3 py-1.5 border border-slate-200 rounded-xl text-sm bg-white">Cancel</button>
               </div>
             </div>
           )}
@@ -1009,13 +1009,13 @@ function FormerLearners() {
   return (
     <Card title="Graduates & leavers" subtitle="Their results, report cards and SBA records stay in the system.">
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <select value={year} onChange={e => setYear(e.target.value)} className="border border-gray-300 rounded-lg px-2 py-2 text-sm">
+        <select value={year} onChange={e => setYear(e.target.value)} className="border border-slate-200 rounded-xl px-2 py-2 text-sm">
           <option value="all">All years</option>
           {years.map(y => <option key={y} value={String(y)}>{y}</option>)}
         </select>
         <div className="relative">
-          <Search size={14} className="absolute left-2.5 top-2.5 text-gray-400" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name or id" className="pl-8 pr-3 py-2 border border-gray-300 rounded-lg text-sm w-56" />
+          <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name or id" className="pl-8 pr-3 py-2 border border-slate-200 rounded-xl text-sm w-56" />
         </div>
         <button
           onClick={() => downloadCsv('former-learners.csv', [
@@ -1023,22 +1023,22 @@ function FormerLearners() {
             ...shown.map(r => [r.fullName, r.studentId, r.className, r.status === 'graduated' ? 'Graduated' : 'Left', String(r.exitYear ?? ''), r.exitReason ?? '', r.guardian ?? '', r.guardianPhone ?? '']),
           ])}
           disabled={shown.length === 0}
-          className="inline-flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-xl text-sm hover:bg-slate-50 disabled:opacity-50"
         >
           <Download size={14} /> CSV
         </button>
       </div>
       {q.isLoading ? (
-        <p className="text-sm text-gray-600 flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Loading…</p>
+        <p className="text-sm text-slate-600 flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Loading…</p>
       ) : q.error ? (
         <Banner tone="error">{(q.error as Error).message}</Banner>
       ) : shown.length === 0 ? (
-        <p className="text-sm text-gray-600">No former learners{year !== 'all' ? ` for ${year}` : ''}.</p>
+        <p className="text-sm text-slate-600">No former learners{year !== 'all' ? ` for ${year}` : ''}.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-500 border-b">
+              <tr className="text-left text-slate-500 border-b">
                 <th className="py-2 pr-3">Name</th>
                 <th className="py-2 pr-3">Id</th>
                 <th className="py-2 pr-3">Last class</th>
@@ -1054,12 +1054,12 @@ function FormerLearners() {
                   <td className="py-1.5 pr-3 font-mono text-xs">{r.studentId}</td>
                   <td className="py-1.5 pr-3">{r.className}</td>
                   <td className="py-1.5 pr-3">
-                    <span className={`text-xs px-2 py-0.5 rounded ${r.status === 'graduated' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded ${r.status === 'graduated' ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-700'}`}>
                       {r.status === 'graduated' ? 'Graduated' : 'Left'}
                     </span>
                   </td>
                   <td className="py-1.5 pr-3">{r.exitYear ?? ''}</td>
-                  <td className="py-1.5 pr-3 text-gray-600">{r.exitReason ?? ''}</td>
+                  <td className="py-1.5 pr-3 text-slate-600">{r.exitReason ?? ''}</td>
                 </tr>
               ))}
             </tbody>
@@ -1077,7 +1077,7 @@ function FormerLearners() {
 
 /** Step 3: who was consulted, and how the outcomes were applied. */
 function ConsultationSummary({ gate, loading, year, notices }: { gate: ReturnType<typeof transitionGate> | null; loading: boolean; year: number; notices: RepeatNotice[] }) {
-  if (loading || !gate) return <p className="mb-4 flex items-center gap-2 text-xs text-gray-600"><Loader2 size={14} className="animate-spin" /> Checking the repeat consultation…</p>;
+  if (loading || !gate) return <p className="mb-4 flex items-center gap-2 text-xs text-slate-600"><Loader2 size={14} className="animate-spin" /> Checking the repeat consultation…</p>;
   const p = consultationProgress(notices);
   const tone = gate.kind === 'concluded' ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60';
   return (
@@ -1086,7 +1086,7 @@ function ConsultationSummary({ gate, loading, year, notices }: { gate: ReturnTyp
         <div>
           <div className="font-medium text-gray-900">Repeat consultation {year}</div>
           {gate.kind === 'concluded' ? (
-            <div className="text-xs text-gray-700">
+            <div className="text-xs text-slate-700">
               Concluded. {p.learners} learner{p.learners === 1 ? '' : 's'} flagged: {p.repeat} repeat, {p.promote} promoted (parent did not agree), {p.transfer} transferring out.
               {' '}Repeat and Leaves school are filled in below from these outcomes; names are in red.
             </div>
@@ -1097,9 +1097,9 @@ function ConsultationSummary({ gate, loading, year, notices }: { gate: ReturnTyp
         <div className="flex gap-2">
           {notices.length > 0 && (
             <button type="button" onClick={() => printHtml(repeatListHtml(year, noticesToListRows(notices)))}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50">Print list ({notices.length})</button>
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-50">Print list ({notices.length})</button>
           )}
-          <Link to="/dashboard/admin/repeat-consultation" className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50">
+          <Link to="/dashboard/admin/repeat-consultation" className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-50">
             Open Repeat Consultation
           </Link>
         </div>
@@ -1123,7 +1123,7 @@ function ConsultationGate({ gate, loading, year, notices, skip, onSkip }: {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Link to="/dashboard/admin/repeat-consultation" className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700">Open Repeat Consultation</Link>
         {gate.kind === 'none' && (
-          <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+          <label className="inline-flex items-center gap-2 text-sm text-slate-700">
             <input type="checkbox" checked={skip} onChange={e => onSkip(e.target.checked)} />
             Run the transition without a repeat consultation for {year}
           </label>
@@ -1135,9 +1135,9 @@ function ConsultationGate({ gate, loading, year, notices, skip, onSkip }: {
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <section className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5">
+    <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
       <h2 className="text-base font-semibold text-gray-900">{title}</h2>
-      {subtitle && <p className="text-sm text-gray-600 mt-0.5">{subtitle}</p>}
+      {subtitle && <p className="text-sm text-slate-600 mt-0.5">{subtitle}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -1146,7 +1146,7 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-xs font-medium text-gray-600 mb-1">{label}</span>
+      <span className="block text-xs font-medium text-slate-600 mb-1">{label}</span>
       {children}
     </label>
   );
@@ -1154,8 +1154,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
-      <div className="text-xs text-gray-600">{label}</div>
+    <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+      <div className="text-xs text-slate-600">{label}</div>
       <div className="text-xl font-semibold text-gray-900">{value}</div>
     </div>
   );
@@ -1167,7 +1167,7 @@ function Check({ ok, text }: { ok: boolean | null; text: React.ReactNode }) {
       {ok === true ? <CheckCircle size={16} className="text-green-600 shrink-0 mt-0.5" />
         : ok === false ? <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
           : <Info size={16} className="text-blue-600 shrink-0 mt-0.5" />}
-      <span className="text-gray-700">{text}</span>
+      <span className="text-slate-700">{text}</span>
     </div>
   );
 }
@@ -1182,7 +1182,7 @@ function Banner({ tone, children }: { tone: 'ok' | 'warn' | 'error'; children: R
 function StepNav({ onBack, onNext }: { onBack?: () => void; onNext?: () => void }) {
   return (
     <div className="flex justify-between mt-5">
-      {onBack ? <button onClick={onBack} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">Back</button> : <span />}
+      {onBack ? <button onClick={onBack} className="px-4 py-2 border border-slate-200 rounded-xl text-sm hover:bg-slate-50">Back</button> : <span />}
       {onNext && (
         <button onClick={onNext} className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium">
           Next <ArrowRight size={14} />

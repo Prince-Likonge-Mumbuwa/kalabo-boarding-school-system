@@ -6,7 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Filter,
-} from 'lucide-react';
+} from '@/components/icons';
 import type {
   AttendanceSession,
   AttendanceStatus,
@@ -87,7 +87,7 @@ const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 type PeriodQuality = 'empty' | 'excellent' | 'good' | 'fair' | 'poor';
 
 const PERIOD_STYLES: Record<PeriodQuality, string> = {
-  empty: 'bg-gray-50 border-gray-200 text-gray-400',
+  empty: 'bg-slate-50 border-slate-200 text-slate-400',
   excellent: 'bg-green-50 border-green-200 text-green-700',
   good: 'bg-blue-50 border-blue-200 text-blue-700',
   fair: 'bg-yellow-50 border-yellow-200 text-yellow-700',
@@ -103,9 +103,9 @@ function statusClass(status: AttendanceStatus): string {
     case 'late':
       return 'text-yellow-600 bg-yellow-100';
     case 'excused':
-      return 'text-purple-600 bg-purple-100';
+      return 'text-blue-700 bg-blue-100';
     default:
-      return 'text-gray-600 bg-gray-100';
+      return 'text-slate-600 bg-slate-100';
   }
 }
 
@@ -319,12 +319,12 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
   // ── Early return: nothing at all ──────────────────────────────────
   if (view.totalRows === 0 && subjectSummary.length === 0) {
     return (
-      <div className={`bg-white rounded-xl border border-gray-200 p-8 text-center ${className}`}>
-        <Clock size={32} className="text-gray-300 mx-auto mb-2" />
-        <p className="text-sm font-medium text-gray-600">
+      <div className={`bg-white rounded-xl border border-slate-200 p-8 text-center ${className}`}>
+        <Clock size={32} className="text-slate-300 mx-auto mb-2" />
+        <p className="text-sm font-medium text-slate-600">
           No periodic attendance recorded
         </p>
-        <p className="text-xs text-gray-400 mt-1">
+        <p className="text-xs text-slate-400 mt-1">
           Teachers haven't marked any periods for {date} yet.
         </p>
       </div>
@@ -333,36 +333,36 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
 
   // ── Render ─────────────────────────────────────────────────────────
   return (
-    <div className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${className}`}>
+    <div className={`bg-white rounded-xl border border-slate-200 overflow-hidden ${className}`}>
       {/* Header */}
-      <div className="px-4 py-3 bg-gradient-to-r from-purple-50 to-white border-b border-gray-200">
+      <div className="px-4 py-3 border-b border-slate-200">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-              <Clock size={18} className="text-purple-600" />
+              <Clock size={18} className="text-blue-700" />
               Periodic Attendance Overview
             </h3>
-            <p className="text-sm text-gray-600 mt-0.5">{date}</p>
+            <p className="text-sm text-slate-600 mt-0.5">{date}</p>
           </div>
 
           {teachers.size > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500">Teachers:</span>
+              <span className="text-xs text-slate-500">Teachers:</span>
               <div className="flex -space-x-2">
                 {Array.from(teachers).slice(0, 3).map((teacher, i) => (
                   <div
                     key={`${teacher}-${i}`}
-                    className="w-6 h-6 rounded-full bg-purple-100 border-2 border-white flex items-center justify-center"
+                    className="w-6 h-6 rounded-full bg-blue-100 border-2 border-white flex items-center justify-center"
                     title={teacher}
                   >
-                    <span className="text-[10px] font-medium text-purple-700">
+                    <span className="text-xs font-medium text-blue-700">
                       {initials(teacher)}
                     </span>
                   </div>
                 ))}
                 {teachers.size > 3 && (
-                  <div className="w-6 h-6 rounded-full bg-gray-100 border-2 border-white flex items-center justify-center">
-                    <span className="text-[10px] font-medium text-gray-600">
+                  <div className="w-6 h-6 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center">
+                    <span className="text-xs font-medium text-slate-600">
                       +{teachers.size - 3}
                     </span>
                   </div>
@@ -375,15 +375,15 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
 
       {/* Subject filter chips */}
       {showSubjectFilter && subjectSummary.length > 0 && (
-        <div className="px-4 py-2 bg-gray-50 border-b border-gray-200">
+        <div className="px-4 py-2 bg-slate-50 border-b border-slate-200">
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <Filter size={14} className="text-gray-400 flex-shrink-0" />
+            <Filter size={14} className="text-slate-400 flex-shrink-0" />
             <button
               onClick={() => setSelectedSubject(null)}
               className={`flex-shrink-0 px-2 py-1 rounded-full text-xs font-medium transition-colors ${
                 selectedSubject === null
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
               All
@@ -398,8 +398,8 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
                 }
                 className={`flex-shrink-0 px-2 py-1 rounded-full text-xs font-medium transition-colors ${
                   selectedSubject === subj.subject
-                    ? 'bg-purple-600 text-white'
-                    : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 {subj.subject} ({subj.rate.toFixed(0)}%)
@@ -448,11 +448,11 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold">Period {period}</span>
                     {total > 0 ? (
-                      <span className="text-[10px] font-medium tabular-nums">
+                      <span className="text-xs font-medium tabular-nums">
                         {rate.toFixed(0)}%
                       </span>
                     ) : (
-                      <span className="text-xs text-gray-400">No data</span>
+                      <span className="text-xs text-slate-400">No data</span>
                     )}
                   </div>
 
@@ -488,13 +488,13 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
                                 </span>
                               </div>
                               <div className="flex items-center gap-1 mt-0.5">
-                                <div className="flex-1 h-1 bg-gray-200 rounded-full overflow-hidden">
+                                <div className="flex-1 h-1 bg-slate-200 rounded-full overflow-hidden">
                                   <div
                                     className={`h-full rounded-full ${rateBarClass(subjectRate)}`}
                                     style={{ width: `${subjectRate}%` }}
                                   />
                                 </div>
-                                <span className="text-[8px] text-gray-500 tabular-nums">
+                                <span className="text-[8px] text-slate-500 tabular-nums">
                                   {subjectPresent}/{subjectRows.length}
                                 </span>
                               </div>
@@ -504,7 +504,7 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
                       </div>
                     </>
                   ) : (
-                    <p className="text-xs text-gray-400 italic">
+                    <p className="text-xs text-slate-400 italic">
                       No attendance recorded
                     </p>
                   )}
@@ -517,7 +517,7 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
 
                 {/* Expanded details */}
                 {isExpanded && displayRows.length > 0 && (
-                  <div className="px-3 pb-3 border-t border-gray-200">
+                  <div className="px-3 pb-3 border-t border-slate-200">
                     <p className="text-xs font-medium mt-2 mb-1">
                       Student Details:
                     </p>
@@ -543,7 +543,7 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
                               </span>
                             )}
                             {selectedSubject === null && periodSubjects.length > 1 && (
-                              <span className="text-[8px] text-gray-500 truncate">
+                              <span className="text-[8px] text-slate-500 truncate">
                                 {row.subject}
                               </span>
                             )}
@@ -563,7 +563,7 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
                                   e.stopPropagation();
                                   onViewSubjectDetails(row.subject, row.period);
                                 }}
-                                className="text-gray-400 hover:text-gray-600"
+                                className="text-slate-400 hover:text-slate-600"
                                 title="Mark this period"
                               >
                                 <User size={10} />
@@ -582,29 +582,29 @@ export const PeriodicOverview: React.FC<PeriodicOverviewProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="px-4 py-3 bg-gray-50 border-t border-gray-200">
+      <div className="px-4 py-3 bg-slate-50 border-t border-slate-200">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-3">
-            <span className="text-gray-600">Total Sessions:</span>
+            <span className="text-slate-600">Total Sessions:</span>
             <span className="font-bold text-gray-900 tabular-nums">
               {view.totalRows}
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-gray-600">Subjects:</span>
+            <span className="text-slate-600">Subjects:</span>
             <span className="font-bold text-gray-900 tabular-nums">
               {Object.keys(bySubject).length}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-green-500" />
-            <span className="text-gray-600">Present</span>
+            <span className="text-slate-600">Present</span>
             <span className="w-2 h-2 rounded-full bg-red-500" />
-            <span className="text-gray-600">Absent</span>
+            <span className="text-slate-600">Absent</span>
             <span className="w-2 h-2 rounded-full bg-yellow-500" />
-            <span className="text-gray-600">Late</span>
-            <span className="w-2 h-2 rounded-full bg-purple-500" />
-            <span className="text-gray-600">Excused</span>
+            <span className="text-slate-600">Late</span>
+            <span className="w-2 h-2 rounded-full bg-blue-500" />
+            <span className="text-slate-600">Excused</span>
           </div>
         </div>
       </div>
@@ -649,12 +649,12 @@ export const PeriodicOverviewCompact: React.FC<PeriodicOverviewCompactProps> = (
   const { byPeriod: periodMap, bySubject, teachers: derivedTeachers } = view;
 
   return (
-    <div className={`bg-white rounded-lg border border-gray-200 p-3 ${className}`}>
+    <div className={`bg-white rounded-lg border border-slate-200 p-3 ${className}`}>
       <div className="flex items-center justify-between mb-2">
         <h4 className="text-sm font-semibold text-gray-900">
           Periodic Attendance
         </h4>
-        <span className="text-xs text-gray-500">{date}</span>
+        <span className="text-xs text-slate-500">{date}</span>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -669,11 +669,11 @@ export const PeriodicOverviewCompact: React.FC<PeriodicOverviewCompactProps> = (
             <div
               key={period}
               className={`flex-1 min-w-[44px] text-center p-1 rounded ${
-                hasData ? 'bg-blue-50 text-blue-700' : 'bg-gray-50 text-gray-400'
+                hasData ? 'bg-blue-50 text-blue-700' : 'bg-slate-50 text-slate-400'
               }`}
               title={hasData ? `${present}/${rows.length} present` : 'No data'}
             >
-              <div className="text-[10px] font-medium">P{period}</div>
+              <div className="text-xs font-medium">P{period}</div>
               <div className="text-xs font-bold tabular-nums">
                 {hasData ? rows.length : '–'}
               </div>
@@ -682,7 +682,7 @@ export const PeriodicOverviewCompact: React.FC<PeriodicOverviewCompactProps> = (
         })}
       </div>
 
-      <div className="mt-2 text-[10px] text-gray-500 flex items-center justify-between">
+      <div className="mt-2 text-xs text-slate-500 flex items-center justify-between">
         <span>{derivedTeachers.size} teachers</span>
         <span>{Object.keys(bySubject).length} subjects</span>
       </div>

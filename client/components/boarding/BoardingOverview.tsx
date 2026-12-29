@@ -6,7 +6,7 @@
 //   * each hostel's last bed check (and hostels not checked for 3 days).
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2 } from '@/components/icons';
 import { isOverdue, stillMissing } from '@/services/boardingCare';
 import { listBedChecks, listLeave } from '@/services/boardingCareService';
 import type { Hostel } from '@/services/boardingPlan';
@@ -29,7 +29,7 @@ export function BoardingOverview({ hostels, onOpenHostel }: { hostels: Hostel[];
   }, [checksQ.data]);
   const hostelName = (id: string) => hostels.find(h => h.id === id)?.name ?? id;
 
-  if (checksQ.isLoading || leaveQ.isLoading) return <p className="flex items-center gap-2 text-sm text-gray-600"><Loader2 size={14} className="animate-spin" /> Checking all hostels…</p>;
+  if (checksQ.isLoading || leaveQ.isLoading) return <p className="flex items-center gap-2 text-sm text-slate-600"><Loader2 size={14} className="animate-spin" /> Checking all hostels…</p>;
   if (checksQ.error || leaveQ.error) return <p className="text-sm text-red-700">{((checksQ.error || leaveQ.error) as Error).message}</p>;
 
   return (
@@ -56,20 +56,20 @@ export function BoardingOverview({ hostels, onOpenHostel }: { hostels: Hostel[];
       {missing.length === 0 && overdue.length === 0 && (
         <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">All boarders accounted for at the last bed checks, and no overdue exeats.</p>
       )}
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left text-xs text-gray-600"><tr><th className="px-3 py-2">Hostel</th><th className="px-3 py-2">Tutor</th><th className="px-3 py-2">Last bed check</th><th className="px-3 py-2">Away now</th></tr></thead>
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="bg-slate-50 text-left text-xs text-slate-600"><tr><th className="px-3 py-2">Hostel</th><th className="px-3 py-2">Tutor</th><th className="px-3 py-2">Last bed check</th><th className="px-3 py-2">Away now</th></tr></thead>
           <tbody>
             {hostels.filter(h => h.isActive).map(h => {
               const last = lastCheck.get(h.id);
               const stale = !last || now.getTime() - new Date(last).getTime() > 3 * 86_400_000;
               const awayHere = away.filter(l => l.hostelId === h.id);
               return (
-                <tr key={h.id} className="border-t border-gray-100">
+                <tr key={h.id} className="border-t border-slate-100">
                   <td className="px-3 py-2 font-medium">{onOpenHostel ? <button type="button" onClick={() => onOpenHostel(h.id)} className="text-blue-700 underline">{h.name}</button> : h.name}</td>
-                  <td className="px-3 py-2 text-gray-600">{h.tutorName || <span className="text-amber-700">no tutor</span>}</td>
-                  <td className={`px-3 py-2 ${stale ? 'text-amber-700' : 'text-gray-700'}`}>{last ? when(last) : 'none in 30 days'}{stale && last ? ' (over 3 days ago)' : ''}</td>
-                  <td className="px-3 py-2 text-gray-700">{awayHere.length ? `${awayHere.filter(l => l.kind === 'sickbay').length} sick bay · ${awayHere.filter(l => l.kind === 'exeat').length} exeat` : '—'}</td>
+                  <td className="px-3 py-2 text-slate-600">{h.tutorName || <span className="text-amber-700">no tutor</span>}</td>
+                  <td className={`px-3 py-2 ${stale ? 'text-amber-700' : 'text-slate-700'}`}>{last ? when(last) : 'none in 30 days'}{stale && last ? ' (over 3 days ago)' : ''}</td>
+                  <td className="px-3 py-2 text-slate-700">{awayHere.length ? `${awayHere.filter(l => l.kind === 'sickbay').length} sick bay · ${awayHere.filter(l => l.kind === 'exeat').length} exeat` : '—'}</td>
                 </tr>
               );
             })}

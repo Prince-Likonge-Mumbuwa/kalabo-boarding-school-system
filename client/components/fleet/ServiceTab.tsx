@@ -19,7 +19,7 @@ export function ServiceTab({ asset, services, role, actor }: { asset: FleetAsset
   return (
     <div className="space-y-4">
       {role === 'officer' && (
-        <form className="bg-white border border-gray-200 rounded-xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
+        <form className="bg-white border border-slate-200 rounded-2xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
           <Field label="Date"><input type="date" className={inputCls} value={f.date} onChange={set('date')} /></Field>
           <Field label="What was done">
             <select className={inputCls} value={f.type} onChange={set('type')}>{SERVICE_TYPES.map(t => <option key={t}>{t}</option>)}</select>
@@ -32,17 +32,17 @@ export function ServiceTab({ asset, services, role, actor }: { asset: FleetAsset
           </div>
         </form>
       )}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs text-gray-600">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-600">
             <tr><th className="text-left p-2">Date</th><th className="text-left p-2">Done</th><th className="text-left p-2">Details</th><th className="text-right p-2">Meter</th>{role === 'admin' && <th className="p-2" />}</tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-gray-600">No service recorded yet.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-slate-600">No service recorded yet.</td></tr>}
             {rows.map(s => (
-              <tr key={s.id} className={`border-t border-gray-100 ${s.voided ? 'line-through text-gray-400' : ''}`}>
+              <tr key={s.id} className={`border-t border-slate-100 ${s.voided ? 'line-through text-slate-400' : ''}`}>
                 <td className="p-2 whitespace-nowrap">{fmtDay(s.date)}</td><td className="p-2">{s.type}</td><td className="p-2">{s.detail ?? ''}</td><td className="p-2 text-right">{s.reading ?? ''}</td>
-                {role === 'admin' && <td className="p-2">{s.voided ? <span className="text-xs text-gray-500">Void: {s.voidReason}</span> : <VoidControl line="service" id={s.id} assetId={asset.id} actor={actor} />}</td>}
+                {role === 'admin' && <td className="p-2">{s.voided ? <span className="text-xs text-slate-500">Void: {s.voidReason}</span> : <VoidControl line="service" id={s.id} assetId={asset.id} actor={actor} />}</td>}
               </tr>
             ))}
           </tbody>

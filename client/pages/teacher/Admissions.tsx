@@ -1,6 +1,6 @@
 // @/pages/teacher/Admissions.tsx — the admissions officer's page.
 // Only teachers the admin made admissions officers can use it.
-import { Loader2, Lock } from 'lucide-react';
+import { Loader2, Lock } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { AdmissionsWorkspace } from '@/components/admissions/AdmissionsWorkspace';
 import { useAuth } from '@/hooks/useAuth';

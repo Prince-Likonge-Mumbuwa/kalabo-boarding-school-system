@@ -11,7 +11,7 @@ import {
   Calendar,
   HandHeart,
   Save
-} from 'lucide-react';
+} from '@/components/icons';
 import { Learner } from '@/types/school';
 import type { Enrollment } from '@/types/promotion';
 import { loadLearnerEnrollments } from '@/services/enrollmentService';
@@ -198,18 +198,18 @@ export const EditLearnerModal = ({
       <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
         <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[100dvh] sm:max-h-[95vh]">
           {/* Header */}
-          <div className="p-4 sm:p-6 border-b border-gray-200 bg-white rounded-t-2xl z-10 flex-shrink-0">
+          <div className="p-4 sm:p-6 border-b border-slate-200 bg-white rounded-t-2xl z-10 flex-shrink-0">
             <div className="flex items-center justify-between mb-2">
               <div className="min-w-0">
                 <h2 className="text-lg sm:text-xl font-bold text-gray-900">Edit Learner</h2>
-                <p className="text-sm text-gray-600 mt-1">Class: {className}</p>
+                <p className="text-sm text-slate-600 mt-1">Class: {className}</p>
                 {learner.studentId && (
-                  <p className="text-xs font-mono text-gray-500 mt-1">
+                  <p className="text-xs font-mono text-slate-500 mt-1">
                     Student ID: {learner.studentId}
                   </p>
                 )}
                 {history.length > 0 && (
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-slate-500 mt-1">
                     History:{' '}
                     {history.map(h => `${h.year} ${h.className} (${h.studentId})`).join(' → ')}
                     {' → '}{learner.academicYear ?? ''} {className}
@@ -218,7 +218,7 @@ export const EditLearnerModal = ({
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-gray-100 rounded-lg"
+                className="p-2 hover:bg-slate-100 rounded-lg"
                 disabled={isLoading}
               >
                 <X size={20} />
@@ -246,9 +246,9 @@ export const EditLearnerModal = ({
 
               {/* Full Name */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   <div className="flex items-center gap-2">
-                    <User size={16} className="text-gray-400" />
+                    <User size={16} className="text-slate-400" />
                     Full Name *
                   </div>
                 </label>
@@ -257,7 +257,7 @@ export const EditLearnerModal = ({
                   value={formData.fullName}
                   onChange={(e) => setFormData(prev => ({ ...prev, fullName: e.target.value }))}
                   className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                    errors.fullName ? 'border-red-300' : 'border-gray-300'
+                    errors.fullName ? 'border-red-300' : 'border-slate-200'
                   }`}
                   disabled={isLoading}
                 />
@@ -266,9 +266,9 @@ export const EditLearnerModal = ({
 
               {/* Address */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   <div className="flex items-center gap-2">
-                    <MapPin size={16} className="text-gray-400" />
+                    <MapPin size={16} className="text-slate-400" />
                     Address *
                   </div>
                 </label>
@@ -277,7 +277,7 @@ export const EditLearnerModal = ({
                   onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
                   rows={2}
                   className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none ${
-                    errors.address ? 'border-red-300' : 'border-gray-300'
+                    errors.address ? 'border-red-300' : 'border-slate-200'
                   }`}
                   disabled={isLoading}
                 />
@@ -286,9 +286,9 @@ export const EditLearnerModal = ({
 
               {/* Date of birth */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   <div className="flex items-center gap-2">
-                    <Calendar size={16} className="text-gray-400" />
+                    <Calendar size={16} className="text-slate-400" />
                     Date of Birth *
                   </div>
                 </label>
@@ -304,14 +304,14 @@ export const EditLearnerModal = ({
                 />
                 {errors.birthYear
                   ? <p className="mt-1 text-sm text-red-600">{errors.birthYear}</p>
-                  : !formData.dateOfBirth && <p className="mt-1 text-xs text-gray-500">Only the year is saved until a day and month are chosen.</p>}
+                  : !formData.dateOfBirth && <p className="mt-1 text-xs text-slate-500">Only the year is saved until a day and month are chosen.</p>}
               </div>
 
               {/* Gender */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   <div className="flex items-center gap-2">
-                    <Users size={16} className="text-gray-400" />
+                    <Users size={16} className="text-slate-400" />
                     Gender *
                   </div>
                 </label>
@@ -319,7 +319,7 @@ export const EditLearnerModal = ({
                   value={formData.gender}
                   onChange={(e) => setFormData(prev => ({ ...prev, gender: e.target.value as 'male' | 'female' }))}
                   className={`w-full px-4 py-2.5 border rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                    errors.gender ? 'border-red-300' : 'border-gray-300'
+                    errors.gender ? 'border-red-300' : 'border-slate-200'
                   }`}
                   disabled={isLoading}
                 >
@@ -333,9 +333,9 @@ export const EditLearnerModal = ({
               {/* Guardian & Sponsor */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     <div className="flex items-center gap-2">
-                      <User size={16} className="text-gray-400" />
+                      <User size={16} className="text-slate-400" />
                       Guardian Name *
                     </div>
                   </label>
@@ -344,7 +344,7 @@ export const EditLearnerModal = ({
                     value={formData.guardian}
                     onChange={(e) => setFormData(prev => ({ ...prev, guardian: e.target.value }))}
                     className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                      errors.guardian ? 'border-red-300' : 'border-gray-300'
+                      errors.guardian ? 'border-red-300' : 'border-slate-200'
                     }`}
                     disabled={isLoading}
                   />
@@ -352,9 +352,9 @@ export const EditLearnerModal = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     <div className="flex items-center gap-2">
-                      <HandHeart size={16} className="text-gray-400" />
+                      <HandHeart size={16} className="text-slate-400" />
                       Sponsor *
                     </div>
                   </label>
@@ -369,14 +369,14 @@ export const EditLearnerModal = ({
 
               {/* Guardian Phone */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                   <div className="flex items-center gap-2">
-                    <Phone size={16} className="text-gray-400" />
+                    <Phone size={16} className="text-slate-400" />
                     Guardian Phone Number *
                   </div>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500">
                     +26
                   </span>
                   <input
@@ -384,7 +384,7 @@ export const EditLearnerModal = ({
                     value={formData.guardianPhone}
                     onChange={(e) => handlePhoneChange(e.target.value, 'guardianPhone')}
                     className={`w-full pl-12 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                      errors.guardianPhone ? 'border-red-300' : 'border-gray-300'
+                      errors.guardianPhone ? 'border-red-300' : 'border-slate-200'
                     }`}
                     disabled={isLoading}
                   />
@@ -408,22 +408,22 @@ export const EditLearnerModal = ({
 
             {/* Advanced Fields */}
             {showAdvanced && (
-              <div className="space-y-5 pt-2 border-t border-gray-100">
+              <div className="space-y-5 pt-2 border-t border-slate-100">
                 <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                  <span className="w-1 h-4 bg-gray-400 rounded-full"></span>
+                  <span className="w-1 h-4 bg-slate-400 rounded-full"></span>
                   Additional Information
                 </h3>
 
                 {/* Preferred Name */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     Preferred Name
                   </label>
                   <input
                     type="text"
                     value={formData.preferredName}
                     onChange={(e) => setFormData(prev => ({ ...prev, preferredName: e.target.value }))}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     disabled={isLoading}
                   />
                 </div>
@@ -431,30 +431,30 @@ export const EditLearnerModal = ({
                 {/* Alternative Guardian */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
                       Alternative Guardian
                     </label>
                     <input
                       type="text"
                       value={formData.alternativeGuardian}
                       onChange={(e) => setFormData(prev => ({ ...prev, alternativeGuardian: e.target.value }))}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       disabled={isLoading}
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
                       Alternative Phone
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500">
                         +26
                       </span>
                       <input
                         type="tel"
                         value={formData.alternativeGuardianPhone}
                         onChange={(e) => handlePhoneChange(e.target.value, 'alternativeGuardianPhone')}
-                        className="w-full pl-12 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full pl-12 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         disabled={isLoading}
                       />
                     </div>
@@ -463,42 +463,42 @@ export const EditLearnerModal = ({
 
                 {/* Previous School */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     Previous School
                   </label>
                   <input
                     type="text"
                     value={formData.previousSchool}
                     onChange={(e) => setFormData(prev => ({ ...prev, previousSchool: e.target.value }))}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     disabled={isLoading}
                   />
                 </div>
 
                 {/* Medical Notes */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     Medical Notes
                   </label>
                   <textarea
                     value={formData.medicalNotes}
                     onChange={(e) => setFormData(prev => ({ ...prev, medicalNotes: e.target.value }))}
                     rows={2}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                     disabled={isLoading}
                   />
                 </div>
 
                 {/* Allergies */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     Allergies (comma-separated)
                   </label>
                   <input
                     type="text"
                     value={formData.allergies}
                     onChange={(e) => setFormData(prev => ({ ...prev, allergies: e.target.value }))}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     disabled={isLoading}
                   />
                 </div>
@@ -507,12 +507,12 @@ export const EditLearnerModal = ({
           </form>
 
           {/* Form Actions */}
-          <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-gray-200 bg-gray-50 sm:rounded-b-2xl flex-shrink-0">
+          <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-200 bg-slate-50 sm:rounded-b-2xl flex-shrink-0">
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium disabled:opacity-50 transition-colors"
+                className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-100 font-medium disabled:opacity-50 transition-colors"
                 disabled={isLoading}
               >
                 Cancel
@@ -520,7 +520,7 @@ export const EditLearnerModal = ({
               <button
                 onClick={handleSubmit}
                 disabled={isLoading}
-                className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
+                className="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
               >
                 {isLoading ? (
                   <>

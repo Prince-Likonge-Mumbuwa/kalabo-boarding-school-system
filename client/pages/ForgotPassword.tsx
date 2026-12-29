@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
 import { useAuth } from '@/hooks/useAuth';
-import { Mail, ArrowLeft, CheckCircle, AlertCircle, Loader } from 'lucide-react';
+import { Mail, ArrowLeft, CheckCircle, AlertCircle, Loader } from '@/components/icons';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');

@@ -12,9 +12,9 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, Award, Download, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, Award, Download, RefreshCw } from 'lucide-react';
 import { DashboardLayout } from '@/components/DashboardLayout';
-import { useEmbedded } from '@/components/workspace/embedded';
+import { Btn, Card, Empty, Page, PageHead, PageSkeleton, PickList, plural } from '@/components/admin/kit';
 import { useSchoolClasses } from '@/hooks/useSchoolClasses';
 import { getCurrentAcademicTerm, type TermName } from '@/utils/academicTerm';
 import { loadAwardStandings } from '@/services/awardsLoader';
@@ -54,7 +54,6 @@ function savePdf(bytes: Uint8Array, filename: string) {
 }
 
 export default function Awards() {
-  const embedded = useEmbedded();
   const current = getCurrentAcademicTerm();
   const years = [current.year - 1, current.year, current.year + 1];
   const [term, setTerm] = useState<TermName>(current.term);
@@ -133,75 +132,30 @@ export default function Awards() {
 
   return (
     <DashboardLayout activeTab="results-sba">
-      <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
-          <div className="min-w-0">
-            {!embedded && (
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 tracking-tight">Awards</h1>
-            )}
-            <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-              Overall top three in each class and each grade level — all subjects, all of the term's tests.
-              Same overall percentages as the report cards.
-            </p>
-          </div>
+      <Page>
+        <PageHead title="Awards" about="The top three in each class and each grade level, over all subjects and all of the term's tests. Same percentages as the report cards.">
+          <PickList label="Term" className="w-28" value={term} onChange={e => setTerm(e.target.value as TermName)}>{TERMS.map(t => <option key={t}>{t}</option>)}</PickList>
+          <PickList label="Year" className="w-24" value={year} onChange={e => setYear(Number(e.target.value))}>{years.map(y => <option key={y}>{y}</option>)}</PickList>
+          <Btn className="h-11 w-11 px-0" title="Reload results" aria-label="Reload results" onClick={() => standings.refetch()} disabled={standings.isFetching}><RefreshCw size={16} className={standings.isFetching ? 'animate-spin' : ''} /></Btn>
+        </PageHead>
 
-          <div className="flex flex-wrap items-end gap-2">
-            <Field label="Term">
-              <select value={term} onChange={e => setTerm(e.target.value as TermName)} className={selectCls}>
-                {TERMS.map(t => <option key={t}>{t}</option>)}
-              </select>
-            </Field>
-            <Field label="Year">
-              <select value={year} onChange={e => setYear(Number(e.target.value))} className={selectCls}>
-                {years.map(y => <option key={y}>{y}</option>)}
-              </select>
-            </Field>
-            <Field label="Awards">
-              <select value={scope} onChange={e => setScope(e.target.value as ScopeChoice)} className={selectCls}>
-                <option value="both">Class + Grade level</option>
-                <option value="class">Class only</option>
-                <option value="level">Grade level only</option>
-              </select>
-            </Field>
-            <Field label="Level">
-              <select value={level} onChange={e => setLevel(e.target.value)} className={selectCls}>
-                <option value="all">All levels</option>
-                {levels.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-              </select>
-            </Field>
-            <button
-              onClick={() => standings.refetch()}
-              disabled={standings.isFetching}
-              className="inline-flex items-center bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 px-3 py-2 text-sm disabled:opacity-50"
-              title="Reload results"
-            >
-              <RefreshCw size={15} className={standings.isFetching ? 'animate-spin' : ''} />
-            </button>
-          </div>
-        </div>
-
-        {/* Print settings */}
-        <div className="bg-white rounded-xl border border-gray-200 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
-          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-700">
-            <label className="inline-flex items-center gap-2">
-              Date on certificates
-              <input type="date" value={issueDate} onChange={e => setIssueDate(e.target.value)} className="px-2 py-1.5 border border-gray-300 rounded-lg text-sm" />
-            </label>
-            <label className="inline-flex items-center gap-2">
-              <input type="checkbox" checked={showScore} onChange={e => setShowScore(e.target.checked)} className="rounded" />
-              Print the overall % and grade
-            </label>
-          </div>
-          <button
-            onClick={() => print(toCertificates(groups, term, year, isIncluded), `${fileBase}.pdf`, 'all')}
-            disabled={selectedCount === 0 || busy !== null}
-            className="inline-flex items-center justify-center gap-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 px-4 py-2 text-sm font-medium disabled:opacity-50"
-          >
-            {busy === 'all' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-            Download {selectedCount} certificate{selectedCount === 1 ? '' : 's'}
-          </button>
-        </div>
+        {/* What to print */}
+        <Card className="flex flex-col gap-4 p-4 sm:px-6 sm:py-5 lg:flex-row lg:items-end">
+          <PickList showLabel label="Awards" className="lg:w-52" value={scope} onChange={e => setScope(e.target.value as ScopeChoice)}>
+            <option value="both">Class and grade level</option>
+            <option value="class">Class only</option>
+            <option value="level">Grade level only</option>
+          </PickList>
+          <PickList showLabel label="Level" className="lg:w-36" value={level} onChange={e => setLevel(e.target.value)}>
+            <option value="all">All levels</option>
+            {levels.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          </PickList>
+          <label className="block"><span className="mb-1.5 block text-[13px] font-medium text-slate-700">Date on certificates</span>
+            <input type="date" value={issueDate} onChange={e => setIssueDate(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-base font-medium text-slate-800 sm:text-sm" />
+          </label>
+          <label className="flex h-11 cursor-pointer items-center gap-2.5 text-sm text-slate-700"><input type="checkbox" checked={showScore} onChange={e => setShowScore(e.target.checked)} className="h-4 w-4 rounded accent-blue-600" /> Print the % and grade</label>
+          <Btn tone="primary" className="h-11 lg:ml-auto" busy={busy === 'all'} disabled={selectedCount === 0 || busy !== null} onClick={() => print(toCertificates(groups, term, year, isIncluded), `${fileBase}.pdf`, 'all')}>{busy !== 'all' && <Download size={16} />} Download {plural(selectedCount, 'certificate')}</Btn>
+        </Card>
 
         {error && <Notice tone="error">{error}</Notice>}
         {standings.isError && (
@@ -214,99 +168,55 @@ export default function Awards() {
           </Notice>
         )}
 
-        {loading && (
-          <div className="bg-white rounded-xl border border-gray-200 p-12 flex flex-col items-center gap-3">
-            <Loader2 className="animate-spin text-blue-600" size={32} />
-            <p className="text-sm text-gray-600">Working out the top learners…</p>
-          </div>
-        )}
+        {loading && <PageSkeleton />}
+        {!loading && standings.data && groups.length === 0 && <Card><Empty icon={<Award size={22} />} title={`No results for ${term} ${year} yet`} /></Card>}
 
-        {!loading && standings.data && groups.length === 0 && (
-          <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-            <Award className="mx-auto text-gray-300 mb-3" size={40} />
-            <p className="text-sm text-gray-600">No results for {term} {year} yet.</p>
-          </div>
-        )}
-
-        {/* One card per class / grade level */}
-        <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {groups.map(g => (
-            <div key={g.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-              <div className={`px-4 py-2.5 flex items-center justify-between ${g.scope === 'level' ? 'bg-indigo-50' : 'bg-gray-50'}`}>
-                <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-wide text-gray-500">
-                    {g.scope === 'level' ? 'Grade level award' : 'Class award'}
-                  </p>
-                  <p className="font-semibold text-gray-900 truncate">{g.groupLabel}</p>
-                </div>
-                <button
-                  onClick={() => print(
-                    toCertificates([g], term, year, isIncluded),
-                    `${fileBase}-${g.groupLabel.replace(/\s+/g, '-')}${g.scope === 'level' ? '-level' : ''}.pdf`,
-                    g.id,
-                  )}
-                  disabled={busy !== null || g.winners.every(w => !isIncluded(g, w))}
-                  className="inline-flex items-center gap-1 text-xs text-indigo-700 hover:text-indigo-900 disabled:opacity-40"
-                  title={`Download ${g.groupLabel} certificates`}
-                >
-                  {busy === g.id ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-                  PDF
-                </button>
+        {/* Grade levels first, then classes */}
+        {!loading && ([['Grade level awards', 'level'], ['Class awards', 'class']] as const).map(([heading, kind]) => {
+          const list = groups.filter(g => g.scope === kind);
+          if (!list.length) return null;
+          return (
+            <section key={kind}>
+              <h2 className="mb-3 text-lg font-bold tracking-tight text-gray-900">{heading}</h2>
+              <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {list.map(g => (
+                  <Card key={g.id} className="overflow-hidden">
+                    <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+                      <div className="min-w-0"><h3 className="truncate text-[15px] font-semibold text-slate-900">{g.groupLabel}</h3>{g.pendingCount > 0 && <p className="mt-0.5 text-[13px] text-amber-700">{g.pendingCount} not ranked, tests pending</p>}</div>
+                      <Btn size="sm" busy={busy === g.id} disabled={busy !== null || g.winners.every(w => !isIncluded(g, w))} title={`Download ${g.groupLabel} certificates`}
+                        onClick={() => print(toCertificates([g], term, year, isIncluded), `${fileBase}-${g.groupLabel.replace(/\s+/g, '-')}${g.scope === 'level' ? '-level' : ''}.pdf`, g.id)}>{busy !== g.id && <Download size={14} />} PDF</Btn>
+                    </div>
+                    {g.winners.length === 0 ? (
+                      <p className="border-t border-slate-100 px-4 py-4 text-sm text-slate-500 sm:px-5">No learner qualifies yet.</p>
+                    ) : (
+                      <ul className="divide-y divide-slate-100 border-t border-slate-100">
+                        {g.winners.map(w => (
+                          <li key={w.learnerId}>
+                            <label className="flex cursor-pointer items-center gap-3 px-4 py-3 transition hover:bg-slate-50 sm:px-5">
+                              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${MEDAL[w.position].className}`}>{w.tied ? '=' : ''}{MEDAL[w.position].label}</span>
+                              <span className="min-w-0 flex-1"><span className={`block truncate text-sm font-semibold ${isIncluded(g, w) ? 'text-slate-900' : 'text-slate-400 line-through'}`}>{w.learnerName}</span>{g.scope === 'level' && <span className="block text-[13px] text-slate-500">{w.className}</span>}</span>
+                              <span className="text-sm font-semibold tabular-nums text-slate-900">{w.percentage}%</span>
+                              <input type="checkbox" checked={isIncluded(g, w)} onChange={() => toggle(g, w)} className="h-4 w-4 rounded accent-blue-600" aria-label={`Print certificate for ${w.learnerName}`} />
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Card>
+                ))}
               </div>
-
-              {g.winners.length === 0 ? (
-                <p className="px-4 py-4 text-sm text-gray-500">No learner qualifies yet.</p>
-              ) : (
-                <ul className="divide-y divide-gray-100">
-                  {g.winners.map(w => (
-                    <li key={w.learnerId} className="px-4 py-2.5 flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={isIncluded(g, w)}
-                        onChange={() => toggle(g, w)}
-                        className="rounded"
-                        aria-label={`Print certificate for ${w.learnerName}`}
-                      />
-                      <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full border ${MEDAL[w.position].className}`}>
-                        {w.tied ? '=' : ''}{MEDAL[w.position].label}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className={`text-sm truncate ${isIncluded(g, w) ? 'text-gray-900' : 'text-gray-400 line-through'}`}>{w.learnerName}</p>
-                        {g.scope === 'level' && <p className="text-xs text-gray-500">{w.className}</p>}
-                      </div>
-                      <span className="text-sm font-semibold text-gray-900 tabular-nums">{w.percentage}%</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {g.pendingCount > 0 && (
-                <p className="px-4 py-2 text-[11px] text-amber-700 bg-amber-50 border-t border-amber-100">
-                  {g.pendingCount} not ranked — tests pending
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+            </section>
+          );
+        })}
+      </Page>
     </DashboardLayout>
   );
 }
 
-const selectCls = 'px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white';
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <label className="block text-[10px] font-medium text-gray-500 uppercase tracking-wide mb-0.5">{label}</label>
-      {children}
-    </div>
-  );
-}
-
 function Notice({ tone, children }: { tone: 'warn' | 'error'; children: ReactNode }) {
-  const cls = tone === 'error' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900';
+  const cls = tone === 'error' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900';
   return (
-    <div className={`border rounded-xl p-3 flex items-start gap-2 text-sm ${cls}`}>
+    <div className={`flex items-start gap-2.5 rounded-2xl px-5 py-4 text-sm ${cls}`}>
       <AlertCircle size={18} className="shrink-0 mt-0.5" />
       <div>{children}</div>
     </div>

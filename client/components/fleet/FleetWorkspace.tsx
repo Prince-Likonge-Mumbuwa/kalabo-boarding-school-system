@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Car, Droplets, ScrollText, Wrench } from 'lucide-react';
+import { Car, Droplets, ScrollText, Wrench } from '@/components/icons';
 import { listAssets, listFuel, listServices, listTrips } from '@/services/fleetService';
 import { currentReading, rateLabel, serviceStatus, SERVICE_LABEL, totals } from '@/services/fleetPlan';
 import { AssetsTab } from './AssetsTab';
@@ -17,7 +17,7 @@ import { ServiceTab } from './ServiceTab';
 import { inputCls, type FleetRole } from './fleetUi';
 
 type TabId = 'log' | 'fuel' | 'service' | 'assets';
-const SERVICE_CLS = { ok: 'bg-emerald-100 text-emerald-800', soon: 'bg-amber-100 text-amber-800', overdue: 'bg-red-100 text-red-800', none: 'bg-gray-100 text-gray-700' } as const;
+const SERVICE_CLS = { ok: 'bg-emerald-100 text-emerald-800', soon: 'bg-amber-100 text-amber-800', overdue: 'bg-red-100 text-red-800', none: 'bg-slate-100 text-slate-700' } as const;
 
 export function FleetWorkspace({ user, role }: { user: { uid: string; name: string }; role: FleetRole }) {
   const actor = { uid: user.uid, name: user.name };
@@ -52,8 +52,8 @@ export function FleetWorkspace({ user, role }: { user: { uid: string; name: stri
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-gray-900">Transport log books</h1>
-        <p className="text-sm text-gray-600 mt-1">
+        <h1 className="text-2xl font-bold tracking-[-0.02em] text-gray-900 sm:text-[28px]">Transport log books</h1>
+        <p className="text-sm text-slate-600 mt-1">
           {role === 'admin'
             ? 'Read the vehicle and genset log books. You can void a wrong line, with a reason.'
             : 'Fill in the log book for the school vehicle and the genset: journeys, fuel on coupons, and service.'}
@@ -67,11 +67,11 @@ export function FleetWorkspace({ user, role }: { user: { uid: string; name: stri
           </select>
           {asset && (
             <>
-              <span className="text-sm text-gray-700">Meter: <b>{reading}</b> {asset.meter}</span>
-              {status && <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${SERVICE_CLS[status.state]}`}>
+              <span className="text-sm text-slate-700">Meter: <b>{reading}</b> {asset.meter}</span>
+              {status && <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${SERVICE_CLS[status.state]}`}>
                 {SERVICE_LABEL[status.state]}{status.dueAt !== undefined ? ` (at ${status.dueAt})` : ''}
               </span>}
-              <span className="text-xs text-gray-600">
+              <span className="text-xs text-slate-600">
                 {sum.journeys} {asset.kind === 'genset' ? 'runs' : 'journeys'} · {sum.distance} {asset.meter} · {sum.litres} L fuel ({rateLabel(asset.kind)} on the Fuel tab)
               </span>
             </>
@@ -79,10 +79,10 @@ export function FleetWorkspace({ user, role }: { user: { uid: string; name: stri
         </div>
       )}
 
-      <div role="tablist" className="flex gap-1 border-b border-gray-200">
+      <div role="tablist" className="flex gap-1 border-b border-slate-200">
         {tabs.map(t => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={`px-4 py-2 text-sm font-medium flex items-center gap-1.5 border-b-2 -mb-px ${tab === t.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}>
+            className={`px-4 py-2 text-sm font-medium flex items-center gap-1.5 border-b-2 -mb-px ${tab === t.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600 hover:text-gray-900'}`}>
             <t.icon size={15} /> {t.label}
           </button>
         ))}
@@ -92,7 +92,7 @@ export function FleetWorkspace({ user, role }: { user: { uid: string; name: stri
 
       {tab === 'assets' && <AssetsTab assets={assets} role={role} actor={actor} />}
       {tab !== 'assets' && !asset && !assetsQ.isLoading && (
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-slate-600">
           No vehicle or genset yet.{role === 'officer' ? ' Open "Vehicles & gensets" and add them first.' : ' The transport officer adds them.'}
         </p>
       )}

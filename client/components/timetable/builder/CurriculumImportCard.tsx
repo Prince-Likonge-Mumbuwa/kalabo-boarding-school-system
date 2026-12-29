@@ -4,7 +4,7 @@
 // the Curriculum tab. The result is shown first; applying it puts it in the
 // tab as unsaved changes to review and save.
 import { useRef, useState } from 'react';
-import { Download, FileUp, Upload, X } from 'lucide-react';
+import { Download, FileUp, Upload, X } from '@/components/icons';
 import {
   DEFAULT_REQUIREMENT,
   curriculumTemplateRows,
@@ -76,17 +76,17 @@ export function CurriculumImportCard({
     <Card
       title="Bulk import — class allocation"
       actions={
-        <button type="button" aria-label="Close bulk import" onClick={onClose} className="rounded p-1.5 text-gray-500 hover:bg-gray-100">
+        <button type="button" aria-label="Close bulk import" onClick={onClose} className="rounded p-1.5 text-slate-500 hover:bg-slate-100">
           <X size={16} />
         </button>
       }
     >
       <div className="space-y-3 text-sm">
-        <p className="text-gray-700">
+        <p className="text-slate-700">
           One row per class and subject, with two columns: <span className="font-medium">Class</span> and{' '}
           <span className="font-medium">Subject</span>.
         </p>
-        <ul className="list-disc space-y-0.5 pl-5 text-xs text-gray-600">
+        <ul className="list-disc space-y-0.5 pl-5 text-xs text-slate-600">
           <li>A class takes the subjects listed for it. A whole level (<em>Form 1</em>, <em>Grade 10</em>) can be named instead of a class.</li>
           <li>
             Periods a week, doubles, time of day and room are set in the table below after applying: a subject keeps the setting it has
@@ -108,12 +108,12 @@ export function CurriculumImportCard({
               e.target.value = '';
             }}
           />
-          {fileName && <span className="text-xs text-gray-600">{fileName}</span>}
+          {fileName && <span className="text-xs text-slate-600">{fileName}</span>}
         </div>
         {readError && <Notice tone="error">{readError}</Notice>}
 
         <label className="block">
-          <span className="mb-1 block text-xs text-gray-600">…or paste the rows from Excel / Google Sheets (with the heading row)</span>
+          <span className="mb-1 block text-xs text-slate-600">…or paste the rows from Excel / Google Sheets (with the heading row)</span>
           <textarea
             aria-label="Paste rows"
             value={text}
@@ -125,7 +125,7 @@ export function CurriculumImportCard({
             rows={6}
             spellCheck={false}
             placeholder={'Class\tSubject\nForm 1A\tEnglish\nForm 1A\tMathematics\nForm 1B\tFrench'}
-            className="w-full rounded-lg border border-gray-300 px-2 py-1.5 font-mono text-xs"
+            className="w-full rounded-xl border border-slate-200 px-2 py-1.5 font-mono text-xs"
           />
         </label>
 
@@ -157,7 +157,7 @@ export function CurriculumImportCard({
             {result.levels.length > 0 && (
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left uppercase text-gray-500">
+                  <tr className="text-left text-slate-500">
                     <th className="py-1 pr-2">Level</th>
                     <th className="px-2">Classes</th>
                     <th className="px-2">Subjects</th>
@@ -166,7 +166,7 @@ export function CurriculumImportCard({
                 </thead>
                 <tbody>
                   {result.levels.map(l => (
-                    <tr key={l.key} className="border-t border-gray-100">
+                    <tr key={l.key} className="border-t border-slate-100">
                       <td className="py-1 pr-2 font-medium text-gray-900">{l.label}</td>
                       <td className="px-2">{l.classes}</td>
                       <td className="px-2">{l.subjects}</td>
@@ -176,7 +176,7 @@ export function CurriculumImportCard({
                 </tbody>
               </table>
             )}
-            {result.newRooms.length > 0 && <p className="text-xs text-gray-700">New special rooms: {result.newRooms.join(', ')}.</p>}
+            {result.newRooms.length > 0 && <p className="text-xs text-slate-700">New special rooms: {result.newRooms.join(', ')}.</p>}
             {result.errors.length > 0 && (
               <ul className="max-h-48 space-y-0.5 overflow-y-auto rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-800" aria-label="Rows with problems">
                 {result.errors.map((e, i) => <li key={i}>Line {e.line}: {e.message}</li>)}

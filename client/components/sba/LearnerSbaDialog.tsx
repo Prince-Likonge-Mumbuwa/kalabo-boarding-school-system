@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ClipboardList, Download, Loader2, Save, X, ArrowDownToLine, Printer } from 'lucide-react';
+import { ClipboardList, Download, Loader2, Save, X, ArrowDownToLine, Printer } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { sbaService } from '@/services/sbaService';
 import {
@@ -260,7 +260,7 @@ export function LearnerSbaDialog({
     <button
       onClick={() => setTab(t)}
       className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg ${
-        tab === t ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+        tab === t ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'
       }`}
     >
       <Icon size={15} /> {label}
@@ -272,17 +272,17 @@ export function LearnerSbaDialog({
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
       <div className="relative bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[94vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-gray-200">
+        <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-slate-200">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-              <ClipboardList size={18} className="text-indigo-600" /> SBA — {learner.fullName}
+              <ClipboardList size={18} className="text-blue-700" /> SBA — {learner.fullName}
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               {className || learner.className} · {learner.studentId}
               {level ? ` · Form ${level} · ECSEOL ${examYear}` : ''}
             </p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100" aria-label="Close">
+          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -294,12 +294,12 @@ export function LearnerSbaDialog({
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {loading ? (
-            <div className="flex items-center justify-center py-16 text-gray-500">
+            <div className="flex items-center justify-center py-16 text-slate-500">
               <Loader2 className="animate-spin mr-2" size={18} /> Loading SBA…
             </div>
           ) : tab === 'in' ? (
             <>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-slate-600">
                 Type in the SBA task marks on the record the learner brought from their previous school.
                 Leave a task blank if it was not done. Use <b>x</b> for absent and <b>nc</b> for not conducted.
                 Marks this school has already entered are never replaced.
@@ -307,29 +307,29 @@ export function LearnerSbaDialog({
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <label className="text-sm">
-                  <span className="text-gray-700 font-medium">Previous school *</span>
+                  <span className="text-slate-700 font-medium">Previous school *</span>
                   <input value={fromSchool} onChange={e => setFromSchool(e.target.value)}
-                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="e.g. Mongu Secondary School" />
+                    className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl" placeholder="e.g. Mongu Secondary School" />
                 </label>
                 <label className="text-sm">
-                  <span className="text-gray-700 font-medium">EMIS / centre number</span>
+                  <span className="text-slate-700 font-medium">EMIS / centre number</span>
                   <input value={fromCentre} onChange={e => setFromCentre(e.target.value)}
-                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="optional" />
+                    className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl" placeholder="optional" />
                 </label>
                 <label className="text-sm">
-                  <span className="text-gray-700 font-medium">Date the record was received *</span>
+                  <span className="text-slate-700 font-medium">Date the record was received *</span>
                   <input type="date" value={receivedOn} onChange={e => setReceivedOn(e.target.value)}
-                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                    className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl" />
                 </label>
                 <label className="text-sm">
-                  <span className="text-gray-700 font-medium">Note</span>
+                  <span className="text-slate-700 font-medium">Note</span>
                   <input value={note} onChange={e => setNote(e.target.value)}
-                    className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="optional, e.g. record signed by head teacher" />
+                    className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl" placeholder="optional, e.g. record signed by head teacher" />
                 </label>
               </div>
 
               <div>
-                <p className="text-sm font-medium text-gray-700 mb-2">Subjects on the record</p>
+                <p className="text-sm font-medium text-slate-700 mb-2">Subjects on the record</p>
                 <div className="flex flex-wrap gap-2">
                   {subjects.map(s => (
                     <button
@@ -337,8 +337,8 @@ export function LearnerSbaDialog({
                       onClick={() => toggleSubject(s.subjectCode)}
                       className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
                         picked.includes(s.subjectCode)
-                          ? 'bg-indigo-600 border-indigo-600 text-white'
-                          : 'bg-white border-gray-300 text-gray-700 hover:border-indigo-400'
+                          ? 'bg-blue-600 border-blue-600 text-white'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-blue-400'
                       }`}
                     >
                       {s.subjectName}
@@ -352,18 +352,18 @@ export function LearnerSbaDialog({
                 if (!s) return null;
                 const sForms = forms.filter(f => s.config.sbaForms.includes(f));
                 return (
-                  <div key={code} className="border border-gray-200 rounded-lg p-3">
+                  <div key={code} className="border border-slate-200 rounded-lg p-3">
                     <p className="text-sm font-semibold text-gray-900 mb-2">
-                      {s.subjectName} <span className="text-xs font-normal text-gray-500">({s.subjectCode})</span>
+                      {s.subjectName} <span className="text-xs font-normal text-slate-500">({s.subjectCode})</span>
                     </p>
                     {sForms.length === 0 && (
-                      <p className="text-xs text-gray-500">This subject has no SBA up to Form {level}.</p>
+                      <p className="text-xs text-slate-500">This subject has no SBA up to Form {level}.</p>
                     )}
                     {sForms.map(f => {
                       const maxes = taskMaxes(s.config, f);
                       return (
                         <div key={f} className="flex flex-wrap items-center gap-2 mb-2">
-                          <span className="w-16 text-xs font-medium text-gray-600">{formLabel(f)}</span>
+                          <span className="w-16 text-xs font-medium text-slate-600">{formLabel(f)}</span>
                           {maxes.map((max, i) => (
                             <input
                               key={i}
@@ -373,7 +373,7 @@ export function LearnerSbaDialog({
                               title={`Task ${i + 1} — out of ${max}`}
                               placeholder={`T${i + 1}/${Math.round(max)}`}
                               inputMode="decimal"
-                              className="w-16 px-2 py-1.5 border border-gray-300 rounded text-sm text-center"
+                              className="w-16 px-2 py-1.5 border border-slate-200 rounded text-sm text-center"
                             />
                           ))}
                         </div>
@@ -391,23 +391,23 @@ export function LearnerSbaDialog({
             </>
           ) : (
             <>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-slate-600">
                 When a learner leaves on transfer, print this record and give it to them for the receiving school.
                 It lists every subject, form total and task mark entered so far.
                 {carriedFrom ? ` Marks marked † came from ${carriedFrom}.` : ''}
               </p>
               <label className="text-sm block max-w-md">
-                <span className="text-gray-700 font-medium">School the learner is going to</span>
+                <span className="text-slate-700 font-medium">School the learner is going to</span>
                 <input value={goingTo} onChange={e => setGoingTo(e.target.value)}
-                  className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="optional — printed on the record" />
+                  className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl" placeholder="optional — printed on the record" />
               </label>
 
               {recordRows.length === 0 ? (
-                <p className="text-sm text-gray-500 py-6 text-center">No SBA marks have been recorded for this learner yet.</p>
+                <p className="text-sm text-slate-500 py-6 text-center">No SBA marks have been recorded for this learner yet.</p>
               ) : (
-                <div className="overflow-x-auto border border-gray-200 rounded-lg">
+                <div className="overflow-x-auto border border-slate-200 rounded-lg">
                   <table className="min-w-full text-sm">
-                    <thead className="bg-gray-50 text-gray-600 text-xs">
+                    <thead className="bg-slate-50 text-slate-600 text-xs">
                       <tr>
                         <th className="text-left px-3 py-2">Subject</th>
                         {forms.map(f => <th key={f} className="px-3 py-2">{formLabel(f)}</th>)}
@@ -417,12 +417,12 @@ export function LearnerSbaDialog({
                     </thead>
                     <tbody>
                       {recordRows.map(r => (
-                        <tr key={r.subjectCode} className="border-t border-gray-100">
+                        <tr key={r.subjectCode} className="border-t border-slate-100">
                           <td className="px-3 py-2 font-medium text-gray-900">{r.subjectName}</td>
                           {forms.map(f => {
                             const x = r.forms.find(y => y.form === f)!;
                             return (
-                              <td key={f} className={`px-3 py-2 text-center ${x.carried ? 'text-indigo-700' : ''}`} title={x.tasks}>
+                              <td key={f} className={`px-3 py-2 text-center ${x.carried ? 'text-blue-700' : ''}`} title={x.tasks}>
                                 {x.notUsed ? 'n/a' : x.total}{x.carried ? ' †' : ''}
                               </td>
                             );
@@ -442,13 +442,13 @@ export function LearnerSbaDialog({
           {notice && <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg p-3">{notice}</p>}
         </div>
 
-        <div className="flex justify-end gap-2 p-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
-          <button onClick={onClose} className="px-4 py-2 text-sm border border-gray-300 rounded-lg">Close</button>
+        <div className="flex justify-end gap-2 p-4 border-t border-slate-200 bg-slate-50 rounded-b-xl">
+          <button onClick={onClose} className="px-4 py-2 text-sm border border-slate-200 rounded-xl">Close</button>
           {tab === 'in' ? (
             <button
               onClick={save}
               disabled={saving || loading}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg disabled:opacity-50"
             >
               {saving ? <Loader2 className="animate-spin" size={15} /> : <Save size={15} />} Save marks from previous school
             </button>
@@ -456,7 +456,7 @@ export function LearnerSbaDialog({
             <button
               onClick={printRecord}
               disabled={printing || loading}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg disabled:opacity-50"
             >
               {printing ? <Loader2 className="animate-spin" size={15} /> : <Download size={15} />} Download SBA record (PDF)
             </button>

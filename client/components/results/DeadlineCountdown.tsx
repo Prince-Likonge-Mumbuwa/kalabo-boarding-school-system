@@ -10,7 +10,7 @@
 // The deadline is the end of the day the admin set (Exam Management).
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { AlarmClock, AlertTriangle } from 'lucide-react';
+import { AlarmClock, AlertTriangle } from '@/components/icons';
 import { countdownTo, formatDay, two } from '@/services/resultsDeadlines';
 import { cn } from '@/lib/utils';
 
@@ -103,7 +103,7 @@ export function DeadlineCountdown({
                   >
                     {i === 0 ? String(n) : two(n)}
                   </span>
-                  <span className={cn('mt-0.5 font-medium uppercase', s.sub, big ? 'text-[11px]' : 'text-[10px]')}>{label}</span>
+                  <span className={cn('mt-0.5 font-medium uppercase', s.sub, big ? 'text-xs' : 'text-xs')}>{label}</span>
                 </div>
                 {i < tiles.length - 1 && <span className={cn('font-bold', s.text, big ? 'pt-1.5 text-2xl sm:text-3xl' : 'pt-1 text-lg')}>:</span>}
               </div>

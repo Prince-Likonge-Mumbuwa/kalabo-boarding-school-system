@@ -18,9 +18,10 @@
 // SVG reliably). Notes marked data-screen-only (what the AI server found when
 // it checked a figure) never print and never go into Word.
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, Copy, FileDown, LayoutList, Printer, Table2 } from 'lucide-react';
+import { Check, Copy, FileDown, LayoutList, Printer, Table2 } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { DOC_TYPE_LABELS, type GeneratorKey, type Source } from '@/types/ai';
+import { COAT_OF_ARMS_URL, letterheadFor, MINISTRY, useUsualLetterhead } from '@/lib/letterhead';
 import { BRAND_NAVY, BRAND_SKY, SCHOOL_LOGO_URL, SCHOOL_MOTTO, SCHOOL_NAME } from './brand';
 import { featureByKey } from './aiFeatures';
 import { Markdown } from './Markdown';
@@ -32,6 +33,8 @@ import { PENCIL_CSS } from './figures/drawAnimation';
 export interface DocHeader {
   feature: GeneratorKey;
   title: string;
+  /** The teacher's choice of letterhead for this document (lib/letterhead.ts); absent = their usual one. */
+  letterhead?: string;
   /** What the letterhead calls the document, when not the tool's name (a test's "Marking Key"). */
   kind?: string;
   subject?: string;
@@ -49,7 +52,7 @@ export interface DocHeader {
 /** Builds the header from what the form sent (the same keys are saved with the document in the eFile). */
 export function headerFrom(feature: GeneratorKey, title: string, inputs: Record<string, string>): DocHeader {
   return {
-    feature, title,
+    feature, title, letterhead: inputs.letterhead,
     subject: inputs.subject, className: inputs.className || inputs.level, teacher: inputs.teacherName,
     term: inputs.term, boys: inputs.boys, girls: inputs.girls, learners: inputs.learners, weekEnding: inputs.weekEnding, date: inputs.date,
   };
@@ -70,6 +73,15 @@ export const DOC_CSS = `
 .doc-kind span{display:inline-block;border:1px solid ${BRAND_SKY};border-radius:999px;padding:3px 10px}
 .doc-rule{height:3px;background:${BRAND_SKY};margin:0 0 18px;width:72px;border-radius:2px}
 .doc-title{font-family:Poppins,Inter,Arial,sans-serif;font-size:19px;font-weight:600;line-height:1.35;color:#0f172a;margin:0 0 14px}
+/* The Ministry's letterhead: coat of arms, Ministry of Education, the school, in the middle.
+   A table with one cell and one class per line, because Word follows only simple styles. */
+.doc-ministry{width:100%;border-collapse:collapse;margin:0 0 14px}
+.doc-ministry-cell{text-align:center;padding:0 0 12px;border:0;border-bottom:2px solid ${BRAND_NAVY}}
+.doc-ministry-arms{text-align:center;margin:0}
+.doc-coat{display:inline-block;width:76px;height:88px}
+.doc-ministry-name{text-align:center;margin:8px 0 0;font-weight:700;font-size:15px;line-height:1.3;letter-spacing:.06em;color:#0f172a}
+.doc-ministry-school{text-align:center;margin:2px 0 0;font-weight:700;font-size:19px;line-height:1.3;color:${BRAND_NAVY}}
+.doc-ministry-kind{text-align:center;margin:6px 0 0;font-size:13px;font-weight:600;letter-spacing:.04em;color:#334155}
 .doc-meta{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e2e8f0;border-radius:10px;margin:0 0 20px;font-size:13px}
 .doc-meta td{padding:8px 12px;vertical-align:top;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;width:33.33%}
 .doc-meta tr:last-child td{border-bottom:0}
@@ -199,8 +211,24 @@ function Sheet({ header, content, writing, caret, asTable }: { header: DocHeader
   const lastLabel = header.feature === 'recordOfWork' ? 'Week ending' : 'Date';
   // The model's notes to itself and a draft it started again are never shown (cleanStream.ts).
   const shown = useMemo(() => cleanDocument(content).content, [content]);
+  const ministry = letterheadFor(header.letterhead, true, useUsualLetterhead()) === 'ministry';
   return (
     <div className={['doc-paper', writing && 'doc-writing', asTable && 'doc-as-table'].filter(Boolean).join(' ')}>
+      {ministry ? (
+        <table className="doc-ministry" role="presentation" width="100%">
+          <tbody>
+            <tr>
+              <td className="doc-ministry-cell" align="center">
+                <p className="doc-ministry-arms"><img className="doc-coat" data-logo src={COAT_OF_ARMS_URL} alt="Coat of arms of Zambia" width={76} height={88} /></p>
+                <p className="doc-ministry-name">{MINISTRY.toUpperCase()}</p>
+                <p className="doc-ministry-school">{(SCHOOL_NAME).toUpperCase()}</p>
+                <p className="doc-ministry-kind">{kind}</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      ) : (
+        <>
       <table className="doc-letterhead" role="presentation">
         <tbody>
           <tr>
@@ -214,6 +242,8 @@ function Sheet({ header, content, writing, caret, asTable }: { header: DocHeader
         </tbody>
       </table>
       <div className="doc-rule" />
+        </>
+      )}
       <h1 className="doc-title">{header.title}</h1>
       <table className="doc-meta">
         <tbody>
@@ -272,10 +302,12 @@ export function SourcesPanel({ sources, className }: { sources: Source[]; classN
 const safeFileName = (title: string) => title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'document';
 const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** The logo as base64, so it travels inside the printed page and the Word file. */
-async function logoBase64(): Promise<string | null> {
+/** The letterhead's picture (school crest or coat of arms) as base64, so it travels inside the printed page and the Word file. */
+async function logoBase64(sheet: HTMLElement): Promise<string | null> {
+  const src = sheet.querySelector<HTMLImageElement>('img[data-logo]')?.getAttribute('src');
+  if (!src) return null;
   try {
-    const blob = await (await fetch(SCHOOL_LOGO_URL)).blob();
+    const blob = await (await fetch(src)).blob();
     return await new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result).split(',')[1] ?? null);
@@ -359,7 +391,7 @@ div.WordSection1{page:WordSection1}
 
 /** Prints from a hidden frame holding only the document (Save as PDF works from the same dialog). */
 async function printSheet(sheet: HTMLElement, title: string, landscape: boolean) {
-  const logo = await logoBase64();
+  const logo = await logoBase64(sheet);
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
@@ -383,7 +415,7 @@ async function printSheet(sheet: HTMLElement, title: string, landscape: boolean)
  * document; Save As there turns it into a .docx if needed.
  */
 async function downloadWord(sheet: HTMLElement, title: string, landscape: boolean) {
-  const logo = await logoBase64();
+  const logo = await logoBase64(sheet);
   const pictures: Picture[] = [];
   const html = page(title, await sheetHtml(sheet, logo ? 'file:///C:/kalabo-logo.png' : null, pictures), '', landscape)
     // Word draws a table only from attributes it understands; keep the borders.

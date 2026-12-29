@@ -21,7 +21,7 @@ import {
   EyeOff,
   UserCheck,
   GraduationCap
-} from 'lucide-react';
+} from '@/components/icons';
 import { SCHOOL_LOGO_URL } from '@/lib/schoolLogo';
 
 // Modal Dialog Component

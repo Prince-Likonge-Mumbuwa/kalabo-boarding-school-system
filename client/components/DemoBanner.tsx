@@ -1,6 +1,6 @@
 // @/components/DemoBanner.tsx — the purple bar shown on every page while this
 // browser is in demo mode (lib/demoMode.ts). Nothing is shown otherwise.
-import { MonitorPlay, LogOut } from 'lucide-react';
+import { MonitorPlay, LogOut } from '@/components/icons';
 import { Link } from 'react-router-dom';
 import { DEMO_MODE, DEMO_PAGE, DEMO_SCHOOL, exitDemoMode } from '@/lib/demoMode';
 

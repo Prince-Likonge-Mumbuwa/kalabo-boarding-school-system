@@ -31,7 +31,7 @@ import {
   ShieldAlert,
   UserX,
   Users,
-} from 'lucide-react';
+} from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { HeroBand } from '@/components/home/HeroBand';
 import { RingStat } from '@/components/home/RingStat';
@@ -178,21 +178,21 @@ export default function AdminDashboard() {
 
   // ---------- columns ----------
   const today = (
-    <div className="space-y-4">
-      <Panel title="Attendance today" icon={<HeartPulse size={16} className="text-rose-500" />} to="/dashboard/admin/attendance-overview" loading={nc.registers.isLoading || nc.classes.isLoading} error={nc.registers.error}>
+    <div className={ROW_OF_3}>
+      <Panel title="Attendance today" icon={<HeartPulse size={16} />} to="/dashboard/admin/attendance-overview" loading={nc.registers.isLoading || nc.classes.isLoading} error={nc.registers.error}>
         {!schoolDay && board ? (
           <p className="text-sm text-slate-600">{board.holiday ? `No school today — ${board.holiday.name}.` : 'No school today.'}</p>
         ) : d.att && d.att.total > 0 ? (
           <div className="space-y-3">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <p className="text-4xl font-bold tabular-nums text-slate-900">{d.att.pct}%</p>
-                <p className="text-xs text-slate-600">{d.att.present} of {d.att.total} learners in school</p>
+                <p className="text-[40px] font-bold leading-none tracking-tight tabular-nums text-slate-900">{d.att.pct}%</p>
+                <p className="mt-1.5 text-[13px] text-slate-600">{d.att.present} of {d.att.total} learners in school</p>
                 <Change value={d.att.change} label="last week" />
               </div>
               <div className="w-44 shrink-0">
                 <Sparkline points={attendanceByDay(regs, 10)} />
-                <p className="text-right text-[10px] text-slate-400">last 10 school days</p>
+                <p className="text-right text-[11px] text-slate-400">last 10 school days</p>
               </div>
             </div>
             {d.att.lowest && <p className="text-xs text-slate-600">Lowest today: <strong>{d.att.lowest.className}</strong> at {d.att.lowest.pct}%</p>}
@@ -209,14 +209,14 @@ export default function AdminDashboard() {
         )}
       </Panel>
 
-      <Panel title="Lessons today" icon={<CalendarClock size={16} className="text-blue-600" />} to="/dashboard/admin/timetable-live" toLabel="Who's teaching" loading={nc.board.isLoading} error={nc.board.error}>
+      <Panel title="Lessons today" icon={<CalendarClock size={16} />} to="/dashboard/admin/timetable-live" toLabel="Who's teaching" loading={nc.board.isLoading} error={nc.board.error}>
         {!schoolDay ? (
           <p className="text-sm text-slate-600">No lessons today.</p>
         ) : !d.lessons || d.lessons.total === 0 ? (
           <p className="text-sm text-slate-600">No published timetable for today.</p>
         ) : (
           <div className="space-y-3">
-            <div className="grid grid-cols-4 gap-2 text-center">
+            <div className="grid grid-cols-2 gap-2.5 min-[420px]:grid-cols-4 md:grid-cols-2 min-[1500px]:grid-cols-4">
               <Stat value={`${d.lessons.taken}/${d.lessons.started}`} label="registers" />
               <Stat value={d.lessons.inProgress} label="running, unmarked" tone={d.lessons.inProgress ? 'warn' : undefined} />
               <Stat value={d.lessons.missed} label="missed" tone={d.lessons.missed ? 'bad' : undefined} />
@@ -227,9 +227,9 @@ export default function AdminDashboard() {
                 const bad = p.missed + p.uncovered;
                 const cls = p.isPast ? (bad ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800') : p.isNow ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500';
                 return (
-                  <div key={p.period} role="listitem" title={`${p.period} ${p.start}–${p.end}: ${p.taken}/${p.lessons} registers${p.missed ? `, ${p.missed} missed` : ''}${p.uncovered ? `, ${p.uncovered} with no teacher` : ''}`} className={cn('flex-1 rounded-md px-1 py-1.5 text-center', cls)}>
+                  <div key={p.period} role="listitem" title={`${p.period} ${p.start}–${p.end}: ${p.taken}/${p.lessons} registers${p.missed ? `, ${p.missed} missed` : ''}${p.uncovered ? `, ${p.uncovered} with no teacher` : ''}`} className={cn('flex-1 rounded-lg px-1 py-2 text-center', cls)}>
                     <div className="text-[11px] font-bold">{p.period}</div>
-                    <div className="text-[10px] tabular-nums">{p.isPast || p.isNow ? `${p.taken}/${p.lessons}` : p.lessons}</div>
+                    <div className="text-[11px] tabular-nums">{p.isPast || p.isNow ? `${p.taken}/${p.lessons}` : p.lessons}</div>
                   </div>
                 );
               })}
@@ -238,7 +238,7 @@ export default function AdminDashboard() {
         )}
       </Panel>
 
-      <Panel title="Staff" icon={<Users size={16} className="text-slate-600" />} to="/dashboard/admin/teachers" loading={nc.teachers.isLoading || nc.slots.isLoading} error={nc.teachers.error || nc.slots.error}>
+      <Panel title="Staff" icon={<Users size={16} />} to="/dashboard/admin/teachers" loading={nc.teachers.isLoading || nc.slots.isLoading} error={nc.teachers.error || nc.slots.error}>
         {d.staff && (
           <div className="grid grid-cols-2 gap-3 text-sm">
             <Fact label="Teachers" value={d.staff.teachers} />
@@ -252,28 +252,28 @@ export default function AdminDashboard() {
   );
 
   const term = (
-    <div className="space-y-4">
-      <Panel title="Term" icon={<CalendarClock size={16} className="text-indigo-600" />} to="/dashboard/admin/exams" toLabel="Exam set-up" loading={nc.configs.isLoading}>
+    <div className={ROW_OF_3}>
+      <Panel title="Term" icon={<CalendarClock size={16} />} to="/dashboard/admin/exams" toLabel="Exam set-up" loading={nc.configs.isLoading}>
         <Timeline t={d.timeline} termLabel={nc.term.label} nextLabel={nc.next?.label} nextOpens={nc.next?.datesSet ? nc.next.startDate : null} />
       </Panel>
 
-      <Panel title="Results entry" icon={<ClipboardCheck size={16} className="text-blue-600" />} to="/dashboard/admin/results-monitor" toLabel="Monitor" loading={nc.monitor.isLoading} error={nc.monitor.error}>
+      <Panel title="Results entry" icon={<ClipboardCheck size={16} />} to="/dashboard/admin/results-monitor" toLabel="Monitor" loading={nc.monitor.isLoading} error={nc.monitor.error}>
         {d.deadlines.length === 0 ? (
           <p className="text-sm text-slate-600">No tests are set up for {nc.term.label}. <Link to="/dashboard/admin/exams" className="text-blue-700 underline">Set them up</Link>.</p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-5">
             {d.deadlines.map(x => {
               const p = x.total ? Math.round((x.done / x.total) * 100) : 0;
               return (
                 <li key={x.exam}>
                   <div className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="font-medium text-slate-900">{EXAM_SHORT[x.exam]}</span>
+                    <span className="font-semibold text-slate-900">{EXAM_SHORT[x.exam]}</span>
                     <span className="text-xs tabular-nums text-slate-600">{x.done}/{x.total} · <strong className="text-slate-900">{p}%</strong></span>
                   </div>
-                  <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full" style={{ width: `${p}%`, background: p === 100 ? '#059669' : VIZ.s1 }} />
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full rounded-full" style={{ width: `${p}%`, background: p === 100 ? '#10b981' : VIZ.s1 }} />
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px]">
                     {p === 100 ? (
                       <span className="text-emerald-700">Complete</span>
                     ) : x.deadline ? (
@@ -293,68 +293,74 @@ export default function AdminDashboard() {
 
       <PublishResultsPanel actor={user?.uid ? { uid: user.uid, name: user.fullName || 'Admin' } : null} />
 
-      <Panel title="Performance" icon={<BarChart3 size={16} className="text-emerald-600" />} to="/dashboard/admin/results-analysis" toLabel="Analysis" loading={nc.rowsThis.isLoading} error={nc.rowsThis.error}>
-        <p className="mb-1 text-xs text-slate-600">Pass rate (marks of 40% and above) test by test — {nc.term.label} beside {nc.prev.label}</p>
-        <TrendChart trend={d.trend} />
-        {d.latest && (
-          <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center">
-            <Stat value={d.latest.thisTerm.passRate !== null ? `${d.latest.thisTerm.passRate}%` : '—'} label={`pass, ${d.latest.label}`} />
-            <Stat value={d.latest.thisTerm.qualityRate !== null ? `${d.latest.thisTerm.qualityRate}%` : '—'} label="quality (70%+)" />
-            <Stat value={d.latest.thisTerm.mean !== null ? `${d.latest.thisTerm.mean}%` : '—'} label="average mark" />
+      <Panel className="md:col-span-2 xl:col-span-3" title="Performance" icon={<BarChart3 size={16} />} to="/dashboard/admin/results-analysis" toLabel="Analysis" loading={nc.rowsThis.isLoading} error={nc.rowsThis.error}>
+        <div className="grid gap-x-10 gap-y-7 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <div className="min-w-0">
+            <p className="mb-2 text-[13px] text-slate-500">Pass rate (40% and above), {nc.term.label} beside {nc.prev.label}</p>
+            <TrendChart trend={d.trend} />
+            {d.latest && (
+              <div className="mt-4 grid grid-cols-3 gap-2.5">
+                <Stat value={d.latest.thisTerm.passRate !== null ? `${d.latest.thisTerm.passRate}%` : '—'} label={`pass, ${d.latest.label}`} />
+                <Stat value={d.latest.thisTerm.qualityRate !== null ? `${d.latest.thisTerm.qualityRate}%` : '—'} label="quality (70%+)" />
+                <Stat value={d.latest.thisTerm.mean !== null ? `${d.latest.thisTerm.mean}%` : '—'} label="average mark" />
+              </div>
+            )}
           </div>
-        )}
-        {d.forms.length > 0 && (
-          <div className="mt-3">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">By form · {d.latest?.label}</p>
-            {d.forms.map(f => <MeterRow key={f.form} label={f.form} value={f.passRate} right={f.passRate !== null ? `${f.passRate}% pass` : '—'} />)}
-          </div>
-        )}
-        {d.subjects.length >= 2 && (
-          <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <p className="mb-1 font-semibold uppercase tracking-wide text-slate-500">Strongest</p>
-              {d.subjects.slice(0, 3).map(s => <p key={s.subject} className="flex justify-between gap-2"><span className="truncate">{s.subject}</span><span className="font-semibold tabular-nums">{s.mean}%</span></p>)}
+          {(d.forms.length > 0 || d.subjects.length >= 2) && (
+            <div className="min-w-0 space-y-7">
+              {d.forms.length > 0 && (
+                <div>
+                  <h3 className={SMALL_HEAD}>By form · {d.latest?.label}</h3>
+                  {d.forms.map(f => <MeterRow key={f.form} label={f.form} value={f.passRate} right={f.passRate !== null ? `${f.passRate}% pass` : '—'} />)}
+                </div>
+              )}
+              {d.subjects.length >= 2 && (
+                <div className="grid grid-cols-1 gap-x-8 gap-y-6 min-[420px]:grid-cols-2">
+                  {([['Strongest', d.subjects.slice(0, 3), 'text-emerald-700'], ['Weakest', d.subjects.slice(-3).reverse(), 'text-red-700']] as const).map(([name, list, tone]) => (
+                    <div key={name}>
+                      <h3 className={SMALL_HEAD}>{name}</h3>
+                      <ul className="divide-y divide-slate-100">
+                        {list.map(x => <li key={x.subject} className="flex justify-between gap-3 py-2 text-sm text-slate-700"><span className="min-w-0 truncate">{x.subject}</span><span className={cn('font-semibold tabular-nums', tone)}>{x.mean}%</span></li>)}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <div>
-              <p className="mb-1 font-semibold uppercase tracking-wide text-slate-500">Weakest</p>
-              {d.subjects.slice(-3).reverse().map(s => <p key={s.subject} className="flex justify-between gap-2"><span className="truncate">{s.subject}</span><span className="font-semibold tabular-nums">{s.mean}%</span></p>)}
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </Panel>
     </div>
   );
 
-  // Two-up while this column spans the full width (laptops); one column on very wide screens.
   const school = (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-1">
-      <Panel id="at-risk" title="Learners at risk" icon={<ShieldAlert size={16} className="text-rose-500" />} to="/dashboard/admin/results-analysis" toLabel="Analysis" loading={nc.rowsThis.isLoading || nc.learners.isLoading}>
-        <p className="mb-2 text-xs text-slate-600">Failing 3 or more subjects this term, or attendance below 80%.</p>
-        {d.atRisk.length === 0 ? (
+    <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
+      <Panel id="at-risk" title="Learners at risk" icon={<ShieldAlert size={16} />} to="/dashboard/admin/results-analysis" toLabel="Analysis" loading={nc.rowsThis.isLoading || nc.learners.isLoading}>
+                {d.atRisk.length === 0 ? (
           <p className="text-sm text-emerald-700">No learner is at risk on these measures.</p>
         ) : (
           <>
-            <p className="mb-2 text-3xl font-bold tabular-nums text-slate-900">{d.atRisk.length}</p>
+            <div className="mb-3"><p className="text-[32px] font-bold leading-none tabular-nums text-slate-900">{d.atRisk.length}</p><p className="mt-1.5 text-[13px] text-slate-500">failing 3 or more subjects this term, or attendance below 80%</p></div>
             <ul className="divide-y divide-slate-100">
               {d.atRisk.slice(0, 6).map(l => (
-                <li key={l.id} className="flex items-center justify-between gap-2 py-1.5 text-sm">
+                <li key={l.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                   <span className="min-w-0"><span className="block truncate font-medium text-slate-900">{l.name}</span><span className="text-xs text-slate-500">{l.className}</span></span>
-                  <span className="shrink-0 text-right text-xs text-rose-700">{l.reasons.join(' · ')}</span>
+                  <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-1 text-right text-xs font-medium text-red-700">{l.reasons.join(' · ')}</span>
                 </li>
               ))}
             </ul>
-            {d.atRisk.length > 6 && <p className="mt-1 text-xs text-slate-500">and {d.atRisk.length - 6} more</p>}
+            {d.atRisk.length > 6 && <Link to="/dashboard/admin/results-analysis" className="mt-2 inline-flex h-9 items-center text-[13px] font-semibold text-blue-700 hover:underline">{d.atRisk.length - 6} more in Results Analysis</Link>}
           </>
         )}
       </Panel>
 
-      <Panel title="Enrolment" icon={<School size={16} className="text-slate-600" />} to="/dashboard/admin/classes" loading={nc.learners.isLoading} error={nc.learners.error}>
-        <div className="mb-3 flex items-end justify-between">
+      <Panel title="Enrolment" icon={<School size={16} />} to="/dashboard/admin/classes" loading={nc.learners.isLoading} error={nc.learners.error}>
+        <div className="mb-5 flex items-end justify-between gap-3">
           <div>
-            <p className="text-3xl font-bold tabular-nums text-slate-900">{learners.length}</p>
-            <p className="text-xs text-slate-600">learners in {classes.filter(c => c.isActive !== false).length} classes</p>
+            <p className="text-[32px] font-bold leading-none tabular-nums text-slate-900">{learners.length}</p>
+            <p className="mt-1.5 text-[13px] text-slate-500">learners in {classes.filter(c => c.isActive !== false).length} classes</p>
           </div>
-          <p className="text-right text-xs text-slate-600"><strong className="text-slate-900">{admittedSince(learners, nc.term.startDate)}</strong> admitted this term</p>
+          <p className="text-right text-[13px] text-slate-500"><strong className="text-slate-900">{admittedSince(learners, nc.term.startDate)}</strong> admitted this term</p>
         </div>
         <EnrolmentBars rows={d.enrol} />
         {(() => {
@@ -362,18 +368,18 @@ export default function AdminDashboard() {
           const day = learners.filter(l => l.boarding === 'day').length;
           const notSet = learners.length - boarders - day;
           return (
-            <Link to="/dashboard/admin/boarding" className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600 hover:text-slate-900">
+            <Link to="/dashboard/admin/boarding" className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-[13px] text-slate-600 hover:text-slate-900">
               <span><strong className="tabular-nums text-slate-900">{boarders}</strong> boarders · <strong className="tabular-nums text-slate-900">{day}</strong> day scholars</span>
               {notSet > 0 && <span className="text-amber-700">{notSet} not set</span>}
             </Link>
           );
         })()}
         {d.sponsors.length > 0 && (
-          <div className="mt-3 border-t border-slate-100 pt-3">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Sponsors</p>
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <h3 className={SMALL_HEAD}>Sponsors</h3>
             <div className="flex flex-wrap gap-1.5">
               {d.sponsors.map(s => (
-                <Link key={s.name} to="/dashboard/admin/guidance" className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-100">
+                <Link key={s.name} to="/dashboard/admin/guidance" className="rounded-full border border-slate-200 px-3 py-1 text-[13px] text-slate-700 transition hover:border-blue-300 hover:bg-blue-50">
                   {s.name} <strong className="tabular-nums">{s.count}</strong>
                 </Link>
               ))}
@@ -382,27 +388,27 @@ export default function AdminDashboard() {
         )}
       </Panel>
 
-      <Panel title="Data quality" icon={<UserX size={16} className="text-amber-600" />} loading={nc.learners.isLoading}>
-        <ul className="space-y-1.5">
+      <Panel title="Data quality" icon={<UserX size={16} />} loading={nc.learners.isLoading}>
+        <ul className="-mx-2 divide-y divide-slate-100">
           {d.dq.map(q => (
             <li key={q.id}>
-              <Link to={q.to} className="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm hover:bg-slate-50">
-                <span className="min-w-0"><span className="block truncate text-slate-800">{q.label}</span><span className="block text-[11px] text-slate-500">{q.why}</span></span>
-                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums', q.count ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700')}>{q.count ? q.count : <Check size={12} />}</span>
+              <Link to={q.to} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm transition hover:bg-slate-50">
+                <span className="min-w-0"><span className="block truncate font-medium text-slate-900">{q.label}</span><span className="mt-0.5 block text-[13px] text-slate-500">{q.why}</span></span>
+                <span className={cn('flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums', q.count ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700')}>{q.count ? q.count : <Check size={14} />}</span>
               </Link>
             </li>
           ))}
         </ul>
       </Panel>
 
-      <Panel title="Recent activity" icon={<Activity size={16} className="text-slate-600" />} to="/dashboard/admin/audit-trail" toLabel="Audit trail" loading={nc.activity.isLoading} error={nc.activity.error}>
+      <Panel title="Recent activity" icon={<Activity size={16} />} to="/dashboard/admin/audit-trail" toLabel="Audit trail" loading={nc.activity.isLoading} error={nc.activity.error}>
         {(nc.activity.data ?? []).length === 0 ? (
           <p className="text-sm text-slate-500">No recent changes.</p>
         ) : (
-          <ol className="relative space-y-2 border-l border-slate-200 pl-3">
+          <ol className="relative space-y-3.5 border-l border-slate-200 pl-4">
             {(nc.activity.data ?? []).slice(0, 8).map(a => (
-              <li key={a.id} className="text-xs">
-                <span className="absolute -left-[5px] mt-1 h-2 w-2 rounded-full bg-slate-300" aria-hidden="true" />
+              <li key={a.id} className="relative text-[13px]">
+                <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-blue-500 ring-4 ring-white" aria-hidden="true" />
                 <p className="text-slate-800">{a.summary}</p>
                 <p className="text-slate-400">{ago(a.at, now)}</p>
               </li>
@@ -501,14 +507,14 @@ export default function AdminDashboard() {
           <AttentionStrip items={d.attention} loading={nc.registers.isLoading || nc.board.isLoading || nc.monitor.isLoading} />
         </div>
 
-        {/* ===== Columns ===== */}
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-          <div className={focus === 'ops' ? 'order-1' : 'order-2'}>{today}</div>
-          <div className={focus === 'ops' ? 'order-2' : 'order-1'}>{term}</div>
-          <div className="order-3 lg:col-span-2 2xl:col-span-1">{school}</div>
+        {/* ===== The three groups; the focus chosen above decides which of the first two leads ===== */}
+        <div className="mt-8 flex flex-col gap-8 sm:mt-10 sm:gap-10">
+          <Group title="Today" className={focus === 'ops' ? 'order-1' : 'order-2'}>{today}</Group>
+          <Group title="This term" className={focus === 'ops' ? 'order-2' : 'order-1'}>{term}</Group>
+          <Group title="Learners and school" className="order-3">{school}</Group>
         </div>
 
-        <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-400">
+        <p className="mt-8 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
           <GraduationCap size={12} /> Lessons refresh every minute, registers every 2 minutes, results every 3 minutes.
         </p>
       </div>
@@ -526,21 +532,34 @@ export default function AdminDashboard() {
   );
 }
 
+/** Three cards side by side on wide screens; on tablets the first takes the whole row, so there is never a gap. */
+const ROW_OF_3 = 'grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3 md:max-xl:[&>*:first-child]:col-span-2';
+const SMALL_HEAD = 'mb-2 text-[13px] font-semibold text-slate-900';
+
+function Group({ title, className, children }: { title: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={className}>
+      <h2 className="mb-3 text-lg font-bold tracking-tight text-gray-900 sm:mb-4 sm:text-xl">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
 function Stat({ value, label, tone }: { value: React.ReactNode; label: string; tone?: 'warn' | 'bad' }) {
   return (
-    <div className="rounded-lg bg-slate-50 px-1 py-1.5">
-      <div className={cn('text-lg font-bold tabular-nums', tone === 'bad' ? 'text-rose-700' : tone === 'warn' ? 'text-amber-700' : 'text-slate-900')}>{value}</div>
-      <div className="text-[10px] leading-tight text-slate-500">{label}</div>
+    <div className="rounded-xl bg-slate-50 px-2 py-3 text-center">
+      <div className={cn('text-xl font-bold leading-none tabular-nums', tone === 'bad' ? 'text-rose-700' : tone === 'warn' ? 'text-amber-700' : 'text-slate-900')}>{value}</div>
+      <div className="mt-1.5 text-xs leading-tight text-slate-500">{label}</div>
     </div>
   );
 }
 
 function Fact({ label, value, sub, tone }: { label: string; value: number; sub?: string; tone?: 'warn' | 'bad' }) {
   return (
-    <div>
-      <p className="text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={cn('text-2xl font-bold tabular-nums', tone === 'bad' ? 'text-rose-700' : tone === 'warn' ? 'text-amber-700' : 'text-slate-900')}>{value}</p>
-      {sub && <p className="truncate text-[11px] text-slate-500">{sub}</p>}
+    <div className="min-w-0 rounded-xl bg-slate-50 px-3.5 py-3">
+      <p className={cn('text-2xl font-bold leading-none tabular-nums', tone === 'bad' ? 'text-rose-700' : tone === 'warn' ? 'text-amber-700' : 'text-slate-900')}>{value}</p>
+      <p className="mt-1.5 text-[13px] font-medium text-slate-600">{label}</p>
+      {sub && <p className="mt-0.5 truncate text-xs text-slate-500" title={sub}>{sub}</p>}
     </div>
   );
 }

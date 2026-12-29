@@ -20,7 +20,7 @@ import {
   BookOpen, Users, TrendingUp, AlertCircle, Loader2,
   Calendar, ChevronRight, Clock,
   TrendingDown, Minus, AlertTriangle,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useState, useMemo, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries } from '@tanstack/react-query';

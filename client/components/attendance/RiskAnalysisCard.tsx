@@ -12,7 +12,7 @@ import {
   User,
   Calendar,
   AlertTriangle,
-} from 'lucide-react';
+} from '@/components/icons';
 import type { StudentAttendanceIndex } from '@/types/attendance';
 
 // ============================================================================
@@ -174,7 +174,7 @@ function rateBarClass(rate: number): string {
 function TrendIcon({ trend }: { trend: 'improving' | 'declining' | 'stable' }) {
   if (trend === 'improving') return <TrendingUp size={10} className="text-green-600" />;
   if (trend === 'declining') return <TrendingDown size={10} className="text-red-600" />;
-  return <Minus size={10} className="text-gray-400" />;
+  return <Minus size={10} className="text-slate-400" />;
 }
 
 // ============================================================================
@@ -218,7 +218,7 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span className="text-gray-600 truncate">{view.className}</span>
+              <span className="text-slate-600 truncate">{view.className}</span>
               <span className={`font-medium tabular-nums ${rateClass(view.overallRate)}`}>
                 {view.overallRate.toFixed(1)}% Overall
               </span>
@@ -239,7 +239,7 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
         {/* Quick stats */}
         <div className="grid grid-cols-3 gap-2 mt-3">
           <div className="bg-white/50 rounded-lg p-2 text-center">
-            <div className="flex items-center justify-center gap-1 text-xs text-gray-600">
+            <div className="flex items-center justify-center gap-1 text-xs text-slate-600">
               <Calendar size={12} />
               <span>Consecutive</span>
             </div>
@@ -249,13 +249,13 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
           </div>
 
           <div className="bg-white/50 rounded-lg p-2 text-center">
-            <div className="flex items-center justify-center gap-1 text-xs text-gray-600">
+            <div className="flex items-center justify-center gap-1 text-xs text-slate-600">
               <AlertTriangle size={12} />
               <span>Ditching</span>
             </div>
             <p
               className={`text-lg font-bold tabular-nums ${
-                view.ditchingIncidents.length > 0 ? 'text-orange-600' : 'text-gray-400'
+                view.ditchingIncidents.length > 0 ? 'text-orange-600' : 'text-slate-400'
               }`}
             >
               {view.ditchingIncidents.length}
@@ -263,13 +263,13 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
           </div>
 
           <div className="bg-white/50 rounded-lg p-2 text-center">
-            <div className="flex items-center justify-center gap-1 text-xs text-gray-600">
+            <div className="flex items-center justify-center gap-1 text-xs text-slate-600">
               <Clock size={12} />
               <span>Late</span>
             </div>
             <p
               className={`text-lg font-bold tabular-nums ${
-                view.lateArrivals.length > 0 ? 'text-yellow-600' : 'text-gray-400'
+                view.lateArrivals.length > 0 ? 'text-yellow-600' : 'text-slate-400'
               }`}
             >
               {view.lateArrivals.length}
@@ -279,7 +279,7 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
 
         {/* Rolling windows (only present for index source) */}
         {view.windowStats && (
-          <div className="flex items-center gap-3 mt-3 text-[10px] text-gray-500">
+          <div className="flex items-center gap-3 mt-3 text-xs text-slate-500">
             <span>
               7d:{' '}
               <span className={`font-medium tabular-nums ${rateClass(view.windowStats.last7Days.rate)}`}>
@@ -302,7 +302,7 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
           {/* Risk factors */}
           {hasFactors && (
             <div className="bg-white/70 rounded-lg p-3">
-              <p className="text-xs font-medium text-gray-700 mb-2 flex items-center gap-1">
+              <p className="text-xs font-medium text-slate-700 mb-2 flex items-center gap-1">
                 <AlertCircle size={12} className={colors.icon} />
                 Risk Factors
               </p>
@@ -310,7 +310,7 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
                 {view.riskFactors.map((factor, i) => (
                   <li
                     key={`${factor}-${i}`}
-                    className="text-xs text-gray-600 flex items-start gap-1"
+                    className="text-xs text-slate-600 flex items-start gap-1"
                   >
                     <span className="text-red-400 flex-shrink-0">•</span>
                     <span>{factor}</span>
@@ -323,7 +323,7 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
           {/* Subject performance */}
           {showDetailSections && hasSubjects && (
             <div className="bg-white/70 rounded-lg p-3">
-              <p className="text-xs font-medium text-gray-700 mb-2 flex items-center gap-1">
+              <p className="text-xs font-medium text-slate-700 mb-2 flex items-center gap-1">
                 <BookOpen size={12} className="text-blue-500" />
                 Subject Performance
               </p>
@@ -331,7 +331,7 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
                 {view.subjectStats.slice(0, 5).map(subject => (
                   <div key={subject.subject} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-gray-700 truncate">
+                      <span className="font-medium text-slate-700 truncate">
                         {subject.subject}
                       </span>
                       <div className="flex items-center gap-2 flex-shrink-0">
@@ -344,23 +344,23 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full ${rateBarClass(subject.rate)}`}
                           style={{ width: `${Math.min(subject.rate, 100)}%` }}
                         />
                       </div>
-                      <span className="text-[10px] text-gray-500 tabular-nums">
+                      <span className="text-xs text-slate-500 tabular-nums">
                         {subject.present}/{subject.totalSessions}
                       </span>
                     </div>
-                    <p className="text-[10px] text-gray-500 truncate">
+                    <p className="text-xs text-slate-500 truncate">
                       Teacher: {subject.teacherName}
                     </p>
                   </div>
                 ))}
                 {view.subjectStats.length > 5 && (
-                  <p className="text-[10px] text-gray-500 text-center pt-1">
+                  <p className="text-xs text-slate-500 text-center pt-1">
                     +{view.subjectStats.length - 5} more subjects
                   </p>
                 )}
@@ -380,17 +380,17 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
                     key={`${incident.date}-${incident.subject}-${i}`}
                     className="text-xs flex items-center justify-between gap-2"
                   >
-                    <span className="text-gray-600 tabular-nums">{incident.date}</span>
-                    <span className="font-medium text-gray-700 truncate">
+                    <span className="text-slate-600 tabular-nums">{incident.date}</span>
+                    <span className="font-medium text-slate-700 truncate">
                       {incident.subject}
                     </span>
-                    <span className="text-gray-500 flex-shrink-0">
+                    <span className="text-slate-500 flex-shrink-0">
                       Period {incident.period}
                     </span>
                   </div>
                 ))}
                 {view.ditchingIncidents.length > 10 && (
-                  <p className="text-[10px] text-gray-500 text-center pt-1">
+                  <p className="text-xs text-slate-500 text-center pt-1">
                     +{view.ditchingIncidents.length - 10} more
                   </p>
                 )}
@@ -410,17 +410,17 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
                     key={`${late.date}-${i}`}
                     className="text-xs flex items-center justify-between gap-2"
                   >
-                    <span className="text-gray-600 tabular-nums">{late.date}</span>
-                    <span className="font-medium text-gray-700 truncate">
+                    <span className="text-slate-600 tabular-nums">{late.date}</span>
+                    <span className="font-medium text-slate-700 truncate">
                       {late.firstPeriodSubject}
                     </span>
-                    <span className="text-gray-500 flex-shrink-0">
+                    <span className="text-slate-500 flex-shrink-0">
                       {late.arrivalTime ?? ''}
                     </span>
                   </div>
                 ))}
                 {view.lateArrivals.length > 10 && (
-                  <p className="text-[10px] text-gray-500 text-center pt-1">
+                  <p className="text-xs text-slate-500 text-center pt-1">
                     +{view.lateArrivals.length - 10} more
                   </p>
                 )}
@@ -431,7 +431,7 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
           {/* Empty expanded state */}
           {!hasFactors && !hasSubjects && !hasDitching && !hasLate && (
             <div className="bg-white/70 rounded-lg p-3 text-center">
-              <p className="text-xs text-gray-500 italic">
+              <p className="text-xs text-slate-500 italic">
                 No additional details available.
               </p>
             </div>
@@ -442,7 +442,7 @@ export const RiskAnalysisCard: React.FC<RiskAnalysisCardProps> = ({
             <button
               type="button"
               onClick={() => onViewDetails(view.studentId)}
-              className="w-full px-3 py-2 bg-white/80 hover:bg-white rounded-lg text-xs font-medium text-gray-700 transition-colors flex items-center justify-center gap-1"
+              className="w-full px-3 py-2 bg-white/80 hover:bg-white rounded-lg text-xs font-medium text-slate-700 transition-colors flex items-center justify-center gap-1"
             >
               <User size={12} />
               View Full Details

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Exam Management: results deadlines per test (Week 4, Week 8, End of Term).
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 
@@ -34,6 +34,10 @@ vi.mock('@/hooks/useSchoolClasses', () => ({
 import ExamManagement from './ExamManagement';
 
 const YEAR = new Date().getFullYear();
+
+// The page opens on the current term: keep the tests in Term 1.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(YEAR, 1, 10, 9) }); });
+afterEach(() => { vi.useRealTimers(); });
 
 beforeEach(() => {
   cleanup();
@@ -91,10 +95,10 @@ describe('Exam Management — results deadlines', () => {
     }];
     render(<ExamManagement />);
     // The card lists the deadlines.
-    const due = screen.getByText('Results due:').parentElement!;
-    expect(within(due).getByText(/^W4 /)).toBeTruthy();
-    expect(within(due).getByText(/^W8 /)).toBeTruthy();
-    expect(within(due).queryByText(/^EOT /)).toBeNull();
+    const test = (name: string) => within(screen.getByRole('region', { name: `Term 1 ${name}` }));
+    expect(test('Week 4 Test').getByText(`6 Feb ${YEAR}`)).toBeTruthy();
+    expect(test('Week 8 Test').getByText(`6 Mar ${YEAR}`)).toBeTruthy();
+    expect(test('End of Term Exam').getByText('No deadline')).toBeTruthy();
 
     fireEvent.click(screen.getByTitle('Edit configuration'));
     expect((screen.getByLabelText('Week 4 Test results deadline') as HTMLInputElement).value).toBe(`${YEAR}-02-06`);
@@ -133,7 +137,8 @@ describe('Exam Management — results deadlines', () => {
       notWrittenBy: { endOfTerm: ['12A', '12B'] }, notWrittenReason: { endOfTerm: 'ECZ final examinations' },
     }];
     render(<ExamManagement />);
-    expect(screen.getByText('EOT not written by:').parentElement!.textContent).toBe('EOT not written by: Grade 12A, Grade 12B (ECZ final examinations)');
+    expect(screen.getByText('Not written by').parentElement!.textContent).toBe('Not written by Grade 12A, Grade 12B (ECZ final examinations)');
+    expect(screen.getByRole('region', { name: 'Term 3 End of Term Exam' }).textContent).toContain('Not written by');
   });
 });
 

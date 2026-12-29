@@ -3,7 +3,7 @@
 // as the admin's "Who's Teaching" (timetable + registers saved), so both
 // always agree. A lesson counts as taught only when its register is saved.
 import { useMemo, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Loader2, RefreshCw, XCircle } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Loader2, RefreshCw, XCircle } from '@/components/icons';
 import { useSchoolDayBoard } from '@/hooks/useTimetable';
 import { departmentRollCall } from '@/services/departmentService';
 import { formatLocalYMD } from '@/services/schoolService';

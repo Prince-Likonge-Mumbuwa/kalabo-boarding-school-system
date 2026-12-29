@@ -1,7 +1,8 @@
 // @/pages/admin/ExamManagement.tsx
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useAuth } from '@/hooks/useAuth';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { Btn, Card, Empty, IconBtn, Page, PageHead, PageSkeleton, PickList, Tag } from '@/components/admin/kit';
+import { cn } from '@/lib/utils';
 import { useState, useMemo } from 'react';
 import {
   Calendar,
@@ -18,10 +19,10 @@ import {
   Ban,
   CheckCircle,
   ChevronDown,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useExamConfig } from '@/hooks/useExamConfig';
 import type { ExamConfig, ExamConfigInput, TermName } from '@/types/exam';
-import { getTermByName } from '@/utils/academicTerm';
+import { getCurrentAcademicTerm, getTermByName } from '@/utils/academicTerm';
 import { pickTermConfig } from '@/services/resultsGrid';
 import { deadlineProblems, deadlineStatus, formatDay, DEADLINE_BADGE } from '@/services/resultsDeadlines';
 import { useSchoolClasses } from '@/hooks/useSchoolClasses';
@@ -80,14 +81,15 @@ function notWrittenFields(f: ExamFormData) {
   };
 }
 
+const fullDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
 export default function ExamManagement() {
   const { user } = useAuth();
   const isUserAdmin = user?.userType === 'admin';
-  const isMobile = useMediaQuery('(max-width: 640px)');
 
   // State
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
-  const [selectedTerm, setSelectedTerm] = useState<TermName>('Term 1');
+  const [selectedTerm, setSelectedTerm] = useState<TermName>(() => getCurrentAcademicTerm().term);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [editingConfig, setEditingConfig] = useState<ExamConfig | null>(null);
   const [copyFromYear, setCopyFromYear] = useState<number | ''>('');
@@ -349,35 +351,17 @@ export default function ExamManagement() {
   };
 
   // Get status badge
-  const getStatusBadge = (config: ExamConfig) => {
-    const activeCount = Object.values(config.examTypes).filter(Boolean).length;
-
-    if (activeCount === 0) {
-      return <span className="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">No Exams</span>;
-    }
-    if (activeCount === 3) {
-      return <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Full Term</span>;
-    }
-    return <span className="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">Partial</span>;
-  };
 
   // Get exam type icon
-  const getExamTypeIcon = (type: ExamType, config: ExamConfig) => {
-    const isActive = config.examTypes[type];
-    if (!isActive) {
-      return <Ban size={14} className="text-gray-400" />;
-    }
-    return <CheckCircle size={14} className="text-green-600" />;
-  };
 
   if (!isUserAdmin) {
     return (
       <DashboardLayout activeTab="exams">
-        <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
+        <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
           <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-red-200 p-8 text-center shadow-lg">
             <AlertCircle className="text-red-600 mx-auto mb-4" size={48} />
             <h3 className="text-xl font-semibold text-gray-900 mb-2">Access Denied</h3>
-            <p className="text-gray-600 mb-6">Only administrators can access exam management.</p>
+            <p className="text-slate-600 mb-6">Only administrators can access exam management.</p>
           </div>
         </div>
       </DashboardLayout>
@@ -386,302 +370,98 @@ export default function ExamManagement() {
 
   return (
     <DashboardLayout activeTab="exams">
-      <div className="min-h-screen bg-gray-50/80 p-3 sm:p-6 lg:p-8 transition-all duration-200">
+      <Page>
+        <PageHead title="Exam Management" about="Which tests each term has, when they are written, and when their results are due. Results Entry follows this.">
+          <PickList label="Year" className="w-28" value={selectedYear} onChange={(e) => setSelectedYear(parseInt(e.target.value))}>
+            {years.map(year => <option key={year} value={year}>{year}</option>)}
+          </PickList>
+          <PickList label="Term" className="w-32" value={selectedTerm} onChange={(e) => setSelectedTerm(e.target.value as TermName)}>
+            <option value="Term 1">Term 1</option>
+            <option value="Term 2">Term 2</option>
+            <option value="Term 3">Term 3</option>
+          </PickList>
+          <Btn className="h-11" onClick={() => setShowCopyModal(true)}><Copy size={16} /> Copy from another term</Btn>
+          <Btn tone="primary" className="h-11" onClick={() => {
+            // One configuration per term: if the term has one, open it to edit.
+            if (currentConfig) { handleEditConfig(currentConfig); return; }
+            resetForm();
+            setShowConfigModal(true);
+          }}>{currentConfig ? <><Edit size={16} /> Edit {selectedTerm} Configuration</> : <><Plus size={16} /> New Configuration</>}</Btn>
+        </PageHead>
 
-        {/* Header */}
-        <div className="mb-6 sm:mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
-                Exam Management
-              </h1>
-              <p className="text-sm sm:text-base text-gray-600 mt-1 sm:mt-2">
-                Configure which tests are conducted each term. This controls the number of windows in Results Entry.
-              </p>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              <button
-                onClick={() => setShowCopyModal(true)}
-                className={`
-                  inline-flex items-center justify-center
-                  border border-gray-300 text-gray-700 rounded-xl
-                  hover:bg-gray-50 font-medium transition-all
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-                  ${isMobile ? 'p-2.5' : 'px-4 py-2.5 gap-2'}
-                `}
-                title={isMobile ? 'Copy config' : undefined}
-              >
-                <Copy size={isMobile ? 18 : 16} />
-                {!isMobile && 'Copy from Previous'}
-              </button>
-
-              <button
-                onClick={() => {
-                  // One configuration per term: if the term has one, open it to edit.
-                  if (currentConfig) {
-                    handleEditConfig(currentConfig);
-                    return;
-                  }
-                  resetForm();
-                  setShowConfigModal(true);
-                }}
-                className={`
-                  inline-flex items-center justify-center
-                  bg-blue-600 text-white rounded-xl hover:bg-blue-700
-                  font-medium transition-all active:scale-[0.98]
-                  focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-                  ${isMobile ? 'p-2.5' : 'px-4 py-2.5 gap-2'}
-                `}
-                title={isMobile ? (currentConfig ? 'Edit config' : 'New config') : undefined}
-              >
-                {currentConfig ? <Edit size={isMobile ? 18 : 20} /> : <Plus size={isMobile ? 18 : 20} />}
-                {!isMobile && (currentConfig ? `Edit ${selectedTerm} Configuration` : 'New Configuration')}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* REMOVED: Results Monitor section — the monitor now lives at
-            /dashboard/admin/results-monitor as its own page. */}
-
-        {/* Filters */}
-        <div className="mb-6 bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            {/* Year Filter */}
-            <div className="relative sm:w-48">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={18} />
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                className="w-full pl-10 pr-8 py-2.5 border border-gray-300 rounded-lg
-                         focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                         appearance-none bg-white cursor-pointer text-sm
-                         hover:border-gray-400 transition-colors"
-              >
-                {years.map(year => (
-                  <option key={year} value={year}>{year}</option>
-                ))}
-              </select>
-              <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                <ChevronDown size={16} className="text-gray-400" />
-              </div>
-            </div>
-
-            {/* Term Filter */}
-            <div className="relative sm:w-48">
-              <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={18} />
-              <select
-                value={selectedTerm}
-                onChange={(e) => setSelectedTerm(e.target.value as TermName)}
-                className="w-full pl-10 pr-8 py-2.5 border border-gray-300 rounded-lg
-                         focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                         appearance-none bg-white cursor-pointer text-sm
-                         hover:border-gray-400 transition-colors"
-              >
-                <option value="Term 1">Term 1</option>
-                <option value="Term 2">Term 2</option>
-                <option value="Term 3">Term 3</option>
-              </select>
-              <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                <ChevronDown size={16} className="text-gray-400" />
-              </div>
-            </div>
-
-            {/* Current Config Summary */}
-            {currentConfig && (
-              <div className="flex-1 flex items-center gap-3 px-4 py-2 bg-blue-50 rounded-lg">
-                <BookOpen size={16} className="text-blue-600" />
-                <span className="text-sm text-blue-800">
-                  Current configuration: {Object.values(currentConfig.examTypes).filter(Boolean).length} of 3 exams
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Configurations Grid */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="animate-spin text-blue-600" size={32} />
-          </div>
+          <PageSkeleton />
         ) : isError ? (
-          <div className="bg-white rounded-xl border border-red-200 p-8 text-center">
-            <AlertCircle className="text-red-600 mx-auto mb-4" size={48} />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Failed to load configurations</h3>
-            <p className="text-gray-600 mb-4">{error?.message || 'An error occurred'}</p>
-            <button
-              onClick={() => refetch()}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-            >
-              Try Again
-            </button>
-          </div>
+          <Card><Empty icon={<AlertCircle size={22} />} title="The exam set-up could not be loaded" action={<Btn tone="primary" onClick={() => refetch()}>Try again</Btn>}>{error?.message || 'An error occurred'}</Empty></Card>
         ) : (
-          <div className="space-y-6">
-            {groupedConfigs.map(({ term, year, configs, older }) => (
-              <div key={term} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                {/* Term Header */}
-                <div className="px-4 sm:px-6 py-4 bg-gray-50 border-b border-gray-200">
-                  <h2 className="text-lg font-semibold text-gray-900">{term} {year}</h2>
+          groupedConfigs.map(({ term, year, configs, older }) => (
+            <Card key={term} className="overflow-hidden">
+              <div className="flex min-h-[72px] items-center gap-3 px-4 py-4 sm:px-6">
+                <div className="min-w-0 flex-1">
+                  <h2 className="flex flex-wrap items-center gap-2.5 text-lg font-bold tracking-tight text-gray-900">{term} {year}{configs[0]?.isCurrentTerm && <Tag tone="green">This term</Tag>}</h2>
+                  {configs[0]?.termStartDate && configs[0]?.termEndDate && <p className="mt-0.5 text-[13px] text-slate-500">{fullDate(configs[0].termStartDate)} to {fullDate(configs[0].termEndDate)}</p>}
                 </div>
-
-                {/* Older saved versions: no longer used, one configuration per term */}
-                {older.length > 0 && isUserAdmin && (
-                  <div className="px-4 sm:px-6 py-3 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center gap-3 text-sm text-amber-900">
-                    <span>
-                      {older.length} older saved version{older.length === 1 ? '' : 's'} of this term's configuration {older.length === 1 ? 'is' : 'are'} no longer used.
-                      The configuration below is the one in use; edit it to make changes.
-                    </span>
-                    <button
-                      onClick={async () => {
-                        try {
-                          await retireOlderVersions({ term, year });
-                          refetch();
-                        } catch (error: any) {
-                          alert(`Error: ${error.message || 'Failed to remove older versions'}`);
-                        }
-                      }}
-                      className="px-3 py-1 rounded-lg border border-amber-300 bg-white font-medium hover:bg-amber-100"
-                    >
-                      Remove older version{older.length === 1 ? '' : 's'}
-                    </button>
-                  </div>
-                )}
-
-                {/* Config Cards */}
-                {configs.length > 0 ? (
-                  <div className="divide-y divide-gray-200">
-                    {configs.map((config) => (
-                      <div key={config.id} className="p-4 sm:p-6 hover:bg-gray-50 transition-colors">
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                          {/* Left side - Config info */}
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-3">
-                              {getStatusBadge(config)}
-                              {config.isCurrentTerm && (
-                                <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
-                                  Current Term
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Exam Types */}
-                            <div className="flex flex-wrap gap-3">
-                              {EXAM_TYPES.map(type => (
-                                <div
-                                  key={type.id}
-                                  className={`flex items-center gap-1.5 px-2 py-1 rounded-lg ${
-                                    config.examTypes[type.id]
-                                      ? 'bg-green-50 text-green-700'
-                                      : 'bg-gray-50 text-gray-400'
-                                  }`}
-                                >
-                                  {getExamTypeIcon(type.id as ExamType, config)}
-                                  <span className="text-xs font-medium">{type.shortLabel}</span>
-                                  {config.examTypes[type.id] && config[`${type.id}TotalMarks`] && (
-                                    <span className="text-xs text-gray-500 ml-1">
-                                      ({config[`${type.id}TotalMarks`]} marks)
-                                    </span>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-
-                            {/* Dates */}
-                            <div className="flex flex-wrap gap-3 text-xs text-gray-600">
-                              {config.week4Date && config.examTypes.week4 && (
-                                <span>Week 4: {new Date(config.week4Date).toLocaleDateString()}</span>
-                              )}
-                              {config.week8Date && config.examTypes.week8 && (
-                                <span>Week 8: {new Date(config.week8Date).toLocaleDateString()}</span>
-                              )}
-                              {config.endOfTermDate && config.examTypes.endOfTerm && (
-                                <span>EOT: {new Date(config.endOfTermDate).toLocaleDateString()}</span>
-                              )}
-                            </div>
-
-                            {/* Results deadlines */}
-                            {EXAM_TYPES.some(t => config.examTypes[t.id] && config[`${t.id}Deadline`]) && (
-                              <div className="flex flex-wrap gap-2 text-xs">
-                                <span className="text-gray-600 font-medium">Results due:</span>
-                                {EXAM_TYPES.filter(t => config.examTypes[t.id] && config[`${t.id}Deadline`]).map(t => {
-                                  const ymd = config[`${t.id}Deadline`] as string;
-                                  const st = deadlineStatus(ymd);
-                                  return (
-                                    <span key={t.id} className={`px-2 py-0.5 rounded-full border ${config.isCurrentTerm ? DEADLINE_BADGE[st.tone] : DEADLINE_BADGE.neutral}`}>
-                                      {t.shortLabel} {formatDay(ymd, { day: 'numeric', month: 'short', year: 'numeric' })}
-                                    </span>
-                                  );
-                                })}
-                              </div>
-                            )}
-
-                            {/* Classes that do not write a test */}
-                            {EXAM_TYPES.filter(t => config.examTypes[t.id] && (config.notWrittenBy?.[t.id as ExamType]?.length ?? 0) > 0).map(t => (
-                              <div key={t.id} className="text-xs text-amber-800">
-                                <span className="font-medium">{t.shortLabel} not written by:</span>{' '}
-                                {config.notWrittenBy![t.id as ExamType]!.map(id => classNameById.get(id) ?? id).join(', ')}
-                                {config.notWrittenReason?.[t.id as ExamType] ? ` (${config.notWrittenReason[t.id as ExamType]})` : ''}
-                              </div>
-                            ))}
-
-                            {/* Term window from service-derived fields */}
-                            {config.termStartDate && config.termEndDate && (
-                              <div className="text-xs text-gray-500">
-                                Term window: {config.termStartDate.toLocaleDateString()} – {config.termEndDate.toLocaleDateString()}
-                              </div>
-                            )}
-
-                            {/* Timestamps */}
-                            <div className="text-xs text-gray-400">
-                              Created: {config.createdAt ? new Date(config.createdAt).toLocaleDateString() : 'N/A'}
-                              {config.updatedAt && ` • Updated: ${new Date(config.updatedAt).toLocaleDateString()}`}
-                            </div>
-                          </div>
-
-                          {/* Actions */}
-                          <div className="flex items-center gap-2 sm:self-center">
-                            <button
-                              onClick={() => handleEditConfig(config)}
-                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                              title="Edit configuration"
-                            >
-                              <Edit size={16} />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteConfig(config.id)}
-                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                              title="Delete configuration"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-8 text-center">
-                    <p className="text-gray-500 mb-2">No configurations for {term} {year}</p>
-                    <button
-                      onClick={() => {
-                        setFormData(prev => ({ ...prev, term, year: selectedYear }));
-                        setShowConfigModal(true);
-                      }}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg text-sm font-medium"
-                    >
-                      <Plus size={16} />
-                      Add Configuration
-                    </button>
-                  </div>
-                )}
+                {configs.map(config => (
+                  <span key={config.id} className="-mr-2 flex">
+                    <IconBtn label="Edit configuration" onClick={() => handleEditConfig(config)}><Edit size={18} /></IconBtn>
+                    <IconBtn label="Delete configuration" danger onClick={() => handleDeleteConfig(config.id)}><Trash2 size={18} /></IconBtn>
+                  </span>
+                ))}
               </div>
-            ))}
-          </div>
+
+              {/* Older saved versions: no longer used, one configuration per term */}
+              {older.length > 0 && isUserAdmin && (
+                <div className="flex flex-wrap items-center gap-3 border-t border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:px-6">
+                  <span className="min-w-0 flex-1 basis-60">
+                    {older.length} older saved version{older.length === 1 ? '' : 's'} of this term's configuration {older.length === 1 ? 'is' : 'are'} no longer used. The one below is in use; edit it to make changes.
+                  </span>
+                  <Btn size="sm" onClick={async () => {
+                    try {
+                      await retireOlderVersions({ term, year });
+                      refetch();
+                    } catch (error: any) {
+                      alert(`Error: ${error.message || 'Failed to remove older versions'}`);
+                    }
+                  }}>Remove older version{older.length === 1 ? '' : 's'}</Btn>
+                </div>
+              )}
+
+              {configs.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-5 sm:px-6">
+                  <p className="text-sm text-slate-500">No tests set up. Teachers cannot enter results for this term.</p>
+                  <Btn size="sm" onClick={() => { setFormData(prev => ({ ...prev, term, year: selectedYear })); setShowConfigModal(true); }}><Plus size={15} /> Set up</Btn>
+                </div>
+              ) : configs.map(config => (
+                <div key={config.id} className="grid divide-y divide-slate-100 border-t border-slate-100 md:grid-cols-3 md:divide-x md:divide-y-0">
+                  {EXAM_TYPES.map(type => {
+                    const id = type.id as ExamType;
+                    const on = config.examTypes[id];
+                    const date = config[`${id}Date`] as string | null | undefined;
+                    const due = config[`${id}Deadline`] as string | null | undefined;
+                    const st = due ? deadlineStatus(due) : null;
+                    const skipped = config.notWrittenBy?.[id] ?? [];
+                    return (
+                      <section key={id} aria-label={`${term} ${type.label}`} className="px-4 py-4 sm:px-6 sm:py-5">
+                        <div className="flex items-center gap-2">
+                          <h3 className={cn('text-sm font-semibold', on ? 'text-slate-900' : 'text-slate-400')}>{type.label}</h3>
+                          <span className="ml-auto text-[13px] text-slate-500">{on ? `${config[`${id}TotalMarks`]} marks` : 'Not written'}</span>
+                        </div>
+                        {on && (
+                          <dl className="mt-3 space-y-2 text-[13px]">
+                            <div className="flex justify-between gap-3"><dt className="text-slate-500">Written</dt><dd className="font-medium text-slate-800">{date ? fullDate(new Date(date)) : 'No date'}</dd></div>
+                            <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Results due</dt><dd className="font-medium text-slate-800">{due && st ? <span className={config.isCurrentTerm ? `rounded-full px-2.5 py-0.5 font-semibold ${DEADLINE_BADGE[st.tone]}` : undefined}>{formatDay(due, { day: 'numeric', month: 'short', year: 'numeric' })}</span> : <span className="text-slate-400">No deadline</span>}</dd></div>
+                            {skipped.length > 0 && <div><dt className="inline text-slate-500">Not written by </dt><dd className="inline font-medium text-slate-800">{skipped.map((cid: string) => classNameById.get(cid) ?? cid).join(', ')}{config.notWrittenReason?.[id] ? ` (${config.notWrittenReason[id]})` : ''}</dd></div>}
+                          </dl>
+                        )}
+                      </section>
+                    );
+                  })}
+                </div>
+              ))}
+            </Card>
+          ))
         )}
-      </div>
+      </Page>
 
       {/* Config Modal */}
       {showConfigModal && (
@@ -695,13 +475,13 @@ export default function ExamManagement() {
             <div className="relative bg-white rounded-2xl w-full max-w-2xl shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
 
               {/* Header */}
-              <div className="p-5 sm:p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
+              <div className="p-5 sm:p-6 border-b border-slate-200 sticky top-0 bg-white z-10">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <h2 className="text-xl font-bold text-gray-900">
                       {editingConfig ? 'Edit Exam Configuration' : 'New Exam Configuration'}
                     </h2>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-slate-600 mt-1">
                       Configure which tests are conducted for this term
                     </p>
                   </div>
@@ -710,9 +490,9 @@ export default function ExamManagement() {
                       setShowConfigModal(false);
                       resetForm();
                     }}
-                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                    className="p-2 hover:bg-slate-100 rounded-lg transition-colors flex-shrink-0"
                   >
-                    <X size={18} className="text-gray-600" />
+                    <X size={18} className="text-slate-600" />
                   </button>
                 </div>
               </div>
@@ -730,14 +510,14 @@ export default function ExamManagement() {
                 {/* Term & Year */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    <label className="block text-sm font-medium text-slate-700 mb-1.5">
                       Term
                     </label>
                     <select
                       value={formData.term}
                       onChange={(e) => handleFormChange('term', e.target.value as TermName)}
                       disabled={!!editingConfig}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                     >
                       <option value="Term 1">Term 1</option>
                       <option value="Term 2">Term 2</option>
@@ -745,14 +525,14 @@ export default function ExamManagement() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    <label className="block text-sm font-medium text-slate-700 mb-1.5">
                       Year
                     </label>
                     <select
                       value={formData.year}
                       onChange={(e) => handleFormChange('year', parseInt(e.target.value))}
                       disabled={!!editingConfig}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                     >
                       {years.map(year => (
                         <option key={year} value={year}>{year}</option>
@@ -763,12 +543,12 @@ export default function ExamManagement() {
 
                 {/* Exam Types */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                  <label className="block text-sm font-medium text-slate-700 mb-3">
                     Tests to Conduct
                   </label>
                   <div className="space-y-4">
                     {EXAM_TYPES.map((type, index) => (
-                      <div key={type.id} className="p-4 border border-gray-200 rounded-lg">
+                      <div key={type.id} className="p-4 border border-slate-200 rounded-lg">
                         <div className="flex items-start justify-between">
                           <div className="flex items-center gap-3">
                             <input
@@ -776,9 +556,9 @@ export default function ExamManagement() {
                               id={type.id}
                               checked={formData[type.id as ExamType]}
                               onChange={() => handleExamTypeToggle(type.id as ExamType)}
-                              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                              className="w-4 h-4 text-blue-600 border-slate-200 rounded focus:ring-blue-500"
                             />
-                            <label htmlFor={type.id} className="text-sm font-medium text-gray-700">
+                            <label htmlFor={type.id} className="text-sm font-medium text-slate-700">
                               {type.label}
                             </label>
                           </div>
@@ -793,20 +573,20 @@ export default function ExamManagement() {
                           <div className="mt-4 pl-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
                             {/* Date */}
                             <div>
-                              <label className="block text-xs font-medium text-gray-500 mb-1">
+                              <label className="block text-xs font-medium text-slate-500 mb-1">
                                 Date (Optional)
                               </label>
                               <input
                                 type="date"
                                 value={formData[`${type.id}Date` as keyof ExamFormData] as string}
                                 onChange={(e) => handleFormChange(`${type.id}Date` as keyof ExamFormData, e.target.value as never)}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                               />
                             </div>
 
                             {/* Results deadline */}
                             <div>
-                              <label htmlFor={`${type.id}-deadline`} className="block text-xs font-medium text-gray-500 mb-1">
+                              <label htmlFor={`${type.id}-deadline`} className="block text-xs font-medium text-slate-500 mb-1">
                                 Results due by
                               </label>
                               <input
@@ -817,7 +597,7 @@ export default function ExamManagement() {
                                 min={(formData[`${type.id}Date` as keyof ExamFormData] as string) || undefined}
                                 onChange={(e) => handleFormChange(`${type.id}Deadline` as keyof ExamFormData, e.target.value as never)}
                                 className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm ${
-                                  formDeadlineProblems[type.id as ExamType] ? 'border-red-400' : 'border-gray-300'
+                                  formDeadlineProblems[type.id as ExamType] ? 'border-red-400' : 'border-slate-200'
                                 }`}
                               />
                               {formDeadlineProblems[type.id as ExamType] && (
@@ -827,7 +607,7 @@ export default function ExamManagement() {
 
                             {/* Total Marks */}
                             <div>
-                              <label className="block text-xs font-medium text-gray-500 mb-1">
+                              <label className="block text-xs font-medium text-slate-500 mb-1">
                                 Total Marks
                               </label>
                               <input
@@ -836,7 +616,7 @@ export default function ExamManagement() {
                                 onChange={(e) => handleFormChange(`${type.id}TotalMarks` as keyof ExamFormData, (parseInt(e.target.value) || 100) as never)}
                                 min="1"
                                 max="500"
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                               />
                             </div>
 
@@ -876,20 +656,20 @@ export default function ExamManagement() {
               </div>
 
               {/* Footer */}
-              <div className="p-5 sm:p-6 border-t border-gray-200 bg-gray-50">
+              <div className="p-5 sm:p-6 border-t border-slate-200 bg-slate-50">
                 <div className="flex justify-end gap-3">
                   <button
                     onClick={() => {
                       setShowConfigModal(false);
                       resetForm();
                     }}
-                    className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors text-sm"
+                    className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors text-sm"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleSaveConfig}
-                    className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition-colors text-sm flex items-center gap-2"
+                    className="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold transition-colors text-sm flex items-center gap-2"
                   >
                     <Save size={16} />
                     {editingConfig ? 'Update Configuration' : 'Save Configuration'}
@@ -911,19 +691,19 @@ export default function ExamManagement() {
               <h2 className="text-xl font-bold text-gray-900 mb-4">Copy Configuration</h2>
 
               <div className="space-y-4">
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-slate-600">
                   Copy exam configuration from another term/year to {selectedTerm} {selectedYear}
                 </p>
 
                 {/* From Year */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
                     From Year
                   </label>
                   <select
                     value={copyFromYear}
                     onChange={(e) => setCopyFromYear(e.target.value ? parseInt(e.target.value) : '' as '')}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                   >
                     <option value="">Select year...</option>
                     {years.map(year => (
@@ -934,13 +714,13 @@ export default function ExamManagement() {
 
                 {/* From Term */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
                     From Term
                   </label>
                   <select
                     value={copyFromTerm}
                     onChange={(e) => setCopyFromTerm(e.target.value as TermName | '')}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                   >
                     <option value="">Select term...</option>
                     <option value="Term 1">Term 1</option>
@@ -952,14 +732,14 @@ export default function ExamManagement() {
                 <div className="flex gap-3 pt-4">
                   <button
                     onClick={() => setShowCopyModal(false)}
-                    className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors text-sm"
+                    className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors text-sm"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleCopyConfigs}
                     disabled={!copyFromYear || !copyFromTerm}
-                    className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm flex items-center justify-center gap-2"
+                    className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm flex items-center justify-center gap-2"
                   >
                     <Copy size={16} />
                     Copy

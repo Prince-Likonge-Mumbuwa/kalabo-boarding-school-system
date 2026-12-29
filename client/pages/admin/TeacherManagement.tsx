@@ -8,19 +8,18 @@ import { PendingSignupsPanel } from '@/components/teachers/PendingSignupsPanel';
 import { TeacherDepartmentsSection } from '@/components/departments/TeacherDepartmentsSection';
 import { useHods } from '@/hooks/useDepartments';
 import { DepartmentsOverviewDialog } from '@/components/departments/DepartmentsOverviewDialog';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { Btn, Card, Empty, IconBtn, Initials, Page, PageHead, PickList, SearchBox, StatCard, StatRow, PageSkeleton, Tag } from '@/components/admin/kit';
+import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Search,
-  Filter,
-  ChevronDown,
+  ArrowLeft,
+  ChevronRight,
   PowerOff,
   Info,
   CheckCircle,
   XCircle,
   AlertTriangle,
-  Briefcase,
   X,
   Users,
   Loader2,
@@ -42,7 +41,7 @@ import {
   RotateCcw,
   Database,
   Lock,
-} from 'lucide-react';
+} from '@/components/icons';
 import { generateTeacherListPDF } from '@/services/pdf/teacherListPDF';
 import { teacherService, parseLocalDateInput } from '@/services/schoolService';
 import * as assignmentEngine from '@/services/assignmentEngine';
@@ -80,17 +79,19 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const ROLE_BADGE_CLASSES: Record<string, string> = {
-  substantive: 'bg-slate-100 text-slate-700 border-slate-200',
-  tp: 'bg-amber-50 text-amber-700 border-amber-200',
-  'leave-cover': 'bg-rose-50 text-rose-700 border-rose-200',
+  substantive: 'bg-slate-100 text-slate-600',
+  tp: 'bg-amber-50 text-amber-800',
+  'leave-cover': 'bg-red-50 text-red-700',
 };
 
 const STATUS_LABELS: Record<TeacherStatus, string> = {
   active: 'Active',
   inactive: 'Inactive',
   transferred: 'Transferred',
-  on_leave: 'On Leave',
+  on_leave: 'On leave',
 };
+
+const STATUS_TONES: Record<TeacherStatus, 'green' | 'gray' | 'amber'> = { active: 'green', inactive: 'gray', transferred: 'gray', on_leave: 'amber' };
 
 const formatShortDate = (d: Date | null | undefined): string => {
   if (!d) return '';
@@ -112,7 +113,6 @@ const isDelegateRole = (r?: string | null) => r === 'tp' || r === 'leave-cover';
 export default function TeacherManagement() {
   const { user } = useAuth();
   const isUserAdmin = user?.userType === 'admin';
-  const isMobile = useMediaQuery('(max-width: 640px)');
   const queryClient = useQueryClient();
 
   // View mode state - default to list for the new layout
@@ -120,6 +120,8 @@ export default function TeacherManagement() {
 
   // Selected teacher state for the right panel
   const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
+  // Phones show the list or the teacher, not both.
+  const [detailOpen, setDetailOpen] = useState(false);
 
   // Departments → subjects dialog
   const [showDepartments, setShowDepartments] = useState(false);
@@ -338,12 +340,14 @@ export default function TeacherManagement() {
     }
   }, [selectedTeacher, activeModal]);
 
-  // Auto-select first teacher if none is selected and data is loaded
+  // Keep a teacher open: the first one in the list, also when a filter hides the one that was open.
+  // Not while a window (edit, assign...) is open, so nobody is swapped in the middle of a change.
   useEffect(() => {
-    if (filteredTeachers.length > 0 && !selectedTeacherId) {
+    if (activeModal) return;
+    if (filteredTeachers.length > 0 && !filteredTeachers.some(t => t.id === selectedTeacherId)) {
       setSelectedTeacherId(filteredTeachers[0].id);
     }
-  }, [filteredTeachers, selectedTeacherId]);
+  }, [filteredTeachers, selectedTeacherId, activeModal]);
 
   const activeTeacher = filteredTeachers.find(t => t.id === selectedTeacherId) || null;
   const hodsQ = useHods();
@@ -1028,13 +1032,13 @@ export default function TeacherManagement() {
   if (teachersError || classesError) {
     return (
       <DashboardLayout activeTab="teachers">
-        <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
+        <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
           <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-red-200 p-8 text-center shadow-lg">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
               <AlertCircle className="text-red-600" size={32} />
             </div>
             <h3 className="text-xl font-semibold text-gray-900 mb-2">Failed to load data</h3>
-            <p className="text-gray-600 mb-6">
+            <p className="text-slate-600 mb-6">
               {(teachersErrorMessage as any)?.message || 'An error occurred while fetching teachers'}
             </p>
             <button
@@ -1055,14 +1059,10 @@ export default function TeacherManagement() {
   if (isLoadingTeachers || isLoadingClasses) {
     return (
       <DashboardLayout activeTab="teachers">
-        <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
-          <div className="flex flex-col items-center justify-center min-h-[60vh]">
-            <div className="bg-white rounded-2xl p-8 shadow-lg text-center">
-              <Loader2 className="animate-spin text-blue-600 mx-auto mb-4" size={48} />
-              <p className="text-gray-600 text-lg">Loading teachers...</p>
-            </div>
-          </div>
-        </div>
+        <Page>
+          <PageHead title="Teacher Management" />
+          <PageSkeleton />
+        </Page>
       </DashboardLayout>
     );
   }
@@ -1070,7 +1070,6 @@ export default function TeacherManagement() {
   return (
     <>
       <DashboardLayout activeTab="teachers">
-        <div className="min-h-screen bg-gray-50/80 p-3 sm:p-6 lg:p-8 transition-all duration-200">
           {/* Toast Notifications */}
           <div className="fixed top-4 right-4 z-50 space-y-2 w-80 max-w-full">
             {toasts.map((toast: any) => (
@@ -1114,13 +1113,14 @@ export default function TeacherManagement() {
                     </p>
                   </div>
                   <button onClick={() => removeToast(toast.id)} className="flex-shrink-0 hover:opacity-70">
-                    <X size={16} className="text-gray-500" />
+                    <X size={16} className="text-slate-500" />
                   </button>
                 </div>
               </div>
             ))}
           </div>
 
+        <Page>
           {/* ===== SIGN-UPS WAITING FOR APPROVAL ===== */}
           {isUserAdmin && (
             <PendingSignupsPanel
@@ -1131,7 +1131,7 @@ export default function TeacherManagement() {
 
           {/* ===== ONE-TIME SETUP BANNER ===== */}
           {isUserAdmin && engineReadyQuery.isSuccess && !engineReady && (
-            <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="rounded-2xl bg-amber-50 p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex items-start gap-3 flex-1">
                 <Database className="text-amber-600 flex-shrink-0 mt-0.5" size={20} />
                 <div>
@@ -1145,7 +1145,7 @@ export default function TeacherManagement() {
               <button
                 onClick={handleMigrate}
                 disabled={isMigrating}
-                className="px-4 py-2 bg-amber-600 text-white text-sm font-medium rounded-lg hover:bg-amber-700 disabled:opacity-50 flex items-center gap-2 justify-center"
+                className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
               >
                 {isMigrating ? <Loader2 size={16} className="animate-spin" /> : <Database size={16} />}
                 {isMigrating ? 'Preparing…' : 'Prepare now'}
@@ -1153,572 +1153,191 @@ export default function TeacherManagement() {
             </div>
           )}
 
+          {/* ===== HEADER ===== */}
+          <PageHead title="Teacher Management" about={<span className="inline-flex flex-wrap items-center gap-2">Who teaches what, departments, covers and school roles.{isFetchingTeachers && <span className="inline-flex items-center gap-1.5 text-[13px] text-blue-700"><Loader2 size={13} className="animate-spin" /> updating</span>}</span>}>
+            {isUserAdmin && (
+              <>
+                <Btn onClick={handlePreviewClick}><Download size={16} /> Download list</Btn>
+                <Btn onClick={() => setShowDepartments(true)} title="Who belongs to each department, its Head of Department and subjects"><BookOpen size={16} /> Departments</Btn>
+                <Btn onClick={handleShowOverlappingSlots} title="Subjects with more than one primary teacher, or more than one cover"><UserCog size={16} /> Overlaps</Btn>
+                <Btn tone="primary" onClick={() => openAssignmentModal()} busy={isAssigningTeacher} disabled={!engineReady} title={!engineReady ? 'Complete the one-time setup first' : undefined}><UserCheck size={16} /> Assign to class</Btn>
+              </>
+            )}
+          </PageHead>
+
           {/* ===== SUBJECTS NEEDING COVER ===== */}
           {isUserAdmin && engineReady && uncoveredSlots.length > 0 && (
-            <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4">
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="text-rose-600 flex-shrink-0 mt-0.5" size={20} />
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-rose-900 text-sm">
-                    {uncoveredSlots.length} subject{uncoveredSlots.length === 1 ? '' : 's'} need a covering teacher
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {uncoveredSlots.slice(0, 12).map(s => (
-                      <span
-                        key={s.id}
-                        className="text-[11px] px-2 py-0.5 rounded-full bg-white border border-rose-200 text-rose-700"
-                      >
-                        {s.subject} · {s.className} · {s.ownerTeacherName} on leave
-                      </span>
-                    ))}
-                    {uncoveredSlots.length > 12 && (
-                      <span className="text-[11px] text-rose-700">+{uncoveredSlots.length - 12} more</span>
-                    )}
-                  </div>
+            <div className="flex flex-col gap-3 rounded-2xl bg-red-50 p-4 sm:flex-row sm:items-start sm:px-5">
+              <AlertTriangle className="mt-0.5 hidden shrink-0 text-red-600 sm:block" size={20} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-red-900">{uncoveredSlots.length} subject{uncoveredSlots.length === 1 ? ' needs' : 's need'} a covering teacher</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {uncoveredSlots.slice(0, 12).map(s => <span key={s.id} className="rounded-full bg-white px-3 py-1 text-xs text-red-800">{s.subject} · {s.className} · {s.ownerTeacherName} on leave</span>)}
+                  {uncoveredSlots.length > 12 && <span className="py-1 text-xs text-red-800">and {uncoveredSlots.length - 12} more</span>}
                 </div>
-                <button
-                  onClick={() => {
-                    setCoverRoleType('leave-cover' as any);
-                    openAssignmentModal();
-                  }}
-                  className="px-3 py-1.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg flex-shrink-0"
-                >
-                  Assign cover
-                </button>
               </div>
+              <Btn onClick={() => { setCoverRoleType('leave-cover' as any); openAssignmentModal(); }}>Assign cover</Btn>
             </div>
           )}
 
-          {/* ===== HEADER ===== */}
-          <div className="mb-6 sm:mb-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
-                  Teacher Management
-                </h1>
-                <p className="text-sm sm:text-base text-gray-600 mt-1 sm:mt-2 flex items-center gap-2 flex-wrap">
-                  <span>
-                    {filteredTeachers.length} teacher{filteredTeachers.length !== 1 ? 's' : ''} shown
-                  </span>
-                  <span className="text-gray-300">•</span>
-                  <span className="text-green-600">{stats.activeTeachers} active</span>
-                  <span className="text-gray-300">•</span>
-                  <span className="text-purple-600">{stats.formTeachers} form teachers</span>
-                  {onCoverCount > 0 && (
-                    <>
-                      <span className="text-gray-300">•</span>
-                      <span className="text-rose-600">{onCoverCount} on cover</span>
-                    </>
-                  )}
-                  {isFetchingTeachers && (
-                    <span className="inline-flex items-center gap-1.5 text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full text-xs">
-                      <Loader2 size={12} className="animate-spin" />
-                      updating
-                    </span>
-                  )}
-                </p>
-              </div>
+          {/* ===== NUMBERS: tap one to see only those teachers ===== */}
+          <StatRow className={detailOpen ? 'max-lg:hidden' : undefined}>
+            <StatCard label="All teachers" value={stats.totalTeachers} icon={<Users size={18} />} active={statusFilter === 'all' && assignmentFilter === 'all'} onClick={() => { setStatusFilter('all'); setAssignmentFilter('all'); }} />
+            <StatCard label="Active" value={stats.activeTeachers} icon={<UserCheck size={18} />} tone="green" active={statusFilter === 'active'} onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')} />
+            <StatCard label="Inactive" value={stats.inactiveTeachers} icon={<PowerOff size={18} />} tone="gray" active={statusFilter === 'inactive'} onClick={() => setStatusFilter(statusFilter === 'inactive' ? 'all' : 'inactive')} />
+            <StatCard label="On leave" value={onLeaveCount} icon={<XCircle size={18} />} tone="amber" active={statusFilter === 'on_leave'} onClick={onLeaveCount === filterCounts.onLeave ? () => setStatusFilter(statusFilter === 'on_leave' ? 'all' : 'on_leave') : undefined} />
+            <StatCard label="On cover" value={onCoverCount} icon={<Clock size={18} />} tone="amber" />
+            <StatCard label="Form teachers" value={stats.formTeachers} icon={<Star size={18} />} active={assignmentFilter === 'form-teachers'} onClick={() => setAssignmentFilter(assignmentFilter === 'form-teachers' ? 'all' : 'form-teachers')} />
+          </StatRow>
 
-              {/* Admin Actions */}
-              {isUserAdmin && (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={handlePreviewClick}
-                    className="inline-flex items-center justify-center bg-green-600 text-white rounded-xl hover:bg-green-700 font-medium transition-all active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 px-4 py-2.5 gap-2 text-sm sm:text-base"
-                  >
-                    <Download size={18} />
-                    Download List
-                  </button>
-
-                  <button
-                    onClick={() => setShowDepartments(true)}
-                    className="inline-flex items-center justify-center bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 font-medium transition-all active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 px-4 py-2.5 gap-2 text-sm sm:text-base"
-                    title="Who belongs to each department, its Head of Department and subjects"
-                  >
-                    <BookOpen size={18} />
-                    Departments
-                  </button>
-
-                  <button
-                    onClick={handleShowOverlappingSlots}
-                    className="inline-flex items-center justify-center bg-rose-600 text-white rounded-xl hover:bg-rose-700 font-medium transition-all active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 px-4 py-2.5 gap-2 text-sm sm:text-base"
-                    title="Subjects with more than one primary teacher, or more than one cover"
-                  >
-                    <UserCog size={18} />
-                    Overlaps
-                  </button>
-
-                  <button
-                    onClick={() => openAssignmentModal()}
-                    disabled={isAssigningTeacher || !engineReady}
-                    title={!engineReady ? 'Complete the one-time setup first' : undefined}
-                    className="inline-flex items-center justify-center bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-medium transition-all active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 gap-2 text-sm sm:text-base"
-                  >
-                    {isAssigningTeacher ? <Loader2 size={18} className="animate-spin" /> : <UserCheck size={18} />}
-                    Assign to Class
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ===== STATS CARDS ===== */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4 mb-6">
-            {[
-              { label: 'Total', value: stats.totalTeachers, icon: Users, bg: 'bg-blue-50', fg: 'text-blue-600', num: 'text-gray-900' },
-              { label: 'Active', value: stats.activeTeachers, icon: UserCheck, bg: 'bg-green-50', fg: 'text-green-600', num: 'text-green-600' },
-              { label: 'Inactive', value: stats.inactiveTeachers, icon: PowerOff, bg: 'bg-gray-50', fg: 'text-gray-600', num: 'text-gray-600' },
-              { label: 'On Leave', value: onLeaveCount, icon: XCircle, bg: 'bg-yellow-50', fg: 'text-yellow-600', num: 'text-yellow-600' },
-              { label: 'On Cover', value: onCoverCount, icon: Clock, bg: 'bg-rose-50', fg: 'text-rose-600', num: 'text-rose-600' },
-              { label: 'Form Teachers', value: stats.formTeachers, icon: Star, bg: 'bg-purple-50', fg: 'text-purple-600', num: 'text-purple-600' },
-            ].map(card => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={card.label}
-                  className="bg-white rounded-xl border border-gray-200 p-3 sm:p-4 shadow-sm hover:shadow-md transition-all"
-                >
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <div className={`p-1.5 sm:p-2 ${card.bg} rounded-lg`}>
-                      <Icon size={isMobile ? 14 : 16} className={card.fg} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs sm:text-sm text-gray-600 truncate">{card.label}</p>
-                      <p className={`text-lg sm:text-xl lg:text-2xl font-bold ${card.num}`}>{card.value}</p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* ===== FILTERS SECTION ===== */}
-          <div className="mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            {isMobile && (
-              <button
-                onClick={() => setShowMobileFilters(!showMobileFilters)}
-                className="w-full flex items-center justify-between p-4 bg-white"
-              >
-                <div className="flex items-center gap-2">
-                  <Filter size={18} className="text-gray-400" />
-                  <span className="font-medium text-gray-700">
-                    {searchTerm || statusFilter !== 'all' || assignmentFilter !== 'all'
-                      ? 'Filters active'
-                      : 'Search & filters'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {(searchTerm || statusFilter !== 'all' || assignmentFilter !== 'all') && (
-                    <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
-                  )}
-                  <ChevronDown
-                    size={18}
-                    className={`text-gray-500 transition-transform duration-200 ${showMobileFilters ? 'rotate-180' : ''}`}
-                  />
-                </div>
-              </button>
-            )}
-
-            <div className={`${isMobile ? 'px-4 pb-4' : 'p-4'} ${isMobile && !showMobileFilters ? 'hidden' : 'block'}`}>
-              <div className="flex flex-col lg:flex-row gap-4">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                  <input
-                    type="text"
-                    placeholder={isMobile ? 'Search teachers...' : 'Search by name, email, phone, NRC, TS#, or Emp#...'}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base transition-shadow"
-                  />
-                </div>
-
-                <div className="relative sm:w-48">
-                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                    <Filter size={18} className="text-gray-400" />
-                  </div>
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as TeacherStatus | 'all')}
-                    className="w-full pl-10 pr-8 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none bg-white cursor-pointer text-sm sm:text-base hover:border-gray-400 transition-colors"
-                  >
-                    <option value="all">All Status ({filterCounts.all})</option>
+          {/* ===== LIST (left) AND THE CHOSEN TEACHER (right). On phones one at a time. ===== */}
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(300px,2fr)_minmax(0,3fr)] sm:gap-6">
+            <Card className={cn('flex flex-col overflow-hidden lg:sticky lg:top-0 lg:max-h-[calc(100dvh-7.5rem)]', detailOpen && 'max-lg:hidden')}>
+              <div className="space-y-2.5 border-b border-slate-100 p-3 sm:p-4">
+                <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Name, email, phone, NRC, TS or employee no." />
+                <div className="grid grid-cols-2 gap-2.5">
+                  <PickList label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as TeacherStatus | 'all')}>
+                    <option value="all">Any status ({filterCounts.all})</option>
                     <option value="active">Active ({filterCounts.active})</option>
                     <option value="inactive">Inactive ({filterCounts.inactive})</option>
-                    <option value="on_leave">On Leave ({filterCounts.onLeave})</option>
+                    <option value="on_leave">On leave ({filterCounts.onLeave})</option>
                     <option value="transferred">Transferred ({filterCounts.transferred})</option>
-                  </select>
-                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                    <ChevronDown size={16} className="text-gray-400" />
-                  </div>
+                  </PickList>
+                  <PickList label="Classes" value={assignmentFilter} onChange={(e) => setAssignmentFilter(e.target.value as any)}>
+                    <option value="all">All teachers ({filterCounts.all})</option>
+                    <option value="assigned">With classes ({filterCounts.assigned})</option>
+                    <option value="unassigned">No classes ({filterCounts.unassigned})</option>
+                    <option value="form-teachers">Form teachers ({filterCounts.formTeachers})</option>
+                  </PickList>
                 </div>
-
-                <div className="relative sm:w-56">
-                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                    <Briefcase size={18} className="text-gray-400" />
-                  </div>
-                  <select
-                    value={assignmentFilter}
-                    onChange={(e) => setAssignmentFilter(e.target.value as any)}
-                    className="w-full pl-10 pr-8 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none bg-white cursor-pointer text-sm sm:text-base hover:border-gray-400 transition-colors"
-                  >
-                    <option value="all">All Teachers ({filterCounts.all})</option>
-                    <option value="assigned">Assigned ({filterCounts.assigned})</option>
-                    <option value="unassigned">Unassigned ({filterCounts.unassigned})</option>
-                    <option value="form-teachers">Form Teachers ({filterCounts.formTeachers})</option>
-                  </select>
-                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                    <ChevronDown size={16} className="text-gray-400" />
-                  </div>
-                </div>
+                <p className="flex min-h-5 items-center justify-between text-[13px] text-slate-500">
+                  <span>{filteredTeachers.length} of {teachers?.length || 0} teachers</span>
+                  {(searchTerm || statusFilter !== 'all' || assignmentFilter !== 'all') && <button type="button" onClick={clearFilters} className="font-semibold text-blue-700 hover:underline">Clear filters</button>}
+                </p>
               </div>
-
-              {(searchTerm || statusFilter !== 'all' || assignmentFilter !== 'all') && (
-                <div className="mt-3 flex items-center gap-2 text-sm flex-wrap">
-                  <span className="text-gray-600">Active filters:</span>
-                  {searchTerm && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg text-xs sm:text-sm">
-                      <span>"{searchTerm}"</span>
-                      <button onClick={() => setSearchTerm('')} className="hover:bg-blue-100 rounded p-0.5">
-                        <X size={14} />
-                      </button>
-                    </span>
-                  )}
-                  {statusFilter !== 'all' && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-purple-50 text-purple-700 rounded-lg text-xs sm:text-sm">
-                      <span className="capitalize">{statusFilter.replace('_', ' ')}</span>
-                      <button onClick={() => setStatusFilter('all')} className="hover:bg-purple-100 rounded p-0.5">
-                        <X size={14} />
-                      </button>
-                    </span>
-                  )}
-                  {assignmentFilter !== 'all' && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-xs sm:text-sm">
-                      <span className="capitalize">{assignmentFilter.replace('-', ' ')}</span>
-                      <button onClick={() => setAssignmentFilter('all')} className="hover:bg-indigo-100 rounded p-0.5">
-                        <X size={14} />
-                      </button>
-                    </span>
-                  )}
-                  <button
-                    onClick={clearFilters}
-                    className="text-blue-600 hover:text-blue-700 font-medium text-xs sm:text-sm hover:underline ml-1"
-                  >
-                    Clear all
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ===== MAIN SPLIT LAYOUT (40% List / 60% Details) ===== */}
-          <div className="flex flex-col lg:flex-row gap-6">
-            {/* LEFT PANEL: Teacher List */}
-            <div className="w-full lg:w-[40%] flex flex-col gap-4">
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col h-[600px] lg:h-[calc(100vh-280px)]">
-                <div className="p-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-                  <h3 className="font-semibold text-gray-800 flex items-center gap-2">
-                    <Users size={18} className="text-blue-600" />
-                    Teachers List
-                  </h3>
-                  <span className="text-xs font-medium text-gray-500 bg-gray-200 px-2 py-1 rounded-full">
-                    {filteredTeachers.length} found
-                  </span>
-                </div>
-
-                <div className="overflow-y-auto flex-1 p-2 space-y-1">
-                  {filteredTeachers.length > 0 ? (
-                    filteredTeachers.map((teacher) => (
-                      <div
-                        key={teacher.id}
-                        onClick={() => setSelectedTeacherId(teacher.id)}
-                        className={`p-3 rounded-lg cursor-pointer transition-all border ${
-                          selectedTeacherId === teacher.id
-                            ? 'bg-blue-50 border-blue-200 shadow-sm'
-                            : 'bg-white border-transparent hover:bg-gray-50 hover:border-gray-200'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <h4 className="font-medium text-gray-900 text-sm truncate pr-2">{teacher.name}</h4>
-                          <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider
-                            ${teacher.status === 'active' || !teacher.status ? 'bg-green-100 text-green-700' : ''}
-                            ${teacher.status === 'inactive' ? 'bg-gray-100 text-gray-600' : ''}
-                            ${teacher.status === 'on_leave' ? 'bg-yellow-100 text-yellow-700' : ''}
-                            ${teacher.status === 'transferred' ? 'bg-purple-100 text-purple-700' : ''}`}
-                          >
-                            {teacher.status?.replace('_', ' ') || 'Active'}
+              {filteredTeachers.length === 0 ? (
+                <Empty icon={<Users size={22} />} title="No teacher matches" action={<Btn onClick={clearFilters}>Clear filters</Btn>} />
+              ) : (
+                <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
+                  {filteredTeachers.map((teacher) => {
+                    const on = selectedTeacherId === teacher.id;
+                    const state = (teacher.status as TeacherStatus) || 'active';
+                    return (
+                      <li key={teacher.id}>
+                        <button type="button" aria-current={on || undefined} onClick={() => { setSelectedTeacherId(teacher.id); setDetailOpen(true); }}
+                          className={cn('relative flex w-full items-center gap-3.5 px-4 py-3 text-left transition', on ? 'lg:bg-blue-50/70 lg:before:absolute lg:before:inset-y-2 lg:before:left-0 lg:before:w-[3px] lg:before:rounded-r lg:before:bg-blue-600' : 'hover:bg-slate-50')}>
+                          <Initials name={teacher.name} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-slate-900">{teacher.name}</span>
+                            <span className="block truncate text-[13px] text-slate-500">{teacher.email || teacher.phone || 'No contact details'}</span>
                           </span>
-                        </div>
-                        <div className="flex flex-col gap-0.5 text-xs text-gray-500">
-                          {teacher.email && (
-                            <span className="flex items-center gap-1.5 truncate">
-                              <Mail size={12} className="flex-shrink-0" />
-                              {teacher.email}
-                            </span>
-                          )}
-                          {teacher.phone && (
-                            <span className="flex items-center gap-1.5">
-                              <Phone size={12} className="flex-shrink-0" />
-                              {teacher.phone}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-center p-6">
-                      <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-                        <Users size={24} className="text-gray-400" />
-                      </div>
-                      <p className="text-gray-500 text-sm">No teachers found matching your criteria.</p>
-                      <button onClick={clearFilters} className="text-blue-600 text-sm mt-2 hover:underline">
-                        Clear filters
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+                          {state !== 'active' && <Tag tone={STATUS_TONES[state]}>{STATUS_LABELS[state]}</Tag>}
+                          <ChevronRight size={17} className="shrink-0 text-slate-300 lg:hidden" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
 
-            {/* RIGHT PANEL: Teacher Details & Actions */}
-            <div className="w-full lg:w-[60%]">
+            <div className={cn('min-w-0', !detailOpen && 'max-lg:hidden')}>
+              <button type="button" onClick={() => setDetailOpen(false)} className="mb-3 inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-blue-700 lg:hidden"><ArrowLeft size={17} /> All teachers</button>
               {activeTeacher ? (
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm h-[600px] lg:h-[calc(100vh-280px)] flex flex-col overflow-hidden relative">
+                <Card className="relative overflow-hidden">
                   {isFetchingActiveAssignments && activeTeacherAssignments.length === 0 && (
-                    <div className="absolute inset-0 bg-white/60 z-10 flex items-center justify-center">
-                      <Loader2 className="animate-spin text-blue-600" size={32} />
-                    </div>
+                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/60"><Loader2 className="animate-spin text-blue-600" size={28} /></div>
                   )}
 
-                  {/* Details Header */}
-                  <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white">
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                      <div className="flex items-center gap-4">
-                        <div className="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-2xl font-bold flex-shrink-0">
-                          {activeTeacher.name
-                            .split(' ')
-                            .map((n) => n[0])
-                            .join('')
-                            .substring(0, 2)
-                            .toUpperCase()}
-                        </div>
-                        <div>
-                          <h2 className="text-xl sm:text-2xl font-bold text-gray-900">{activeTeacher.name}</h2>
-                          <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            <span
-                              className={`text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider
-                              ${activeTeacher.status === 'active' || !activeTeacher.status ? 'bg-green-100 text-green-700' : ''}
-                              ${activeTeacher.status === 'inactive' ? 'bg-gray-100 text-gray-600' : ''}
-                              ${activeTeacher.status === 'on_leave' ? 'bg-yellow-100 text-yellow-700' : ''}
-                              ${activeTeacher.status === 'transferred' ? 'bg-purple-100 text-purple-700' : ''}`}
-                            >
-                              {activeTeacher.status?.replace('_', ' ') || 'Active'}
-                            </span>
-                            {(activeTeacher.departments ?? []).map((d: string) => (
-                              <span key={d} className="text-xs font-medium text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
-                                {d}
-                              </span>
-                            ))}
-                            {activeHod && (
-                              <span className="text-xs font-semibold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full" title={`Head of ${activeHod.department}`}>
-                                HoD · {activeHod.department}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Top Actions */}
-                      {isUserAdmin && (
-                        <div className="flex gap-2 self-start sm:self-center items-center flex-wrap">
-                          {activeTeacher.status === 'on_leave' && (
-                            <button
-                              onClick={() => handleReturnToDutyClick(activeTeacher)}
-                              disabled={isUpdatingTeacherStatus || !engineReady}
-                              className="px-3 py-1.5 text-xs font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg disabled:opacity-50 flex items-center gap-1.5"
-                              title="End leave covers and give the teacher full control back"
-                            >
-                              <RotateCcw size={14} /> Return to Duty
-                            </button>
-                          )}
-                          <select
-                            value={(activeTeacher.status as TeacherStatus) || 'active'}
-                            onChange={(e) => handleUpdateStatus(activeTeacher.id, e.target.value as TeacherStatus)}
-                            disabled={isUpdatingTeacherStatus || !engineReady}
-                            className="text-xs border border-gray-300 rounded-lg px-2 py-1.5 bg-white disabled:opacity-50"
-                            title="Change status"
-                          >
-                            {(Object.keys(STATUS_LABELS) as TeacherStatus[]).map(s => (
-                              <option key={s} value={s}>
-                                {STATUS_LABELS[s]}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            onClick={() => openEditModal(activeTeacher)}
-                            className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                            title="Edit Teacher"
-                          >
-                            <Edit size={18} />
-                          </button>
-                          <button
-                            onClick={() => openDeleteModal(activeTeacher)}
-                            className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Delete Teacher"
-                          >
-                            <Trash2 size={18} />
-                          </button>
+                  {/* Who */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-4 p-4 sm:p-6">
+                    <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-blue-50 text-lg font-bold text-blue-700">{activeTeacher.name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()}</span>
+                    <div className="min-w-0 flex-1 basis-48">
+                      <h2 className="text-xl font-bold leading-tight tracking-tight text-gray-900">{activeTeacher.name}</h2>
+                      <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] text-slate-500">
+                        {activeTeacher.email ? <a href={`mailto:${activeTeacher.email}`} className="inline-flex items-center gap-1.5 break-all hover:text-blue-700"><Mail size={14} className="shrink-0" />{activeTeacher.email}</a> : <span>No email</span>}
+                        {activeTeacher.phone ? <a href={`tel:${activeTeacher.phone}`} className="inline-flex items-center gap-1.5 hover:text-blue-700"><Phone size={14} className="shrink-0" />{activeTeacher.phone}</a> : <span>No phone number</span>}
+                      </p>
+                      {(activeHod || (activeTeacher.departments ?? []).length > 0) && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {activeHod && <Tag tone="green">Head of {activeHod.department}</Tag>}
+                          {(activeTeacher.departments ?? []).filter((d: string) => d !== activeHod?.department).map((d: string) => <Tag key={d}>{d}</Tag>)}
                         </div>
                       )}
                     </div>
+                    {isUserAdmin && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {activeTeacher.status === 'on_leave' && (
+                          <Btn onClick={() => handleReturnToDutyClick(activeTeacher)} disabled={isUpdatingTeacherStatus || !engineReady} title="End leave covers and give the teacher full control back"><RotateCcw size={15} /> Return to duty</Btn>
+                        )}
+                        <PickList label="Change status" className="w-36" value={(activeTeacher.status as TeacherStatus) || 'active'} disabled={isUpdatingTeacherStatus || !engineReady} onChange={(e) => handleUpdateStatus(activeTeacher.id, e.target.value as TeacherStatus)}>
+                          {(Object.keys(STATUS_LABELS) as TeacherStatus[]).map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+                        </PickList>
+                        <IconBtn label="Edit teacher" onClick={() => openEditModal(activeTeacher)}><Edit size={18} /></IconBtn>
+                        <IconBtn label="Delete teacher" danger onClick={() => openDeleteModal(activeTeacher)}><Trash2 size={18} /></IconBtn>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Details Body */}
-                  <div className="p-6 flex-1 overflow-y-auto space-y-8">
-                    {/* Contact Information */}
-                    <div>
-                      <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                        <Info size={16} className="text-gray-400" />
-                        Contact Information
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                          <Mail size={18} className="text-gray-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs text-gray-500 font-medium">Email Address</p>
-                            <p className="text-sm text-gray-900 font-medium break-all">{activeTeacher.email || 'N/A'}</p>
+                  <div className="divide-y divide-slate-100 border-t border-slate-100 [&>*]:px-4 [&>*]:py-6 sm:[&>*]:px-6">
+                    {/* Classes */}
+                    <section>
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                        <h3 className="text-[15px] font-semibold text-slate-900">Classes and subjects</h3>
+                        {isUserAdmin && (
+                          <div className="flex flex-wrap gap-2">
+                            {assignmentsByClass.length > 0 && <Btn size="sm" tone="ghost" onClick={() => handleBulkRemoveClick(activeTeacher)} disabled={!engineReady}><Layers size={15} /> Remove several</Btn>}
+                            <Btn size="sm" tone="primary" onClick={() => openAssignmentModal(activeTeacher)} disabled={!engineReady}><UserPlus size={15} /> Assign to class</Btn>
                           </div>
-                        </div>
-                        <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                          <Phone size={18} className="text-gray-400 mt-0.5" />
-                          <div>
-                            <p className="text-xs text-gray-500 font-medium">Phone Number</p>
-                            <p className="text-sm text-gray-900 font-medium">{activeTeacher.phone || 'N/A'}</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Subjects */}
-                    <div>
-                      <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                        <BookOpen size={16} className="text-gray-400" />
-                        Subjects Taught
-                      </h3>
-                      <div className="flex flex-wrap gap-2">
-                        {activeTeacher.subjects && activeTeacher.subjects.length > 0 ? (
-                          activeTeacher.subjects.map((subject: string, idx: number) => (
-                            <span
-                              key={idx}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium border border-blue-100"
-                            >
-                              {subject}
-                            </span>
-                          ))
-                        ) : (
-                          <p className="text-sm text-gray-500 italic">No subjects assigned yet.</p>
                         )}
                       </div>
-                    </div>
-
-                    {/* Departments + Head of Department */}
-                    <TeacherDepartmentsSection
-                      teacher={{ id: activeTeacher.id, name: activeTeacher.name, departments: activeTeacher.departments }}
-                      isAdmin={!!isUserAdmin}
-                      actor={{ uid: user?.uid || '', name: user?.fullName || 'Admin' }}
-                    />
-
-                    {/* School-wide roles (Admissions officer) */}
-                    <TeacherRolesSection
-                      teacher={{ id: activeTeacher.id, name: activeTeacher.name, email: activeTeacher.email }}
-                      isAdmin={!!isUserAdmin}
-                      actor={{ uid: user?.uid || '', name: user?.fullName || 'Admin' }}
-                    />
-
-                    {/* Class Assignments */}
-                    <div>
-                      <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                        <Briefcase size={16} className="text-gray-400" />
-                        Class Assignments
-                      </h3>
                       {assignmentsByClass.length > 0 ? (
-                        <div className="space-y-3">
+                        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
                           {assignmentsByClass.map((clsEntry) => {
                             const classObj = classes.find((c) => c.id === clsEntry.classId);
                             const className = classObj?.name || clsEntry.className || 'Unknown Class';
                             return (
-                              <div
-                                key={clsEntry.classId}
-                                className="flex flex-col p-4 border border-gray-200 rounded-xl bg-white hover:border-blue-300 transition-colors gap-3"
-                              >
-                                <div className="flex items-start justify-between gap-4">
-                                  <div className="flex items-start gap-3">
-                                    <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
-                                      <BookOpen size={20} />
-                                    </div>
-                                    <div>
-                                      <h4 className="font-semibold text-gray-900 text-sm">{className}</h4>
-                                      {clsEntry.isFormTeacher && (
-                                        <span className="inline-flex items-center gap-1 mt-1.5 text-[10px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-100">
-                                          <Star size={10} /> Form Teacher
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
-
+                              <li key={clsEntry.classId} className="px-4 py-3.5">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                  <h4 className="text-sm font-semibold text-slate-900">{className}</h4>
+                                  {clsEntry.isFormTeacher && <Tag className="bg-blue-50 text-blue-700"><Star size={11} /> Form teacher</Tag>}
                                   {isUserAdmin && (
-                                    <div className="flex flex-wrap gap-2">
-                                      <button
-                                        onClick={() => openTransferModal(activeTeacher, clsEntry.classId, className)}
-                                        disabled={!engineReady}
-                                        className="px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50"
-                                        title="Transfer to another class"
-                                      >
-                                        <ArrowRightLeft size={14} /> Transfer
-                                      </button>
-                                      <button
-                                        onClick={() => handleRemoveAssignment(activeTeacher.id, clsEntry.classId)}
-                                        disabled={!engineReady}
-                                        className="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50"
-                                        title="Remove from this class"
-                                      >
-                                        <UserMinus size={14} /> Remove
-                                      </button>
-                                    </div>
+                                    <span className="-mr-2 ml-auto flex">
+                                      <Btn size="sm" tone="ghost" onClick={() => openTransferModal(activeTeacher, clsEntry.classId, className)} disabled={!engineReady} title="Transfer to another class"><ArrowRightLeft size={14} /> Transfer</Btn>
+                                      <Btn size="sm" tone="ghost" className="hover:bg-red-50 hover:text-red-700" onClick={() => handleRemoveAssignment(activeTeacher.id, clsEntry.classId)} disabled={!engineReady} title="Remove from this class"><UserMinus size={14} /> Remove</Btn>
+                                    </span>
                                   )}
                                 </div>
-
-                                {/* Per-subject rows */}
-                                <div className="flex flex-col gap-1.5 pl-1">
+                                <ul className="mt-1 space-y-1.5">
                                   {clsEntry.subjectDetails.map((s) => {
                                     const isDelegate = s.relation === 'delegate';
                                     const roleLabel = ROLE_LABELS[s.roleType] || s.roleType;
                                     const roleCls =
-                                      ROLE_BADGE_CLASSES[s.roleType] || 'bg-gray-100 text-gray-700 border-gray-200';
+                                      ROLE_BADGE_CLASSES[s.roleType] || 'bg-slate-100 text-slate-600';
                                     const pending = isDelegate && s.delegationState === 'pending';
 
                                     return (
-                                      <div key={s.assignmentId} className="flex flex-wrap items-center gap-2 text-xs text-gray-700">
-                                        <span className="font-medium text-gray-800">{s.subject}</span>
+                                      <li key={s.assignmentId} className="flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-600">
+                                        <span className="font-medium text-slate-800">{s.subject}</span>
 
                                         <span
-                                          className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wider ${roleCls}`}
+                                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${roleCls}`}
                                         >
                                           {roleLabel}
                                         </span>
 
                                         {/* Delegate: whom they cover + window */}
                                         {isDelegate && s.ownerTeacherName && (
-                                          <span className="text-[11px] text-gray-500">covering {s.ownerTeacherName}</span>
+                                          <span className="text-[13px] text-slate-500">covering {s.ownerTeacherName}</span>
                                         )}
                                         {isDelegate && pending && s.startDate && (
-                                          <span className="inline-flex items-center gap-1 text-[11px] text-blue-600">
+                                          <span className="inline-flex items-center gap-1 text-[13px] text-blue-600">
                                             <Clock size={11} />
                                             Starts {formatShortDate(s.startDate)}
                                           </span>
                                         )}
                                         {isDelegate && s.endDate && (
-                                          <span className="inline-flex items-center gap-1 text-[11px] text-gray-500">
+                                          <span className="inline-flex items-center gap-1 text-[13px] text-slate-500">
                                             <Clock size={11} />
                                             Until {formatShortDate(s.endDate)}
                                           </span>
@@ -1726,7 +1345,7 @@ export default function TeacherManagement() {
 
                                         {/* Owner: covered by someone (live or scheduled) */}
                                         {s.isCovered && (
-                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-yellow-50 text-yellow-700 border border-yellow-200 text-[10px] font-semibold">
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-800 text-xs font-semibold">
                                             {s.delegationState === 'pending' ? 'Cover scheduled' : 'Covered'} by{' '}
                                             {s.coveredByTeacherName}
                                             {s.coveredUntil ? ` until ${formatShortDate(s.coveredUntil)}` : ''}
@@ -1736,7 +1355,7 @@ export default function TeacherManagement() {
                                         {/* Who can enter grades/attendance right now */}
                                         {!s.canOperate && (
                                           <span
-                                            className="inline-flex items-center gap-1 text-[10px] text-gray-500"
+                                            className="inline-flex items-center gap-1 text-xs text-slate-500"
                                             title="Can't enter grades or attendance right now"
                                           >
                                             <Lock size={10} /> read-only
@@ -1763,7 +1382,7 @@ export default function TeacherManagement() {
                                               } as TeacherAssignment)
                                             }
                                             disabled={isEndingAssignment || !engineReady}
-                                            className="ml-auto inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-md transition-colors disabled:opacity-50"
+                                            className="ml-auto inline-flex items-center gap-1 px-3 text-[13px] font-medium h-8 rounded-lg text-red-700 bg-red-50 hover:bg-red-100 transition-colors disabled:opacity-50"
                                             title={s.roleType === 'tp' ? 'End TP and hand back' : 'End this cover'}
                                           >
                                             <UserCog size={12} /> {s.roleType === 'tp' ? 'Hand back' : 'End cover'}
@@ -1774,81 +1393,53 @@ export default function TeacherManagement() {
                                           <button
                                             onClick={() => handleEndDelegationOnOwnedSlot(s, className)}
                                             disabled={isEndingAssignment || !engineReady}
-                                            className="ml-auto inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-md transition-colors disabled:opacity-50"
+                                            className="ml-auto inline-flex items-center gap-1 px-3 text-[13px] font-medium h-8 rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors disabled:opacity-50"
                                             title="End the cover and give control back to this teacher"
                                           >
                                             <RotateCcw size={12} /> {s.coveredByRole === 'tp' ? 'Hand back' : 'End cover'}
                                           </button>
                                         )}
-                                      </div>
+                                      </li>
                                     );
                                   })}
-                                </div>
-                              </div>
+                                </ul>
+                              </li>
                             );
                           })}
-                        </div>
+                        </ul>
                       ) : (
-                        <div className="text-center p-6 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-                          <p className="text-sm text-gray-500">No class assignments yet.</p>
-                          {isUserAdmin && (
-                            <button
-                              onClick={() => openAssignmentModal(activeTeacher)}
-                              disabled={!engineReady}
-                              className="mt-3 text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1.5 mx-auto disabled:opacity-50"
-                            >
-                              <UserPlus size={16} /> Assign to a Class
-                            </button>
-                          )}
-                        </div>
+                        <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">Not teaching any class yet.</p>
                       )}
-                    </div>
-                  </div>
+                    </section>
 
-                  {/* Details Footer */}
-                  {isUserAdmin && (
-                    <div className="p-4 border-t border-gray-200 bg-gray-50 flex flex-wrap gap-2 justify-end">
-                      <button
-                        onClick={() => openAssignmentModal(activeTeacher)}
-                        disabled={!engineReady}
-                        className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 disabled:opacity-50"
-                      >
-                        <UserPlus size={16} /> Assign to Class
-                      </button>
-                      <button
-                        onClick={() => handleBulkRemoveClick(activeTeacher)}
-                        disabled={!engineReady}
-                        className="px-4 py-2 bg-white text-gray-700 border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2 disabled:opacity-50"
-                      >
-                        <Layers size={16} /> Bulk Remove
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm h-[600px] lg:h-[calc(100vh-280px)] flex flex-col items-center justify-center p-8 text-center">
-                  <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                    <Users size={40} className="text-gray-400" />
+                    <section>
+                      <h3 className="mb-3 text-[15px] font-semibold text-slate-900">Subjects they can teach</h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {activeTeacher.subjects && activeTeacher.subjects.length > 0
+                          ? activeTeacher.subjects.map((subject: string, idx: number) => <span key={idx} className="rounded-full border border-slate-200 px-3 py-1 text-[13px] font-medium text-slate-700">{subject}</span>)
+                          : <p className="text-sm text-slate-500">None recorded. Add them with the edit button.</p>}
+                      </div>
+                    </section>
+
+                    <TeacherDepartmentsSection
+                      teacher={{ id: activeTeacher.id, name: activeTeacher.name, departments: activeTeacher.departments }}
+                      isAdmin={!!isUserAdmin}
+                      actor={{ uid: user?.uid || '', name: user?.fullName || 'Admin' }}
+                    />
+
+                    <TeacherRolesSection
+                      teacher={{ id: activeTeacher.id, name: activeTeacher.name, email: activeTeacher.email }}
+                      isAdmin={!!isUserAdmin}
+                      actor={{ uid: user?.uid || '', name: user?.fullName || 'Admin' }}
+                    />
                   </div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-2">No Teacher Selected</h3>
-                  <p className="text-gray-500 max-w-sm">
-                    Select a teacher from the list on the left to view their profile, assignments and actions.
-                  </p>
-                </div>
+                </Card>
+              ) : (
+                <Card><Empty icon={<Users size={22} />} title="Choose a teacher">Their classes, departments and roles show here.</Empty></Card>
               )}
             </div>
           </div>
-
-          {/* Footer info */}
-          {filteredTeachers.length > 0 && (
-            <div className="mt-6 text-xs sm:text-sm text-gray-500 text-center lg:text-left">
-              Showing {filteredTeachers.length} of {teachers?.length || 0} teachers
-              {searchTerm && ` matching "${searchTerm}"`}
-              {statusFilter !== 'all' && ` • ${statusFilter.replace('_', ' ')} status`}
-              {assignmentFilter !== 'all' && ` • ${assignmentFilter.replace('-', ' ')}`}
-            </div>
-          )}
-        </div>
+        </Page>
       </DashboardLayout>
 
       {/* ===== MODALS ===== */}

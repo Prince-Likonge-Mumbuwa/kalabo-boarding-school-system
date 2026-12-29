@@ -16,10 +16,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ClipboardCheck, Download, FileX, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ClipboardCheck, Download, FileX, Loader2, Plus, Trash2 } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { AiGate } from '@/components/ai/AiGate';
 import { featureByKey } from '@/components/ai/aiFeatures';
+import { LetterheadSwitch } from '@/components/ai/LetterheadSwitch';
+import type { Letterhead } from '@/lib/letterhead';
 import { DocumentActions, DocumentPaper, headerFrom, type DocumentPaperHandle } from '@/components/ai/DocumentPaper';
 import { PaperTabs } from '@/components/ai/PaperTabs';
 import { keyHeader, keyName, splitPaper, type PaperPart } from '@/components/ai/paperParts';
@@ -85,6 +87,10 @@ function Document({ id, back }: { id: string; back: string }) {
     } catch (err) { setError((err as Error).message || 'The PDF could not be made.'); } finally { setPdfBusy(false); }
   };
   const isPlan = data.feature === 'lessonPlan';
+  const changeLetterhead = async (letterhead: Letterhead) => {
+    queryClient.setQueryData(['efile', id], { ...data, inputs: { ...data.inputs, letterhead } }); // at once on screen and in the downloads
+    try { await teacherAi.efileSetLetterhead(id, letterhead); } catch { setError('The letterhead is changed for now, but could not be saved with the document.'); }
+  };
   const saved = (document: EFileDocument) => {
     queryClient.setQueryData(['efile', id], document);
     void queryClient.invalidateQueries({ queryKey: ['efile'] });
@@ -96,7 +102,7 @@ function Document({ id, back }: { id: string; back: string }) {
         <div className="flex min-w-0 items-start gap-4">
           <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl', tool.tone.icon)}><Icon size={22} /></span>
           <div className="min-w-0">
-            <h1 className="text-xl font-bold leading-snug tracking-tight text-gray-900 sm:text-2xl">{data.title}</h1>
+            <h1 className="page-title">{data.title}</h1>
             <p className="mt-1 text-sm text-gray-500">{tool.label} · generated {new Date(data.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>
           </div>
         </div>
@@ -138,6 +144,7 @@ function Document({ id, back }: { id: string; back: string }) {
       {/* After the evaluation: remedial or continuation lesson, if it calls for one. */}
       {isPlan && <FollowUpPanel document={data} />}
       {isPlan && evaluating && <LessonEvaluationDialog document={data} open={evaluating} onOpenChange={setEvaluating} onSaved={saved} />}
+      <LetterheadSwitch small value={data.inputs.letterhead} onChange={(v) => void changeLetterhead(v)} />
       <DocumentPaper ref={paper} header={header} content={content} sources={viewPart === 'paper' ? data.sources : []} />
     </div>
   );

@@ -10,7 +10,7 @@
 //           one marks (these become the answers); "Suggest with AI" fills in
 //           the title, description, tags and any letters already printed on it.
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, Camera, Check, ImagePlus, Loader2, Pencil, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Camera, Check, ImagePlus, Loader2, Pencil, Sparkles, Trash2, Upload, X } from '@/components/icons';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Field, TextArea, TextInput, BOTTOM_SHEET } from '@/components/ai/ui';

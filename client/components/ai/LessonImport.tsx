@@ -10,7 +10,7 @@
 // Nothing here calls the AI: it only reads the teacher's own eFile.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, FolderOpen, Loader2, Sparkles } from 'lucide-react';
+import { Check, FolderOpen, Loader2, Sparkles } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { lessonStages } from '@/components/ai/LessonEvaluationDialog';
 import { teacherAi } from '@/services/aiApi';

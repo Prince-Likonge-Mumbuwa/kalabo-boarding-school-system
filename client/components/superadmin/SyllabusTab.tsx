@@ -22,7 +22,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, ArrowLeft, BookOpenCheck, CheckCircle2, ChevronDown, FileText, ListTree, Loader2, RefreshCw, Save,
   Trash2, Undo2,
-} from 'lucide-react';
+} from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, ChipGroup, EmptyState, Pill, Skeleton, TextArea, TextInput } from '@/components/ai/ui';
 import { superAdminApi } from '@/services/aiApi';

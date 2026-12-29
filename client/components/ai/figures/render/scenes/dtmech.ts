@@ -37,7 +37,7 @@ const pin = (x: number, y: number) => circle(x, y, 3.2, { fill: '#fff', width: 1
 const bar = (x1: number, y1: number, x2: number, y2: number) => path(`M${n(x1)},${n(y1)} L${n(x2)},${n(y2)}`, { width: 5 }) + path(`M${n(x1)},${n(y1)} L${n(x2)},${n(y2)}`, { width: 2.6, color: '#fff' });
 
 // ── Gears ──
-export const gears: Drawer = ({ id, variant }): Drawn => {
+export const gears: Drawer = ({ id, variant, values }): Drawn => {
   let b = '';
   const anchors: Drawn['anchors'] = {};
   if (variant === 'rack-and-pinion') {
@@ -60,14 +60,25 @@ export const gears: Drawer = ({ id, variant }): Drawn => {
   }
   // A pair of spur gears (driver and driven); with "idler", a third gear between them.
   const idler = variant === 'idler';
-  const A = { x: 110, y: 130, r: 64, t: 20 }, Bg = idler ? { x: 318, y: 130, r: 64, t: 20 } : { x: 110 + 64 + 40, y: 130, r: 40, t: 12 };
+  // The question can give the teeth: "values": {"driver":"16 teeth","driven":"40 teeth"}. The wheels are then drawn with
+  // that many teeth and in proportion, so the picture always agrees with the question.
+  const teeth = (k: string) => { const t = Number(/(\d+)\s*teeth/i.exec(values?.[k] ?? '')?.[1]); return t >= 6 && t <= 120 ? t : null; };
+  const given = teeth('driver') && teeth('driven') ? { a: teeth('driver')!, b: teeth('driven')!, i: teeth('idler') ?? 12 } : null;
+  const a = given?.a ?? 20, bt = given?.b ?? (idler ? 20 : 12), it = given ? given.i : 11;
+  const unit = given ? Math.min(74 / Math.max(a, bt), 110 / (a + bt)) : 3.2;
+  const ra = given ? Math.max(18, a * unit) : 64, rb = given ? Math.max(18, bt * unit) : idler ? 64 : 40, ri = given ? Math.max(18, it * unit) : 36;
+  const A = { x: 24 + Math.max(ra, 40) + 6, y: 130, r: ra, t: a }, I = { x: 24 + Math.max(ra, 40) + 6 + ra + ri, y: 130 };
+  const Bg = { x: idler ? I.x + ri + rb : A.x + ra + rb, y: 130, r: rb, t: bt };
   b += gear(A.x, A.y, A.r, A.t);
-  if (idler) { b += gear(214, 130, 36, 11, 0.5); b += turn(id, 214, 130, 50, false, -60, 80); anchors.idler = { x: 214, y: 92, side: 't' }; }
+  if (idler) { b += gear(I.x, I.y, ri, it, 0.5); b += turn(id, I.x, I.y, ri + 14, false, -60, 80); anchors.idler = { x: I.x, y: I.y - ri + 4, side: 't' }; }
   b += gear(Bg.x, Bg.y, Bg.r, Bg.t, 0.5);
   b += turn(id, A.x, A.y, A.r + 16, true) + turn(id, Bg.x, Bg.y, Bg.r + 16, idler, -60, 80);
-  b += words(A.x, A.y + A.r + 34, `${A.t} teeth`, { anchor: 'middle', size: 12 }) + words(Bg.x, Bg.y + Bg.r + 34, `${Bg.t} teeth`, { anchor: 'middle', size: 12 });
-  Object.assign(anchors, { driver: { x: A.x - 40, y: A.y - 40, side: 'l' }, driven: { x: Bg.x + Bg.r * 0.6, y: Bg.y - Bg.r * 0.6, side: 'r' }, shaft: { x: A.x, y: A.y, side: 'l' }, teeth: { x: A.x + A.r, y: A.y + 20, side: 'b' } });
-  return { w: idler ? 420 : 300, h: 240, body: b, anchors };
+  // The names go under the wheels only when the question gave the teeth; then the letters still have their usual places.
+  const under = (x: number, y: number, who: string, t: number) => words(x, y, given ? `${who}: ${t} teeth` : `${t} teeth`, { anchor: 'middle', size: 12 });
+  b += under(A.x, A.y + A.r + 34, 'driver', A.t) + under(Bg.x, Bg.y + Bg.r + (given && Math.abs(A.r - Bg.r) < 18 && !idler ? 50 : 34), 'driven', Bg.t);
+  if (given && idler) b += under(I.x, I.y + ri + 34 + (Math.abs(ri - A.r) < 18 || Math.abs(ri - Bg.r) < 18 ? 16 : 0), 'idler', it);
+  Object.assign(anchors, { driver: { x: A.x - A.r * 0.6, y: A.y - A.r * 0.6, side: 'l' }, driven: { x: Bg.x + Bg.r * 0.6, y: Bg.y - Bg.r * 0.6, side: 'r' }, shaft: { x: A.x, y: A.y, side: 'l' }, teeth: { x: A.x + A.r, y: A.y + 20, side: 'b' } });
+  return { w: given ? Math.round(Bg.x + Math.max(Bg.r, 40) + 30) : idler ? 420 : 300, h: 240, body: b, anchors, ...(given ? { usedValues: ['driver', 'driven', 'idler'] } : {}) };
 };
 
 // ── Cam and follower ──

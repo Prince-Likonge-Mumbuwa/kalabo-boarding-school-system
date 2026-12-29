@@ -34,7 +34,7 @@ import { documentPath, rememberOpened, takeLastOpened, type BackState } from '@/
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, CalendarRange, Camera, Check, Database, Download, Eye, FileSearch, FileText, FolderOpen, Loader2, Pencil, Plus, Save, Search, Sparkles, Trash2, UserRound,
-} from 'lucide-react';
+} from '@/components/icons';
 import { ScanDialog, ScanThumb, type AssessmentChoice } from '@/components/ai/ScanCapture';
 import {
   currentPeriod, examTypeOf, inPeriod, periodKey, periodLabel, scriptSuggestions, useProfileDefaults, useSystemRecords, useTeachingLoad, weeksInTerm,

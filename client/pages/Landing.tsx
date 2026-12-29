@@ -38,7 +38,7 @@ import {
   UserCheck,
   ArrowRight,
   CheckCircle2,
-} from 'lucide-react';
+} from '@/components/icons';
 
 const PHRASES = [APP_BRAND, 'planting for future harvest', 'enjoy your time'];
 const LONGEST = PHRASES.reduce((a, b) => (b.length > a.length ? b : a));

@@ -22,7 +22,7 @@
 //
 // Pure presentation: nothing here talks to the AI server.
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, CheckCircle2, ClipboardCheck, Feather, ListTree, Loader2, Sparkles } from 'lucide-react';
+import { BookOpen, CheckCircle2, ClipboardCheck, Feather, ListTree, Loader2, Sparkles } from '@/components/icons';
 import type { GeneratorKey } from '@/types/ai';
 import { isDrawing } from './figures/drawAnimation';
 import { cn } from '@/lib/utils';

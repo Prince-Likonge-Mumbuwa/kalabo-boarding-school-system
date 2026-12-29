@@ -15,6 +15,7 @@
 
 import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { DashboardLayout } from '@/components/DashboardLayout';
+import { Btn, Card, CardHead, Empty, Filters, IconBtn, Meter, Page, PageHead, PageSkeleton, PickList, SearchBox, Segmented, Tag } from '@/components/admin/kit';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useStudentProgress, useResults } from '@/hooks/useResults';
@@ -24,30 +25,7 @@ import { useSchoolLearners } from '@/hooks/useSchoolLearners';
 import { useTeacherAssignments } from '@/hooks/useTeacherAssignments';
 import { useAuth } from '@/hooks/useAuth';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import {
-  Search,
-  CheckCircle,
-  XCircle,
-  FileText,
-  BookOpen,
-  AlertTriangle,
-  RefreshCw,
-  GraduationCap,
-  Clock,
-  Filter,
-  ChevronDown,
-  Printer,
-  Download,
-  X,
-  ChevronLeft,
-  Loader2,
-  Calendar,
-  Trash2,
-  FileSpreadsheet,
-  MessageCircle,
-  Send,
-  History,
-} from 'lucide-react';
+import { CheckCircle, XCircle, FileText, AlertTriangle, RefreshCw, Printer, Download, X, ChevronLeft, Loader2, Calendar, Trash2, FileSpreadsheet, MessageCircle, Send, History } from 'lucide-react';
 
 import { ConfirmationModal } from '@/components/ConfirmationModal';
 import { activeExamsForClass, pickTermConfig } from '@/services/resultsGrid';
@@ -180,67 +158,12 @@ const Toast = ({ toast, onClose }: { toast: ToastMessage; onClose: () => void })
 };
 
 // ==================== STATUS BADGE ====================
-const StatusBadge = ({ status }: { status: 'pass' | 'fail' | 'pending' }) => {
-  const config = {
-    pass: { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle, label: 'Pass' },
-    fail: { bg: 'bg-red-100', text: 'text-red-800', icon: XCircle, label: 'Fail' },
-    pending: { bg: 'bg-yellow-100', text: 'text-yellow-800', icon: Clock, label: 'Pending' },
-  };
-  const { bg, text, icon: Icon, label } = config[status];
-  return (
-    <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${bg} ${text}`}>
-      <Icon size={12} />{label}
-    </span>
-  );
-};
-
-// ==================== PROGRESS BAR ====================
-const ProgressBar = ({ progress, size = 'md', showLabel = true }: { progress: number; size?: 'sm' | 'md' | 'lg'; showLabel?: boolean }) => {
-  const validProgress = Math.min(100, Math.max(0, progress || 0));
-  const getProgressColor = (p: number) => {
-    if (p >= 75) return 'bg-green-500';
-    if (p >= 50) return 'bg-blue-500';
-    if (p >= 25) return 'bg-yellow-500';
-    return 'bg-red-500';
-  };
-  const heights = { sm: 'h-1.5', md: 'h-2', lg: 'h-3' };
-  return (
-    <div className="w-full">
-      {showLabel && (
-        <div className="flex items-center justify-between text-xs mb-1">
-          <span className="text-gray-600">Progress</span>
-          <span className="font-medium text-gray-900">{validProgress}%</span>
-        </div>
-      )}
-      <div className={`w-full ${heights[size]} bg-gray-200 rounded-full overflow-hidden`}>
-        <div className={`h-full ${getProgressColor(validProgress)} transition-all duration-300`} style={{ width: `${validProgress}%` }} />
-      </div>
-    </div>
-  );
-};
-
-// ==================== CARD SKELETON ====================
-const CardSkeleton = () => (
-  <div className="bg-white rounded-xl border border-gray-200 p-4 animate-pulse">
-    <div className="flex items-start justify-between mb-3">
-      <div className="flex items-center gap-2">
-        <div className="w-10 h-10 bg-gray-200 rounded-full"></div>
-        <div className="space-y-1.5">
-          <div className="h-3 bg-gray-200 rounded w-24"></div>
-          <div className="h-2 bg-gray-100 rounded w-16"></div>
-        </div>
-      </div>
-      <div className="w-8 h-8 bg-gray-200 rounded-lg"></div>
-    </div>
-    <div className="space-y-3">
-      <div className="h-3 bg-gray-200 rounded w-full"></div>
-      <div className="h-1.5 bg-gray-200 rounded w-full"></div>
-    </div>
-  </div>
+const StatusBadge = ({ status }: { status: 'pass' | 'fail' | 'pending' }) => (
+  <Tag tone={status === 'pass' ? 'green' : status === 'fail' ? 'red' : 'amber'}>{status === 'pass' ? 'Pass' : status === 'fail' ? 'Fail' : 'Pending'}</Tag>
 );
 
-// ==================== STUDENT CARD ====================
-interface StudentCardProps {
+// ==================== ONE LEARNER ====================
+interface StudentRowProps {
   student: StudentProgress;
   onClick: () => void;
   onSendSMS: (studentId: string, studentName: string) => void;
@@ -248,99 +171,23 @@ interface StudentCardProps {
   smsState?: { status: 'success' | 'error'; message?: string };
 }
 
-const StudentCard = ({ student, onClick, onSendSMS, isSendingSMS, smsState }: StudentCardProps) => {
-  const isMobile = useMediaQuery('(max-width: 640px)');
+const StudentRow = ({ student, onClick, onSendSMS, isSendingSMS, smsState }: StudentRowProps) => {
   const hasResults = student.overallPercentage > 0;
-
-  const handleSMSClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onSendSMS(student.studentId, student.studentName);
-  };
-
+  const done = student.completionPercentage || 0;
+  const smsLabel = smsState?.status === 'success' ? 'SMS sent' : smsState?.status === 'error' ? `SMS failed: ${smsState.message}` : hasResults ? `Send ${student.studentName}'s results by SMS` : 'No results to send';
   return (
-    <div
-      onClick={onClick}
-      className="w-full bg-white rounded-xl border border-gray-200 p-4 hover:shadow-lg transition-all duration-300 hover:border-blue-300 hover:-translate-y-0.5 text-left cursor-pointer"
-    >
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-50 to-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
-            <GraduationCap size={isMobile ? 16 : 18} className="text-blue-600" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-gray-900 text-sm sm:text-base truncate">{student.studentName}</h3>
-            <p className="text-xs text-gray-500 truncate">{student.studentId}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            onClick={handleSMSClick}
-            disabled={isSendingSMS}
-            className={`p-1.5 rounded-lg transition-all ${
-              smsState?.status === 'success'
-                ? 'bg-green-100 text-green-600'
-                : smsState?.status === 'error'
-                ? 'bg-red-100 text-red-600'
-                : 'text-gray-400 hover:text-green-600 hover:bg-green-50'
-            }`}
-            title={
-              smsState?.status === 'success'
-                ? 'SMS sent!'
-                : smsState?.status === 'error'
-                ? `Failed: ${smsState.message}`
-                : hasResults
-                ? 'Send results via SMS'
-                : 'No results to send'
-            }
-          >
-            {isSendingSMS ? (
-              <Loader2 size={isMobile ? 14 : 16} className="animate-spin" />
-            ) : smsState?.status === 'success' ? (
-              <CheckCircle size={isMobile ? 14 : 16} />
-            ) : smsState?.status === 'error' ? (
-              <XCircle size={isMobile ? 14 : 16} />
-            ) : (
-              <MessageCircle size={isMobile ? 14 : 16} className={!hasResults ? 'opacity-30' : ''} />
-            )}
-          </button>
-
-          <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-white font-bold text-sm ${getGradeColor(student.overallGrade)} flex-shrink-0`}>
-            {student.overallGrade > 0 ? getGradeDisplay(student.overallGrade) : '—'}
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 mb-3">
-        <div>
-          <p className="text-[10px] text-gray-500">Class</p>
-          <p className="font-medium text-gray-900 text-xs truncate">{student.className}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-[10px] text-gray-500">Average</p>
-          <p className="font-bold text-blue-600 text-xs sm:text-sm">
-            {hasResults ? `${student.overallPercentage}%` : '—'}
-          </p>
-        </div>
-      </div>
-
-      <div className="mb-3">
-        <div className="flex items-center justify-between text-[10px] mb-1">
-          <span className="text-gray-600">Completion</span>
-          <span className="font-medium text-gray-900">{student.completionPercentage || 0}%</span>
-        </div>
-        <ProgressBar progress={student.completionPercentage || 0} size="sm" showLabel={false} />
-      </div>
-
-      <div className="flex items-center justify-between">
-        <StatusBadge status={student.status} />
-        {student.missingSubjects > 0 && (
-          <div className="flex items-center gap-1 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-            <AlertTriangle size={10} />
-            <span className="text-[10px] font-medium">{student.missingSubjects} missing</span>
-          </div>
-        )}
-      </div>
-    </div>
+    <li className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-slate-50 sm:gap-4 sm:px-6">
+      <button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-center gap-3 py-1 text-left sm:gap-4">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white ${getGradeColor(student.overallGrade)}`}>{student.overallGrade > 0 ? getGradeDisplay(student.overallGrade) : '—'}</span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug text-slate-900">{student.studentName}</span><span className="block text-[13px] text-slate-500">{student.studentId}</span></span>
+        <span className="hidden w-40 shrink-0 md:block"><Meter value={done} tone={done === 100 ? 'green' : 'blue'} /><span className="mt-1.5 block text-xs text-slate-500">{student.missingSubjects > 0 ? `${student.missingSubjects} subjects not complete` : 'All marks in'}</span></span>
+        <span className="hidden w-20 shrink-0 sm:flex"><StatusBadge status={student.status} /></span>
+        <span className="w-12 shrink-0 text-right text-[15px] font-bold tabular-nums text-slate-900">{hasResults ? `${student.overallPercentage}%` : '—'}</span>
+      </button>
+      <IconBtn label={smsLabel} disabled={isSendingSMS || !hasResults} onClick={() => onSendSMS(student.studentId, student.studentName)} className={smsState?.status === 'success' ? 'text-emerald-600' : smsState?.status === 'error' ? 'text-red-600' : undefined}>
+        {isSendingSMS ? <Loader2 size={18} className="animate-spin" /> : smsState?.status === 'success' ? <CheckCircle size={18} /> : smsState?.status === 'error' ? <XCircle size={18} /> : <MessageCircle size={18} />}
+      </IconBtn>
+    </li>
   );
 };
 
@@ -637,80 +484,6 @@ const ReportModal = ({ isOpen, onClose, report, studentName, loading, configured
       <ConfirmationModal isOpen={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)} onConfirm={handleDelete}
         title="Delete Report Card" message={`Delete report card for ${report?.studentName}?`} type="delete" confirmText="Delete" cancelText="Cancel" isLoading={isDeleting} />
     </>
-  );
-};
-
-// ==================== FILTER BAR ====================
-const FilterBar = ({
-  selectedClass, setSelectedClass, classOptions, searchTerm, setSearchTerm,
-  selectedTerm, setSelectedTerm, selectedYear, setSelectedYear, terms, years,
-  summary, isTeacher, isMobile, configuredExamTypes, onBulkSend, isBulkSending
-}: {
-  selectedClass: string;
-  setSelectedClass: (v: string) => void;
-  classOptions: { id: string; name: string }[];
-  searchTerm: string;
-  setSearchTerm: (v: string) => void;
-  selectedTerm: string;
-  setSelectedTerm: (v: string) => void;
-  selectedYear: number;
-  setSelectedYear: (v: number) => void;
-  terms: string[];
-  years: number[];
-  summary: { total: number; complete: number; incomplete: number; averageCompletion: number } | null;
-  isTeacher: boolean;
-  isMobile: boolean;
-  configuredExamTypes?: string[];
-  onBulkSend?: () => void;
-  isBulkSending?: boolean;
-}) => {
-  const [showFilters, setShowFilters] = useState(false);
-  return (
-    <div className="mb-4 sm:mb-6 bg-white rounded-xl border border-gray-200 overflow-hidden">
-      {isMobile && (
-        <button onClick={() => setShowFilters(!showFilters)} className="w-full flex items-center justify-between p-3 bg-white">
-          <div className="flex items-center gap-2"><Filter size={16} className="text-gray-400" /><span className="font-medium text-sm text-gray-700">{selectedClass ? 'Filters active' : 'Filter students'}</span></div>
-          <ChevronDown size={16} className={`text-gray-500 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
-        </button>
-      )}
-      <div className={`p-3 sm:p-4 ${isMobile && !showFilters ? 'hidden' : 'block'}`}>
-        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-          <select value={selectedClass} onChange={e => setSelectedClass(e.target.value)} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white" disabled={isTeacher}>
-            {classOptions.map(cls => <option key={cls.id} value={cls.id}>{cls.name}</option>)}
-          </select>
-          <div className="flex-1 relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input type="text" placeholder="Search students..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm" />
-          </div>
-          <select value={selectedTerm} onChange={e => setSelectedTerm(e.target.value)} className="w-full sm:w-28 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
-            {terms.map(term => <option key={term} value={term}>{term}</option>)}
-          </select>
-          <select value={selectedYear} onChange={e => setSelectedYear(Number(e.target.value))} className="w-full sm:w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
-            {years.map(year => <option key={year} value={year}>{year}</option>)}
-          </select>
-          {onBulkSend && configuredExamTypes && configuredExamTypes.length > 0 && (
-            <button onClick={onBulkSend} disabled={isBulkSending} className="flex items-center gap-1 sm:gap-2 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 text-xs sm:text-sm">
-              {isBulkSending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-              <span className="hidden sm:inline">{isBulkSending ? 'Sending...' : 'Bulk SMS'}</span>
-            </button>
-          )}
-        </div>
-        {configuredExamTypes && configuredExamTypes.length > 0 && (
-          <div className="mt-3 flex items-center gap-2 text-xs text-blue-700 bg-blue-50 px-3 py-2 rounded-lg">
-            <Calendar size={14} className="text-blue-600" />
-            <span>Exams: {configuredExamTypes.map(getExamDisplayName).join(' • ')}</span>
-          </div>
-        )}
-        {summary && summary.total > 0 && (
-          <div className="mt-3 pt-3 border-t border-gray-100 flex gap-3 sm:gap-4 text-xs overflow-x-auto pb-1">
-            <span className="flex-shrink-0"><span className="text-gray-600">Total: </span><span className="font-medium">{summary.total}</span></span>
-            <span className="flex-shrink-0"><span className="text-green-600">Complete: </span><span className="font-medium">{summary.complete}</span></span>
-            <span className="flex-shrink-0"><span className="text-yellow-600">Progress: </span><span className="font-medium">{summary.incomplete}</span></span>
-            <span className="flex-shrink-0"><span className="text-blue-600">Avg: </span><span className="font-medium">{summary.averageCompletion}%</span></span>
-          </div>
-        )}
-      </div>
-    </div>
   );
 };
 
@@ -1161,10 +934,7 @@ export default function ReportCards() {
   if (isLoadingAll) {
     return (
       <DashboardLayout activeTab="reports">
-        <div className="min-h-screen bg-gray-50 p-3 sm:p-4 lg:p-6">
-          <div className="animate-pulse mb-4"><div className="h-7 bg-gray-200 rounded w-40 mb-1"></div><div className="h-4 bg-gray-100 rounded w-48"></div></div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">{[1, 2, 3, 4].map(i => <CardSkeleton key={i} />)}</div>
-        </div>
+        <Page><PageHead title="Report Cards" /><PageSkeleton /></Page>
       </DashboardLayout>
     );
   }
@@ -1175,68 +945,12 @@ export default function ReportCards() {
     <>
       <style>{`@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}`}</style>
       <DashboardLayout activeTab="reports">
-        <div className="min-h-screen bg-gray-50 p-3 sm:p-4 lg:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-            <div>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">Report Cards</h1>
-              <p className="text-xs sm:text-sm text-gray-600">
-                {selectedTerm}, {selectedYear}
-                {configuredExamTypes.length > 0 && (
-                  <> • {configuredExamTypes.map(getExamDisplayName).join(' + ')}</>
-                )}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* Tab switcher */}
-              <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
-                <button
-                  onClick={() => setActiveTab('cards')}
-                  className={`px-3 py-1.5 text-xs rounded-md transition-colors ${
-                    activeTab === 'cards'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  Report Cards
-                </button>
-                <button
-                  onClick={() => setActiveTab('history')}
-                  className={`px-3 py-1.5 text-xs rounded-md transition-colors flex items-center gap-1 ${
-                    activeTab === 'history'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  <History size={12} />
-                  SMS History
-                </button>
-              </div>
-
-              {selectedClass && students.length > 0 && configuredExamTypes.length > 0 && (
-                <>
-                  <button onClick={handleDownloadAllReportCards} disabled={isDownloadingAll} className="flex items-center gap-1 sm:gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 text-xs sm:text-sm">
-                    {isDownloadingAll ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}<span className="hidden sm:inline">{isDownloadingAll ? 'Generating...' : 'All Reports'}</span>
-                  </button>
-                  <button onClick={handleDownloadClassMatrix} disabled={isDownloadingMatrix} className="flex items-center gap-1 sm:gap-2 px-3 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 text-xs sm:text-sm">
-                    {isDownloadingMatrix ? <Loader2 size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />}<span className="hidden sm:inline">{isDownloadingMatrix ? 'Generating...' : 'Class Matrix'}</span>
-                  </button>
-                </>
-              )}
-
-              {/* Bulk All Classes */}
-              <button
-                onClick={() => setShowBulkAllDialog(true)}
-                disabled={isBulkSending}
-                className="flex items-center gap-1 sm:gap-2 px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 text-xs sm:text-sm"
-                title="Send results to ALL classes"
-              >
-                <MessageCircle size={16} />
-                <span className="hidden sm:inline">Bulk All Classes</span>
-              </button>
-
-              <button onClick={() => refetch()} className="p-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"><RefreshCw size={isMobile ? 16 : 18} className={isFetching ? 'animate-spin' : ''} /></button>
-            </div>
-          </div>
+        <Page>
+          <PageHead title="Report Cards" about={<>{selectedTerm} {selectedYear}{configuredExamTypes.length > 0 && <>, from {configuredExamTypes.map(getExamDisplayName).join(', ')}</>}</>}>
+            <Segmented<typeof activeTab> label="Show" value={activeTab} onChange={setActiveTab} options={[{ value: 'cards', label: 'Report cards' }, { value: 'history', label: 'SMS history' }]} />
+            <Btn onClick={() => setShowBulkAllDialog(true)} disabled={isBulkSending} title="Send results to ALL classes"><MessageCircle size={16} /> SMS all classes</Btn>
+            <Btn className="w-10 px-0" aria-label="Refresh" title="Refresh" onClick={() => refetch()}><RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} /></Btn>
+          </PageHead>
 
           {activeTab === 'history' ? (
             <SmsHistoryPanel
@@ -1252,63 +966,60 @@ export default function ReportCards() {
               addToast={addToast}
               onRetryComplete={refetch}
             />
-          ) : !selectedClass ? (
-            <div className="bg-white rounded-xl border border-gray-200 p-6 sm:p-8 text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-blue-100 rounded-full mb-3"><BookOpen className="text-blue-600" size={isMobile ? 24 : 32} /></div>
-              <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-1">Select a Class</h3>
-              <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto mb-4">Choose a class to view student progress and report cards</p>
-              <select value="" onChange={e => setSelectedClass(e.target.value)} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                <option value="" disabled>Select a class</option>
-                {classOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </div>
-          ) : noExams ? (
-            <div className="bg-white rounded-xl border border-yellow-200 p-6 sm:p-8 text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-yellow-100 rounded-full mb-3"><Calendar className="text-yellow-600" size={isMobile ? 24 : 32} /></div>
-              <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-1">No Exams Configured</h3>
-              <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto mb-4">
-                No exams configured for {selectedTerm} {selectedYear}. Configure the exam types before generating report cards.
-              </p>
-              <button onClick={() => window.location.href = '/dashboard/admin/exams'} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">Go to Exam Management</button>
-            </div>
           ) : (
             <>
-              <FilterBar
-                selectedClass={selectedClass} setSelectedClass={setSelectedClass} classOptions={classOptions}
-                searchTerm={searchTerm} setSearchTerm={setSearchTerm}
-                selectedTerm={selectedTerm} setSelectedTerm={(v: string) => setSelectedTerm(v as TermName)}
-                selectedYear={selectedYear} setSelectedYear={setSelectedYear}
-                terms={terms} years={years} summary={configSummary}
-                isTeacher={user?.userType === 'teacher'} isMobile={isMobile}
-                configuredExamTypes={configuredExamTypes}
-                onBulkSend={handleBulkSend} isBulkSending={isBulkSending}
-              />
-              {filteredStudents.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                  {filteredStudents.map(student => (
-                    <StudentCard
-                      key={student.studentId}
-                      student={student}
-                      onClick={() => handleViewReport(student.studentId)}
-                      onSendSMS={handleSendSMS}
-                      isSendingSMS={sendingSMS === student.studentId}
-                      smsState={smsResults[student.studentId]}
-                    />
-                  ))}
-                </div>
+              <Filters>
+                <PickList label="Class" className="sm:w-44" value={selectedClass} disabled={user?.userType === 'teacher' && !!selectedClass} onChange={e => setSelectedClass(e.target.value)}>
+                  <option value="" disabled>Choose a class</option>
+                  {classOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </PickList>
+                <PickList label="Term" className="sm:w-28" value={selectedTerm} onChange={e => setSelectedTerm(e.target.value as TermName)}>{terms.map(t => <option key={t} value={t}>{t}</option>)}</PickList>
+                <PickList label="Year" className="sm:w-24" value={selectedYear} onChange={e => setSelectedYear(Number(e.target.value))}>{years.map(y => <option key={y} value={y}>{y}</option>)}</PickList>
+                {selectedClass && <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Find a learner" className="sm:w-60" />}
+              </Filters>
+
+              {!selectedClass ? (
+                <Card className="overflow-hidden">
+                  <CardHead title="Choose a class" hint="See each learner's progress, open a report card, print the class or send results by SMS." />
+                  <div className="flex flex-wrap gap-2 border-t border-slate-100 p-4 sm:px-6 sm:py-5">
+                    {classOptions.map(c => <Btn key={c.id} onClick={() => setSelectedClass(c.id)}>{c.name}</Btn>)}
+                  </div>
+                </Card>
+              ) : noExams ? (
+                <Card><Empty icon={<Calendar size={22} />} title={`No exams configured for ${selectedTerm} ${selectedYear}`} action={<Btn tone="primary" onClick={() => { window.location.href = '/dashboard/admin/exams'; }}>Open Exam Management</Btn>}>Set up the term's tests before making report cards.</Empty></Card>
               ) : (
-                <div className="text-center py-12 bg-white rounded-2xl border border-gray-200">
-                  <FileText size={isMobile ? 24 : 32} className="mx-auto text-gray-400 mb-3" />
-                  <h3 className="text-base font-semibold text-gray-900 mb-1">No students found</h3>
-                  <p className="text-sm text-gray-600">
-                    {searchTerm ? 'No students match your search' : `No progress data available for ${selectedTerm} ${selectedYear}`}
-                  </p>
-                  {searchTerm && <button onClick={() => setSearchTerm('')} className="mt-3 text-xs text-blue-600 hover:text-blue-800 font-medium">Clear search</button>}
-                </div>
+                <Card className="overflow-hidden">
+                  <CardHead
+                    title={classOptions.find(c => c.id === selectedClass)?.name ?? 'Class'}
+                    hint={configSummary && configSummary.total > 0 ? `${configSummary.total} learners, ${configSummary.complete} with all marks in` : undefined}
+                    right={students.length > 0 && (
+                      <>
+                        {configuredExamTypes.length > 0 && <Btn size="sm" onClick={handleBulkSend} disabled={isBulkSending}>{isBulkSending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} {isBulkSending ? 'Sending…' : 'SMS this class'}</Btn>}
+                        <Btn size="sm" busy={isDownloadingMatrix} onClick={handleDownloadClassMatrix}>{!isDownloadingMatrix && <FileSpreadsheet size={15} />} Class matrix</Btn>
+                        <Btn size="sm" tone="primary" busy={isDownloadingAll} onClick={handleDownloadAllReportCards}>{!isDownloadingAll && <Download size={15} />} All report cards</Btn>
+                      </>
+                    )} />
+                  {filteredStudents.length > 0 ? (
+                    <ul className="divide-y divide-slate-100 border-t border-slate-100">
+                      {filteredStudents.map(student => (
+                        <StudentRow
+                          key={student.studentId}
+                          student={student}
+                          onClick={() => handleViewReport(student.studentId)}
+                          onSendSMS={handleSendSMS}
+                          isSendingSMS={sendingSMS === student.studentId}
+                          smsState={smsResults[student.studentId]}
+                        />
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="border-t border-slate-100"><Empty icon={<FileText size={22} />} title={searchTerm ? 'No learner by that name' : 'No results yet'} action={searchTerm ? <Btn onClick={() => setSearchTerm('')}>Clear the search</Btn> : undefined}>{searchTerm ? undefined : `Nothing entered for ${selectedTerm} ${selectedYear}.`}</Empty></div>
+                  )}
+                </Card>
               )}
             </>
           )}
-        </div>
+        </Page>
       </DashboardLayout>
 
       <ReportModal
@@ -1339,4 +1050,4 @@ export default function ReportCards() {
       )}
     </>
   );
-}
+}

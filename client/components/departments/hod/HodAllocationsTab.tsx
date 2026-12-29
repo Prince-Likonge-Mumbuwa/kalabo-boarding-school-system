@@ -9,7 +9,7 @@
 // taught what in earlier terms. Covers / Teaching Practice and Form Teachers
 // stay with the admin.
 import { useMemo, useState } from 'react';
-import { BookOpen, Check, Loader2, ShieldAlert } from 'lucide-react';
+import { BookOpen, Check, Loader2, ShieldAlert } from '@/components/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useSchoolTeachers } from '@/hooks/useSchoolTeachers';
 import { useSlotsForSubjects } from '@/hooks/useDepartments';

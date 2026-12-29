@@ -16,7 +16,7 @@ import {
   Users,
   Calendar,
   RefreshCw,
-} from 'lucide-react';
+} from '@/components/icons';
 
 // ============================================================================
 // TYPES
@@ -221,7 +221,7 @@ export const RiskAnalyticsTab: React.FC<RiskAnalyticsTabProps> = ({
       )}
 
       {/* Controls */}
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <button
           type="button"
           onClick={() => setShowFilters(v => !v)}
@@ -229,8 +229,8 @@ export const RiskAnalyticsTab: React.FC<RiskAnalyticsTabProps> = ({
           aria-expanded={showFilters}
         >
           <div className="flex items-center gap-2">
-            <Filter size={16} className="text-gray-400" />
-            <span className="text-sm font-medium text-gray-700">Filters & Sort</span>
+            <Filter size={16} className="text-slate-400" />
+            <span className="text-sm font-medium text-slate-700">Filters & Sort</span>
           </div>
           <ChevronDown
             size={16}
@@ -243,7 +243,7 @@ export const RiskAnalyticsTab: React.FC<RiskAnalyticsTabProps> = ({
             <select
               value={filter}
               onChange={e => setFilter(e.target.value as RiskFilter)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+              className="px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white"
             >
               <option value="all">All Risk Levels</option>
               <option value="high">High Risk Only</option>
@@ -254,7 +254,7 @@ export const RiskAnalyticsTab: React.FC<RiskAnalyticsTabProps> = ({
             <select
               value={sortBy}
               onChange={e => setSortBy(e.target.value as SortBy)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+              className="px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white"
             >
               <option value="risk">Sort by Risk Level</option>
               <option value="name">Sort by Name</option>
@@ -266,7 +266,7 @@ export const RiskAnalyticsTab: React.FC<RiskAnalyticsTabProps> = ({
               type="button"
               onClick={() => indexQuery.refetch()}
               disabled={indexQuery.isFetching}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 flex items-center gap-2 disabled:opacity-50"
+              className="px-3 py-2 border border-slate-200 rounded-xl text-sm hover:bg-slate-50 flex items-center gap-2 disabled:opacity-50"
             >
               <RefreshCw
                 size={14}
@@ -279,7 +279,7 @@ export const RiskAnalyticsTab: React.FC<RiskAnalyticsTabProps> = ({
               type="button"
               onClick={handleExport}
               disabled={filteredAndSorted.length === 0}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 sm:ml-auto"
+              className="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 sm:ml-auto"
             >
               <Download size={16} />
               <span>Export</span>
@@ -291,23 +291,23 @@ export const RiskAnalyticsTab: React.FC<RiskAnalyticsTabProps> = ({
       {/* Results summary */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Users size={16} className="text-gray-400" />
-          <span className="text-sm text-gray-600">
+          <Users size={16} className="text-slate-400" />
+          <span className="text-sm text-slate-600">
             Showing <strong>{filteredAndSorted.length}</strong> of{' '}
             <strong>{indexes.length}</strong> students
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <Calendar size={16} className="text-gray-400" />
-          <span className="text-sm text-gray-600">Last 30 days</span>
+          <Calendar size={16} className="text-slate-400" />
+          <span className="text-sm text-slate-600">Last 30 days</span>
         </div>
       </div>
 
       {/* Grid */}
       {indexQuery.isLoading ? (
-        <div className="flex flex-col items-center justify-center py-12 bg-white rounded-xl border border-gray-200">
+        <div className="flex flex-col items-center justify-center py-12 bg-white rounded-2xl border border-slate-200">
           <Loader2 size={32} className="animate-spin text-blue-600 mb-3" />
-          <p className="text-sm text-gray-600">Loading risk analytics…</p>
+          <p className="text-sm text-slate-600">Loading risk analytics…</p>
         </div>
       ) : indexQuery.isError ? (
         <div className="text-center py-12 bg-red-50 rounded-xl border border-red-200">
@@ -334,25 +334,25 @@ export const RiskAnalyticsTab: React.FC<RiskAnalyticsTabProps> = ({
           ))}
         </div>
       ) : indexes.length === 0 ? (
-        <div className="text-center py-12 bg-gray-50 rounded-xl border border-gray-200">
-          <BarChart3 size={32} className="text-gray-400 mx-auto mb-2" />
-          <p className="text-gray-600 font-medium">No attendance index for this class yet</p>
-          <p className="text-sm text-gray-500 mt-1">
+        <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-200">
+          <BarChart3 size={32} className="text-slate-400 mx-auto mb-2" />
+          <p className="text-slate-600 font-medium">No attendance index for this class yet</p>
+          <p className="text-sm text-slate-500 mt-1">
             The index is rebuilt nightly. Check back tomorrow, or refresh if you expect data.
           </p>
         </div>
       ) : (
-        <div className="text-center py-12 bg-gray-50 rounded-xl border border-gray-200">
-          <BarChart3 size={32} className="text-gray-400 mx-auto mb-2" />
-          <p className="text-gray-600 font-medium">No students match the selected filter</p>
-          <p className="text-sm text-gray-500 mt-1">
+        <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-200">
+          <BarChart3 size={32} className="text-slate-400 mx-auto mb-2" />
+          <p className="text-slate-600 font-medium">No students match the selected filter</p>
+          <p className="text-sm text-slate-500 mt-1">
             Try adjusting your filters
           </p>
         </div>
       )}
 
       {teacherName && (
-        <div className="text-xs text-gray-400 text-right pt-2">
+        <div className="text-xs text-slate-400 text-right pt-2">
           Analyzed by {teacherName} · {new Date().toLocaleDateString()}
         </div>
       )}

@@ -20,7 +20,7 @@ export function AssetsTab({ assets, role, actor }: { assets: FleetAsset[]; role:
   return (
     <div className="space-y-4">
       {role === 'officer' && (
-        <form className="bg-white border border-gray-200 rounded-xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e => { e.preventDefault(); add.mutate(); }}>
+        <form className="bg-white border border-slate-200 rounded-2xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e => { e.preventDefault(); add.mutate(); }}>
           <Field label="Kind">
             <select className={inputCls} value={f.kind} onChange={set('kind')}><option value="vehicle">Vehicle</option><option value="genset">Genset</option></select>
           </Field>
@@ -34,13 +34,13 @@ export function AssetsTab({ assets, role, actor }: { assets: FleetAsset[]; role:
           </div>
         </form>
       )}
-      <ul className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
-        {assets.length === 0 && <li className="p-4 text-sm text-gray-600">Nothing added yet.{role === 'admin' ? ' The transport officer adds the vehicle and the genset.' : ''}</li>}
+      <ul className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100">
+        {assets.length === 0 && <li className="p-4 text-sm text-slate-600">Nothing added yet.{role === 'admin' ? ' The transport officer adds the vehicle and the genset.' : ''}</li>}
         {assets.map(a => (
           <li key={a.id} className="p-3 flex flex-wrap items-center gap-3 text-sm">
             <span className="font-medium text-gray-900">{a.name}</span>
-            <span className="text-gray-600">{a.kind === 'vehicle' ? `GRZ ${a.regNo ?? ''}` : 'Genset'} · {a.meter}</span>
-            {!a.active && <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">Switched off</span>}
+            <span className="text-slate-600">{a.kind === 'vehicle' ? `GRZ ${a.regNo ?? ''}` : 'Genset'} · {a.meter}</span>
+            {!a.active && <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Switched off</span>}
             {role === 'officer' && <button className={`${btnGhost} ml-auto`} onClick={() => toggle.mutate(a)}>{a.active ? 'Switch off' : 'Switch on'}</button>}
           </li>
         ))}

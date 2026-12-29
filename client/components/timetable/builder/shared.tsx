@@ -1,6 +1,6 @@
 // Shared bits of the timetable builder.
 import { createContext, useContext, type ReactNode } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2 } from '@/components/icons';
 import type { TermName } from '@/utils/academicTerm';
 import type { GeneratorInputs } from '@/services/timetableGenerator/service';
 import type { Actor } from '@/services/departmentService';
@@ -24,9 +24,9 @@ export const useBuilder = () => {
 
 export function Card({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-xl border border-gray-200 bg-white', className)}>
+    <section className={cn('rounded-2xl border border-slate-200 bg-white', className)}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-2.5 sm:px-4">
           {title && <h3 className="text-sm font-semibold text-gray-900">{title}</h3>}
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
@@ -71,9 +71,9 @@ export function Btn({
 }) {
   const v = {
     primary: 'bg-blue-600 text-white hover:bg-blue-700 border-blue-600',
-    secondary: 'bg-white text-gray-800 hover:bg-gray-50 border-gray-300',
+    secondary: 'bg-white text-slate-800 hover:bg-slate-50 border-slate-200',
     danger: 'bg-white text-red-700 hover:bg-red-50 border-red-300',
-    ghost: 'bg-transparent text-gray-700 hover:bg-gray-100 border-transparent',
+    ghost: 'bg-transparent text-slate-700 hover:bg-slate-100 border-transparent',
   }[variant];
   return (
     <button

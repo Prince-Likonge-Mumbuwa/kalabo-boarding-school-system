@@ -1,5 +1,5 @@
 // @/components/EditClassModal.tsx
-import { X, Loader2, AlertCircle, Save } from 'lucide-react';
+import { X, Loader2, AlertCircle, Save } from '@/components/icons';
 import { useState, useEffect } from 'react';
 import { Class } from '@/types/school';
 
@@ -156,12 +156,12 @@ export const EditClassModal = ({
       {/* Modal */}
       <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[95vh] overflow-y-auto animate-in fade-in zoom-in duration-200">
         {/* Header */}
-        <div className="flex justify-between items-center p-5 sm:p-6 border-b border-gray-200 sticky top-0 bg-white rounded-t-2xl z-10">
+        <div className="flex justify-between items-center p-5 sm:p-6 border-b border-slate-200 sticky top-0 bg-white rounded-t-2xl z-10">
           <div>
             <h3 id="edit-class-title" className="text-lg font-semibold text-gray-900">
               Edit Class
             </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Update the class details below
             </p>
           </div>
@@ -169,7 +169,7 @@ export const EditClassModal = ({
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+            className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
             aria-label="Close"
           >
             <X size={20} />
@@ -193,7 +193,7 @@ export const EditClassModal = ({
 
           {/* Type Selection */}
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-slate-700 mb-2">
               Class Type
             </label>
             <div className="flex gap-3">
@@ -204,7 +204,7 @@ export const EditClassModal = ({
                 className={`flex-1 py-2.5 rounded-lg border transition-colors text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 disabled:opacity-50 ${
                   type === 'grade'
                     ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
-                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
                 Grade
@@ -213,10 +213,10 @@ export const EditClassModal = ({
                 type="button"
                 onClick={() => setType('form')}
                 disabled={isLoading}
-                className={`flex-1 py-2.5 rounded-lg border transition-colors text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-1 disabled:opacity-50 ${
+                className={`flex-1 py-2.5 rounded-lg border transition-colors text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 disabled:opacity-50 ${
                   type === 'form'
-                    ? 'bg-purple-600 text-white border-purple-600 hover:bg-purple-700'
-                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                    ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
                 Form
@@ -229,7 +229,7 @@ export const EditClassModal = ({
             <div>
               <label
                 htmlFor="edit-class-level"
-                className="block text-sm font-medium text-gray-700 mb-2"
+                className="block text-sm font-medium text-slate-700 mb-2"
               >
                 Level
               </label>
@@ -239,7 +239,7 @@ export const EditClassModal = ({
                 onChange={(e) => setLevel(parseInt(e.target.value, 10))}
                 disabled={isLoading}
                 className={`w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50 ${
-                  fieldErrors.level ? 'border-red-300' : 'border-gray-300'
+                  fieldErrors.level ? 'border-red-300' : 'border-slate-200'
                 }`}
               >
                 {levelOptions.map((l) => (
@@ -256,7 +256,7 @@ export const EditClassModal = ({
             <div>
               <label
                 htmlFor="edit-class-section"
-                className="block text-sm font-medium text-gray-700 mb-2"
+                className="block text-sm font-medium text-slate-700 mb-2"
               >
                 Section
               </label>
@@ -266,7 +266,7 @@ export const EditClassModal = ({
                 onChange={(e) => setSection(e.target.value)}
                 disabled={isLoading}
                 className={`w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50 ${
-                  fieldErrors.section ? 'border-red-300' : 'border-gray-300'
+                  fieldErrors.section ? 'border-red-300' : 'border-slate-200'
                 }`}
               >
                 {SECTIONS.map((s) => (
@@ -285,7 +285,7 @@ export const EditClassModal = ({
           <div className="mb-4">
             <label
               htmlFor="edit-class-name"
-              className="block text-sm font-medium text-gray-700 mb-2"
+              className="block text-sm font-medium text-slate-700 mb-2"
             >
               Class Name
             </label>
@@ -297,10 +297,10 @@ export const EditClassModal = ({
               disabled={isLoading}
               placeholder={generateNamePreview()}
               className={`w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50 ${
-                fieldErrors.name ? 'border-red-300' : 'border-gray-300'
+                fieldErrors.name ? 'border-red-300' : 'border-slate-200'
               }`}
             />
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-slate-500">
               Leave as-is to keep the preview name, or type a custom name.
             </p>
             {fieldErrors.name && (
@@ -312,7 +312,7 @@ export const EditClassModal = ({
           <div className="mb-4">
             <label
               htmlFor="edit-class-year"
-              className="block text-sm font-medium text-gray-700 mb-2"
+              className="block text-sm font-medium text-slate-700 mb-2"
             >
               Academic Year
             </label>
@@ -334,7 +334,7 @@ export const EditClassModal = ({
               max={MAX_YEAR}
               disabled={isLoading}
               className={`w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50 ${
-                fieldErrors.year ? 'border-red-300' : 'border-gray-300'
+                fieldErrors.year ? 'border-red-300' : 'border-slate-200'
               }`}
             />
             {fieldErrors.year && (
@@ -350,11 +350,11 @@ export const EditClassModal = ({
                 checked={isActive}
                 onChange={(e) => setIsActive(e.target.checked)}
                 disabled={isLoading}
-                className="mt-0.5 w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 disabled:opacity-50"
+                className="mt-0.5 w-4 h-4 text-blue-600 border-slate-200 rounded focus:ring-blue-500 disabled:opacity-50"
               />
               <div>
-                <span className="text-sm font-medium text-gray-700">Active Class</span>
-                <p className="text-xs text-gray-500">
+                <span className="text-sm font-medium text-slate-700">Active Class</span>
+                <p className="text-xs text-slate-500">
                   Inactive classes are hidden from most views
                 </p>
               </div>
@@ -367,14 +367,14 @@ export const EditClassModal = ({
               type="button"
               onClick={onClose}
               disabled={isLoading}
-              className="flex-1 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 font-medium"
+              className="flex-1 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-50 font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="flex-1 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 font-medium flex items-center justify-center gap-2"
+              className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-50 font-semibold flex items-center justify-center gap-2"
             >
               {isLoading ? (
                 <>

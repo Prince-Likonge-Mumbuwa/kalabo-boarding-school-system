@@ -19,7 +19,7 @@
 
 import { lazy } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, CalendarCheck, CalendarRange, Clock, ScanFace, Search, Settings as SettingsIcon } from 'lucide-react';
+import { Calendar, CalendarCheck, CalendarRange, Clock, ScanFace, Search, Settings as SettingsIcon } from '@/components/icons';
 import { TabbedWorkspace, type WorkspaceTab } from '@/components/workspace/TabbedWorkspace';
 
 const AttendanceOverview = lazy(() => import('../AttendanceOverview'));
@@ -60,7 +60,7 @@ export default function AttendanceTimetableWorkspace() {
       actions={
         <Link
           to="/dashboard/admin/timetable-data-check"
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 text-sm text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
           <Search size={15} aria-hidden="true" /> Data check
         </Link>

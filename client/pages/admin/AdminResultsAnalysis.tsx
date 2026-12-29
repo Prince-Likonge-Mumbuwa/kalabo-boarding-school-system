@@ -2,7 +2,9 @@
 
 import { SCHOOL_NAME_CAPS } from '@/lib/school';
 import { DashboardLayout } from '@/components/DashboardLayout';
-import { useEmbedded } from '@/components/workspace/embedded';
+import { Btn, Card, CardHead, Empty, Page, PageHead, PageSkeleton, PickList, plural, StatCard, StatRow, table } from '@/components/admin/kit';
+import { cn } from '@/lib/utils';
+import { Link } from 'react-router-dom';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useResultsAnalytics } from '@/hooks/useResults';
 import { activeExamsFor, pickTermConfig, gradeForPercentage, isFailGrade, isQuantityGrade } from '@/services/resultsGrid';
@@ -10,29 +12,7 @@ import { getCurrentAcademicTerm, type TermName } from '@/utils/academicTerm';
 import { useExamConfig } from '@/hooks/useExamConfig';
 import { useSchoolClasses } from '@/hooks/useSchoolClasses';
 import { useSchoolLearners } from '@/hooks/useSchoolLearners';
-import { useAuth } from '@/hooks/useAuth';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
-import {
-  Filter,
-  TrendingUp,
-  TrendingDown,
-  Download,
-  ChevronDown,
-  ChevronUp,
-  RefreshCw,
-  Loader2,
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
-  GraduationCap,
-  Users,
-  Target,
-  School,
-  BookOpen,
-  Eye,
-  FileText,
-  Calendar
-} from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle2, Download, FileText, GraduationCap, Loader2, RefreshCw, Target, Users, XCircle } from 'lucide-react';
 import { StudentResult } from '@/services/resultsService';
 import { Learner } from '@/types/school';
 
@@ -171,259 +151,40 @@ const Notification = ({
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-gray-900">{message}</p>
           {description && (
-            <p className="text-xs text-gray-600 mt-1">{description}</p>
+            <p className="text-xs text-slate-600 mt-1">{description}</p>
           )}
         </div>
         <button
           onClick={onClose}
           className="flex-shrink-0 ml-2 p-1 hover:bg-white/50 rounded-lg transition-colors"
         >
-          <XCircle size={16} className="text-gray-400 hover:text-gray-600" />
+          <XCircle size={16} className="text-slate-400 hover:text-slate-600" />
         </button>
       </div>
     </div>
   );
 };
 
-// ==================== STAT CARD COMPONENT ====================
-const StatCard = ({ 
-  title, 
-  value, 
-  subValue, 
-  icon: Icon, 
-  trend,
-  color = 'blue'
-}: { 
-  title: string;
-  value: string;
-  subValue: string;
-  icon: React.ElementType;
-  trend?: { value: string; direction: 'up' | 'down' | 'stable' };
-  color?: 'blue' | 'green' | 'amber' | 'rose' | 'purple';
-}) => {
-  const colors = {
-    blue: 'bg-blue-50 text-blue-700 border-blue-200',
-    green: 'bg-green-50 text-green-700 border-green-200',
-    amber: 'bg-amber-50 text-amber-700 border-amber-200',
-    rose: 'bg-rose-50 text-rose-700 border-rose-200',
-    purple: 'bg-purple-50 text-purple-700 border-purple-200'
-  };
+// ==================== SMALL PARTS ====================
 
-  const trendColors = {
-    up: 'text-green-600',
-    down: 'text-rose-600',
-    stable: 'text-gray-600'
-  };
+const GRADE_COLOURS = ['', 'bg-emerald-600', 'bg-emerald-500', 'bg-blue-600', 'bg-blue-500', 'bg-amber-500', 'bg-amber-500', 'bg-orange-500', 'bg-orange-500', 'bg-red-500'];
+const GradeBadge = ({ grade }: { grade: number }) => (
+  <span className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-[13px] font-bold text-white ${GRADE_COLOURS[grade] ?? GRADE_COLOURS[9]}`}>{grade}</span>
+);
 
-  return (
-    <div className={`rounded-xl border p-4 sm:p-5 ${colors[color]} transition-all hover:shadow-md h-full`}>
-      <div className="flex items-start justify-between">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs sm:text-sm font-medium opacity-80 truncate">{title}</p>
-          <p className="text-xl sm:text-2xl lg:text-3xl font-bold mt-1 truncate">{value}</p>
-          <p className="text-[10px] sm:text-xs mt-1 opacity-70 truncate">{subValue}</p>
-        </div>
-        <div className="p-2 sm:p-3 bg-white/50 rounded-lg ml-2 flex-shrink-0">
-          <Icon size={20} className="sm:w-6 sm:h-6 opacity-80" />
-        </div>
-      </div>
-      {trend && (
-        <div className="mt-2 sm:mt-3 flex items-center gap-1 text-[10px] sm:text-xs flex-wrap">
-          {trend.direction === 'up' && <TrendingUp size={12} className="sm:w-3.5 sm:h-3.5 text-green-600 flex-shrink-0" />}
-          {trend.direction === 'down' && <TrendingDown size={12} className="sm:w-3.5 sm:h-3.5 text-rose-600 flex-shrink-0" />}
-          {trend.direction === 'stable' && <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-gray-400 flex-shrink-0"></span>}
-          <span className={`truncate ${trendColors[trend.direction]}`}>{trend.value}</span>
-          <span className="opacity-60 hidden sm:inline">vs last term</span>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// ==================== GRADE BADGE ====================
-const GradeBadge = ({ grade, size = 'md', showLabel = false }: { grade: number; size?: 'sm' | 'md' | 'lg'; showLabel?: boolean }) => {
-  const getGradeInfo = (grade: number) => {
-    if (grade <= 2) return { color: 'bg-emerald-500', label: 'Distinction' };
-    if (grade <= 4) return { color: 'bg-blue-500', label: 'Merit' };
-    if (grade <= 6) return { color: 'bg-amber-500', label: 'Credit' };
-    if (grade <= 8) return { color: 'bg-orange-500', label: 'Satisfactory' }; // Grades 7-8
-    return { color: 'bg-rose-500', label: 'Fail' }; // Grade 9 only
-  };
-
-  const { color, label } = getGradeInfo(grade);
-  
-  const sizes = {
-    sm: 'px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs',
-    md: 'px-2 sm:px-3 py-1 text-xs sm:text-sm',
-    lg: 'px-3 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base'
-  };
-
-  return (
-    <div className="flex items-center gap-1 sm:gap-2">
-      <span className={`${sizes[size]} ${color} text-white font-bold rounded-lg shadow-sm inline-block whitespace-nowrap`}>
-        {grade}
-      </span>
-      {showLabel && <span className="text-[10px] sm:text-xs text-gray-600 truncate">{label}</span>}
-    </div>
-  );
-};
-
-// ==================== MOBILE CARD FOR GRADE DISTRIBUTION ====================
-const GradeDistributionMobileCard = ({ distribution }: { distribution: GradeDistribution[] }) => {
-  return (
-    <div className="sm:hidden space-y-3">
-      {distribution.map((grade) => (
-        <div key={grade.grade} className="bg-white rounded-lg border border-gray-200 p-3">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <GradeBadge grade={grade.grade} size="sm" />
-              <span className="text-xs capitalize text-gray-600">{grade.passStatus}</span>
-            </div>
-            <span className="text-sm font-semibold text-gray-900">{grade.percentage}%</span>
-          </div>
-          
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div>
-              <div className="text-base font-semibold text-blue-600">{grade.boys}</div>
-              <div className="text-[10px] text-gray-500">Boys</div>
-            </div>
-            <div>
-              <div className="text-base font-semibold text-rose-600">{grade.girls}</div>
-              <div className="text-[10px] text-gray-500">Girls</div>
-            </div>
-            <div>
-              <div className="text-base font-semibold text-gray-900">{grade.total}</div>
-              <div className="text-[10px] text-gray-500">Total</div>
-            </div>
-          </div>
-          
-          <div className="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-            <div 
-              className="h-full bg-blue-500 rounded-full"
-              style={{ width: `${grade.percentage}%` }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-// ==================== MOBILE CARD FOR CLASS PERFORMANCE ====================
-const ClassPerformanceMobileCard = ({ classes }: { classes: ClassPerformance[] }) => {
-  return (
-    <div className="sm:hidden space-y-3">
-      {classes.map((cls) => {
-        const topGrade = cls.gradeDistribution.length > 0 
-          ? cls.gradeDistribution.reduce((min, g) => g.grade < min.grade ? g : min).grade
-          : 9;
-        
-        return (
-          <div key={cls.classId} className="bg-white rounded-lg border border-gray-200 p-3">
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-sm font-semibold text-gray-900 truncate max-w-[150px]">{cls.className}</h4>
-              <GradeBadge grade={topGrade} size="sm" />
-            </div>
-            
-            <div className="grid grid-cols-2 gap-3 mb-2">
-              <div>
-                <div className="text-xs text-gray-500">Students</div>
-                <div className="flex items-center gap-1">
-                  <span className="text-base font-semibold text-gray-900">{cls.candidates.total}</span>
-                  <span className="text-[10px]">
-                    <span className="text-blue-600">B:{cls.candidates.boys}</span>
-                    <span className="text-gray-400 mx-0.5">/</span>
-                    <span className="text-rose-600">G:{cls.candidates.girls}</span>
-                  </span>
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-gray-500">Quality</div>
-                <span className={`text-base font-semibold ${
-                  cls.performance.quality.percentage >= 70 ? 'text-green-600' :
-                  cls.performance.quality.percentage >= 50 ? 'text-amber-600' : 'text-rose-600'
-                }`}>
-                  {cls.performance.quality.percentage}%
-                </span>
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <div className="text-xs text-gray-500">Quantity</div>
-                <span className="text-base font-semibold text-blue-600">
-                  {cls.performance.quantity.percentage}%
-                </span>
-              </div>
-              <div>
-                <div className="text-xs text-gray-500">Fail</div>
-                <span className={`text-base font-semibold ${
-                  cls.performance.fail.percentage <= 5 ? 'text-green-600' :
-                  cls.performance.fail.percentage <= 10 ? 'text-amber-600' : 'text-rose-600'
-                }`}>
-                  {cls.performance.fail.percentage}%
-                </span>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-};
-
-// ==================== MOBILE CARD FOR SUBJECT PERFORMANCE ====================
-const SubjectPerformanceMobileCard = ({ subjects }: { subjects: SubjectPerformance[] }) => {
-  return (
-    <div className="sm:hidden space-y-3">
-      {subjects.map((subject) => (
-        <div key={subject.subject} className="bg-white rounded-lg border border-gray-200 p-3">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex-1 min-w-0">
-              <h4 className="text-sm font-semibold text-gray-900 truncate">{subject.subject}</h4>
-              <p className="text-[10px] text-gray-500 truncate">{subject.teacher}</p>
-            </div>
-            <GradeBadge grade={Math.round(subject.averageGrade)} size="sm" />
-          </div>
-          
-          <div className="grid grid-cols-4 gap-1 text-center mb-2">
-            <div>
-              <div className="text-xs font-semibold text-gray-900">{subject.classCount}</div>
-              <div className="text-[8px] text-gray-500">Classes</div>
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-gray-900">{subject.studentCount}</div>
-              <div className="text-[8px] text-gray-500">Students</div>
-            </div>
-            <div>
-              <div className={`text-xs font-semibold ${
-                subject.qualityRate >= 70 ? 'text-green-600' :
-                subject.qualityRate >= 50 ? 'text-amber-600' : 'text-rose-600'
-              }`}>
-                {subject.qualityRate}%
-              </div>
-              <div className="text-[8px] text-gray-500">Quality</div>
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-blue-600">{subject.quantityRate}%</div>
-              <div className="text-[8px] text-gray-500">Qty</div>
-            </div>
-          </div>
-          
-          <div className="flex items-center justify-between text-[10px]">
-            <span className="text-gray-500">Fail rate:</span>
-            <span className={`font-semibold ${
-              subject.failRate <= 5 ? 'text-green-600' :
-              subject.failRate <= 10 ? 'text-amber-600' : 'text-rose-600'
-            }`}>
-              {subject.failRate}%
-            </span>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
+/** One bar of 100%: quality (grades 1–2), quantity (3–8) and fail (9). */
+const PassBar = ({ quality, quantity, fail }: { quality: number; quantity: number; fail: number }) => (
+  <span className="flex h-2 w-full gap-[2px] overflow-hidden rounded-full bg-slate-100" title={`Quality ${quality}%, quantity ${quantity}%, fail ${fail}%`}>
+    <span className="bg-emerald-500" style={{ width: `${quality}%` }} /><span className="bg-blue-500" style={{ width: `${quantity}%` }} /><span className="bg-red-500" style={{ width: `${fail}%` }} />
+  </span>
+);
+const PassKey = () => (
+  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-slate-600">
+    {[['Quality, grades 1–2', 'bg-emerald-500'], ['Quantity, grades 3–8', 'bg-blue-500'], ['Fail, grade 9', 'bg-red-500']].map(([name, colour]) => <span key={name} className="inline-flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-sm ${colour}`} />{name}</span>)}
+  </div>
+);
+/** Fail rates stand out only when they are high. */
+const failTone = (rate: number) => (rate > 10 ? 'font-semibold text-red-700' : rate > 5 ? 'font-semibold text-amber-700' : 'text-slate-700');
 
 // ==================== HELPER FUNCTIONS ====================
 
@@ -462,11 +223,6 @@ const calculateStudentSubjectAverageGrade = (
 
 // ==================== MAIN COMPONENT ====================
 export default function AdminResultsAnalysis() {
-  // As a tab of "Results & SBA" the workspace shows the page title.
-  const embedded = useEmbedded();
-  const { user } = useAuth();
-  const isUserAdmin = user?.userType === 'admin';
-  const isMobile = useMediaQuery('(max-width: 768px)');
   
   // State for notifications
   const [notifications, setNotifications] = useState<Array<{
@@ -481,9 +237,7 @@ export default function AdminResultsAnalysis() {
   // Opens on the current academic term (was fixed to Term 1 2026).
   const [selectedTerm, setSelectedTerm] = useState<TermName>(() => getCurrentAcademicTerm().term);
   const [selectedYear, setSelectedYear] = useState<number>(() => getCurrentAcademicTerm().year);
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [showDebug, setShowDebug] = useState(false);
 
   // Get classes for filter
   const { classes, isLoading: classesLoading } = useSchoolClasses({ isActive: true });
@@ -1156,12 +910,6 @@ export default function AdminResultsAnalysis() {
     if (type === 'class') setSelectedClass(value as string);
     if (type === 'term') setSelectedTerm(value as TermName);
     if (type === 'year') setSelectedYear(value as number);
-    
-    showNotification(
-      'info',
-      'Updating results...',
-      `Showing data for ${type === 'class' ? (value === 'all' ? 'all classes' : value) : selectedTerm}`
-    );
   };
 
   // Handle refresh
@@ -1184,583 +932,139 @@ export default function AdminResultsAnalysis() {
 
   // Check if exams are configured
   const hasExamsConfigured = configuredExamTypes.length > 0;
-  const noExamsConfigured = hasExamsConfigured === false && (selectedClass !== 'all' || selectedTerm !== 'Term 1');
 
-  // Loading states
-  if (isLoading || classesLoading || learnersLoading || loadingExamConfig) {
-    return (
-      <DashboardLayout activeTab="results">
-        <div className="min-h-screen bg-gray-50 p-3 sm:p-6 lg:p-8">
-          <div className="animate-pulse space-y-4 sm:space-y-6">
-            <div className="h-6 sm:h-8 bg-gray-200 rounded w-48 sm:w-64"></div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
-              {[1,2,3,4].map(i => (
-                <div key={i} className="h-24 sm:h-32 bg-gray-100 rounded-xl"></div>
-              ))}
-            </div>
-            <div className="h-64 sm:h-96 bg-gray-100 rounded-xl"></div>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
+  const testNames = configuredExamTypes.map(t => (t === 'week4' ? 'Week 4' : t === 'week8' ? 'Week 8' : 'End of Term'));
+  const boysTotal = gradeDistribution.reduce((sum, g) => sum + g.boys, 0);
+  const girlsTotal = gradeDistribution.reduce((sum, g) => sum + g.girls, 0);
+  const largestGrade = Math.max(1, ...gradeDistribution.map(g => g.total));
 
   return (
     <DashboardLayout activeTab="results">
-      <div className="min-h-screen bg-gray-50 p-3 sm:p-6 lg:p-8">
-        
-        {/* Notifications */}
-        <div className="fixed top-4 right-4 z-50 space-y-2 max-w-[90vw] sm:max-w-md">
-          {notifications.map(notification => (
-            <Notification
-              key={notification.id}
-              type={notification.type}
-              message={notification.message}
-              description={notification.description}
-              onClose={() => removeNotification(notification.id)}
-            />
-          ))}
-        </div>
-
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-            <div className="min-w-0">
-              {!embedded && (
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 tracking-tight truncate">
-                  School Results Analysis
-                </h1>
-              )}
-              <p className="text-xs sm:text-sm text-gray-600 mt-1 flex items-center gap-1 sm:gap-2 flex-wrap">
-                <School size={14} className="text-gray-400 flex-shrink-0" />
-                <span className="truncate">Average of All Configured Tests • {selectedTerm} {selectedYear}</span>
-                {hasExamsConfigured && (
-                  <span className="inline-flex items-center gap-1 text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full text-[10px] sm:text-xs whitespace-nowrap">
-                    <Calendar size={10} />
-                    {configuredExamTypes.length} exam{configuredExamTypes.length !== 1 ? 's' : ''}
-                  </span>
-                )}
-                {isFetching && (
-                  <span className="inline-flex items-center gap-1 text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full text-[10px] sm:text-xs whitespace-nowrap">
-                    <Loader2 size={10} className="animate-spin" />
-                    updating
-                  </span>
-                )}
-              </p>
-            </div>
-            
-            {/* Action Buttons */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-              <button
-                onClick={handleDownloadPDF}
-                disabled={studentSubjectAverages.size === 0 || isFetching || isDownloading || !hasExamsConfigured}
-                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm whitespace-nowrap"
-              >
-                {isDownloading ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : (
-                  <Download size={16} />
-                )}
-                <span className="hidden sm:inline">
-                  {isDownloading ? 'Generating...' : 'Download PDF'}
-                </span>
-                <span className="sm:hidden">
-                  PDF
-                </span>
-              </button>
-              
-              <button
-                onClick={handleRefresh}
-                disabled={isFetching}
-                className="p-2 sm:p-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors"
-                title="Refresh"
-              >
-                <RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />
-              </button>
-
-              {/* Debug toggle button */}
-              <button
-                onClick={() => setShowDebug(!showDebug)}
-                className={`p-2 sm:p-2.5 border rounded-xl transition-colors ${
-                  showDebug 
-                    ? 'bg-blue-100 border-blue-300 text-blue-700' 
-                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                }`}
-                title="Toggle Debug"
-              >
-                <Eye size={16} />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* ==================== UPDATED SCHOOL OVERVIEW STATS ==================== */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 lg:gap-4 mb-4 sm:mb-6 lg:mb-8">
-          <StatCard
-            title="Total Students"
-            value={schoolMetrics.totalStudents.toString()}
-            subValue={`Across ${schoolMetrics.classesCount} classes`}
-            icon={Users}
-            color="blue"
+      {/* Notifications */}
+      <div className="fixed right-4 top-4 z-50 max-w-[90vw] space-y-2 sm:max-w-md">
+        {notifications.map(notification => (
+          <Notification
+            key={notification.id}
+            type={notification.type}
+            message={notification.message}
+            description={notification.description}
+            onClose={() => removeNotification(notification.id)}
           />
-          <StatCard
-            title="Quality Pass"
-            value={`${schoolMetrics.qualityRate}%`}
-            subValue={`Grades 1-2 (Distinction)`}
-            icon={Target}
-            color="green"
-          />
-          <StatCard
-            title="Quantity Pass"
-            value={`${schoolMetrics.quantityRate}%`}
-            subValue={`Grades 3-8`}
-            icon={GraduationCap}
-            color="amber"
-          />
-          <StatCard
-            title="Fail Rate"
-            value={`${schoolMetrics.failRate}%`}
-            subValue={`Grade 9 (0-39%)`}
-            icon={AlertCircle}
-            color="rose"
-          />
-        </div>
+        ))}
+      </div>
 
-        {/* Filters */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            
-            {/* Mobile Filter Toggle */}
-            <button
-              onClick={() => setShowMobileFilters(!showMobileFilters)}
-              className="w-full flex items-center justify-between p-3 sm:p-4 bg-white sm:hidden"
-            >
-              <div className="flex items-center gap-2">
-                <Filter size={16} className="text-gray-400" />
-                <span className="text-sm font-medium text-gray-700 truncate max-w-[200px]">
-                  {selectedClass !== 'all' 
-                    ? `Class: ${classes.find(c => c.id === selectedClass)?.name || selectedClass}` 
-                    : 'All Classes'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                {selectedClass !== 'all' && (
-                  <span className="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                )}
-                <ChevronDown 
-                  size={16} 
-                  className={`text-gray-500 transition-transform duration-200 ${showMobileFilters ? 'rotate-180' : ''}`} 
-                />
-              </div>
-            </button>
+      <Page>
+        <PageHead title="School Results Analysis" about={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><strong className="font-semibold text-slate-900">{selectedTerm} {selectedYear}</strong>{hasExamsConfigured && `Average of ${testNames.join(', ')}`}{isFetching && <span className="inline-flex items-center gap-1.5 text-[13px] text-blue-700"><Loader2 size={13} className="animate-spin" /> updating</span>}</span>}>
+          <PickList label="Class" className="w-full sm:w-44" value={selectedClass} onChange={(e) => handleFilterChange('class', e.target.value)}>
+            <option value="all">All classes</option>
+            {classes.map(cls => <option key={cls.id} value={cls.id}>{cls.name} ({cls.students})</option>)}
+          </PickList>
+          <PickList label="Term" className="w-28" value={selectedTerm} onChange={(e) => handleFilterChange('term', e.target.value)}>
+            <option value="Term 1">Term 1</option>
+            <option value="Term 2">Term 2</option>
+            <option value="Term 3">Term 3</option>
+          </PickList>
+          <PickList label="Year" className="w-24" value={selectedYear} onChange={(e) => handleFilterChange('year', Number(e.target.value))}>
+            {years.map(year => <option key={year} value={year}>{year}</option>)}
+          </PickList>
+          <Btn className="h-11 w-11 px-0" aria-label="Refresh" title="Refresh" onClick={handleRefresh} disabled={isFetching}><RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} /></Btn>
+          <Btn tone="primary" className="h-11" busy={isDownloading} onClick={handleDownloadPDF} disabled={studentSubjectAverages.size === 0 || isFetching || !hasExamsConfigured}>{!isDownloading && <Download size={16} />} Download PDF</Btn>
+        </PageHead>
 
-            {/* Filter Content */}
-            <div className={`p-3 sm:p-4 lg:p-6 ${showMobileFilters ? 'block' : 'hidden sm:block'}`}>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 sm:p-2 bg-blue-50 rounded-lg">
-                    <Filter size={14} className="text-blue-600" />
-                  </div>
-                  <span className="text-xs sm:text-sm font-medium text-gray-700 whitespace-nowrap">Filter by:</span>
-                </div>
-                
-                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 flex-1">
-                  {/* Class Filter */}
-                  <div className="relative flex-1">
-                    <select
-                      value={selectedClass}
-                      onChange={(e) => handleFilterChange('class', e.target.value)}
-                      className="w-full px-3 sm:px-4 py-2 sm:py-2.5 border border-gray-300 rounded-lg sm:rounded-xl
-                               focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                               appearance-none bg-white cursor-pointer text-xs sm:text-sm
-                               hover:border-gray-400 transition-colors pr-8"
-                    >
-                      <option value="all">All Classes</option>
-                      {classes.map(cls => (
-                        <option key={cls.id} value={cls.id}>
-                          {cls.name} • Year {cls.year} • {cls.students} students
-                        </option>
-                      ))}
-                    </select>
-                    <div className="absolute right-2 sm:right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                      <ChevronDown size={14} className="text-gray-400" />
-                    </div>
-                  </div>
+        {isLoading || classesLoading || learnersLoading || loadingExamConfig ? (
+          <PageSkeleton />
+        ) : !hasExamsConfigured ? (
+          <Card><Empty icon={<Calendar size={22} />} title={`No exams configured for ${selectedTerm} ${selectedYear}`} action={<Link to="/dashboard/admin/exams" className="inline-flex h-10 items-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">Open Exam Management</Link>}>Set up this term's tests to see its results.</Empty></Card>
+        ) : studentSubjectAverages.size === 0 ? (
+          <Card><Empty icon={<FileText size={22} />} title="No results yet">{selectedClass !== 'all' ? `No marks for ${classes.find(c => c.id === selectedClass)?.name} in ${selectedTerm} ${selectedYear}.` : `No marks have been entered for ${selectedTerm} ${selectedYear}.`}</Empty></Card>
+        ) : (
+          <>
+            <StatRow className="sm:grid-cols-4">
+              <StatCard label="Learners" value={schoolMetrics.totalStudents.toLocaleString()} hint={plural(schoolMetrics.classesCount, 'class', 'classes')} icon={<Users size={18} />} />
+              <StatCard label="Quality pass" value={`${schoolMetrics.qualityRate}%`} hint="Grades 1–2" tone="green" icon={<Target size={18} />} />
+              <StatCard label="Quantity pass" value={`${schoolMetrics.quantityRate}%`} hint="Grades 3–8" icon={<GraduationCap size={18} />} />
+              <StatCard label="Fail" value={`${schoolMetrics.failRate}%`} hint="Grade 9, below 40%" tone="red" icon={<AlertCircle size={18} />} />
+            </StatRow>
 
-                  {/* Term Filter */}
-                  <div className="relative sm:w-36 lg:w-40">
-                    <select
-                      value={selectedTerm}
-                      onChange={(e) => handleFilterChange('term', e.target.value)}
-                      className="w-full px-3 sm:px-4 py-2 sm:py-2.5 border border-gray-300 rounded-lg sm:rounded-xl
-                               focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                               appearance-none bg-white cursor-pointer text-xs sm:text-sm pr-8"
-                    >
-                      <option value="Term 1">Term 1</option>
-                      <option value="Term 2">Term 2</option>
-                      <option value="Term 3">Term 3</option>
-                    </select>
-                    <div className="absolute right-2 sm:right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                      <ChevronDown size={14} className="text-gray-400" />
-                    </div>
-                  </div>
-
-                  {/* Year Filter */}
-                  <div className="relative sm:w-28 lg:w-32">
-                    <select
-                      value={selectedYear}
-                      onChange={(e) => handleFilterChange('year', Number(e.target.value))}
-                      className="w-full px-3 sm:px-4 py-2 sm:py-2.5 border border-gray-300 rounded-lg sm:rounded-xl
-                               focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                               appearance-none bg-white cursor-pointer text-xs sm:text-sm pr-8"
-                    >
-                      {years.map(year => (
-                        <option key={year} value={year}>{year}</option>
-                      ))}
-                    </select>
-                    <div className="absolute right-2 sm:right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                      <ChevronDown size={14} className="text-gray-400" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Exam Config Summary */}
-              {hasExamsConfigured && (
-                <div className="mt-3 pt-3 border-t border-gray-100">
-                  <div className="flex items-center gap-2 text-xs text-blue-700 bg-blue-50 px-3 py-2 rounded-lg">
-                    <Calendar size={14} className="text-blue-600" />
-                    <span>
-                      Exams included in analysis: {configuredExamTypes.map(t => 
-                        t === 'week4' ? 'Week 4' : t === 'week8' ? 'Week 8' : 'End of Term'
-                      ).join(' • ')}
+            {/* How many marks fall in each grade, boys and girls in one bar */}
+            <Card className="overflow-hidden">
+              <CardHead title="Grade distribution" hint={`${(boysTotal + girlsTotal).toLocaleString()} subject averages`}
+                right={<div className="flex gap-4 text-[13px] text-slate-600"><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-blue-600" /> Boys {boysTotal.toLocaleString()}</span><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-orange-500" /> Girls {girlsTotal.toLocaleString()}</span></div>} />
+              <ul className="space-y-2.5 px-4 pb-6 sm:px-6">
+                {gradeDistribution.map(g => (
+                  <li key={g.grade} className="flex items-center gap-3 sm:gap-4">
+                    <GradeBadge grade={g.grade} />
+                    <span className="hidden w-24 shrink-0 text-sm capitalize text-slate-700 sm:block">{g.passStatus}</span>
+                    <span className="flex h-6 min-w-0 flex-1 gap-[2px]" title={`Grade ${g.grade}: ${g.boys} boys, ${g.girls} girls`}>
+                      <span className="rounded-l-md bg-blue-600" style={{ width: `${(g.boys / largestGrade) * 100}%` }} /><span className="rounded-r-md bg-orange-500" style={{ width: `${(g.girls / largestGrade) * 100}%` }} />
                     </span>
-                  </div>
-                </div>
-              )}
+                    <span className="hidden w-24 shrink-0 text-right text-[13px] tabular-nums text-slate-500 md:block">{g.boys} · {g.girls}</span>
+                    <span className="w-9 shrink-0 text-right text-sm tabular-nums text-slate-700">{g.total}</span>
+                    <span className="w-10 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-900">{g.percentage}%</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
 
-              {/* Active Filter Indicator */}
-              {(selectedClass !== 'all' || selectedTerm !== 'Term 1' || selectedYear !== 2026) && (
-                <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-gray-100">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm">
-                    <span className="text-gray-600 whitespace-nowrap">Currently showing:</span>
-                    <span className="inline-flex items-center gap-1 px-2 sm:px-3 py-1 bg-blue-50 text-blue-700 rounded-lg text-[10px] sm:text-xs font-medium truncate max-w-[200px]">
-                      <Filter size={10} />
-                      {selectedClass !== 'all' 
-                        ? classes.find(c => c.id === selectedClass)?.name || selectedClass
-                        : 'All Classes'} • {selectedTerm} • {selectedYear}
-                    </span>
-                    <button
-                      onClick={() => {
-                        setSelectedClass('all');
-                        setSelectedTerm(getCurrentAcademicTerm().term);
-                        setSelectedYear(getCurrentAcademicTerm().year);
-                      }}
-                      className="text-[10px] sm:text-xs text-gray-500 hover:text-gray-700 hover:underline ml-1 whitespace-nowrap"
-                    >
-                      Clear all filters
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* No Exams Configured State */}
-        {noExamsConfigured && (
-          <div className="bg-white rounded-xl sm:rounded-2xl border border-yellow-200 p-8 sm:p-12 text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-yellow-100 rounded-full mb-3 sm:mb-4">
-              <Calendar className="text-yellow-600" size={24} />
-            </div>
-            <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-1 sm:mb-2">No Exams Configured</h3>
-            <p className="text-sm sm:text-base text-gray-600 max-w-md mx-auto">
-              No exams have been configured for {selectedTerm} {selectedYear}. 
-              Please configure exams in the Exam Management page to view results.
-            </p>
-            <button
-              onClick={() => window.location.href = '/dashboard/admin/exams'}
-              className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
-            >
-              Go to Exam Management
-            </button>
-          </div>
-        )}
-
-        {/* Main Content */}
-        {hasExamsConfigured && studentSubjectAverages.size === 0 ? (
-          <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-8 sm:p-12 text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-gray-100 rounded-full mb-3 sm:mb-4">
-              <FileText className="text-gray-400" size={24} />
-            </div>
-            <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-1 sm:mb-2">No Results Available</h3>
-            <p className="text-sm sm:text-base text-gray-600 max-w-md mx-auto">
-              {selectedClass !== 'all' 
-                ? `No results found for ${classes.find(c => c.id === selectedClass)?.name}.`
-                : 'No results have been entered yet.'}
-            </p>
-          </div>
-        ) : hasExamsConfigured && (
-          <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-            
-            {/* Grade Distribution */}
-            <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 overflow-hidden">
-              <div className="px-4 sm:px-6 py-3 sm:py-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-200">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm sm:text-base font-semibold text-gray-900">Grade Distribution</h3>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      Based on averages of {configuredExamTypes.length} configured test{configuredExamTypes.length !== 1 ? 's' : ''}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 sm:gap-4 text-xs">
-                    <div className="flex items-center gap-1 sm:gap-2">
-                      <span className="w-2 h-2 sm:w-3 sm:h-3 bg-blue-500 rounded-full"></span>
-                      <span className="whitespace-nowrap">Boys: {gradeDistribution.reduce((sum, g) => sum + g.boys, 0)}</span>
-                    </div>
-                    <div className="flex items-center gap-1 sm:gap-2">
-                      <span className="w-2 h-2 sm:w-3 sm:h-3 bg-rose-500 rounded-full"></span>
-                      <span className="whitespace-nowrap">Girls: {gradeDistribution.reduce((sum, g) => sum + g.girls, 0)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Mobile Card View */}
-              <GradeDistributionMobileCard distribution={gradeDistribution} />
-
-              {/* Desktop Table View */}
-              <div className="hidden sm:block overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50 border-b border-gray-200">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Grade</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Boys</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Girls</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Total</th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Percentage</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {gradeDistribution.map((grade) => (
-                      <tr key={grade.grade} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-6 py-4">
-                          <GradeBadge grade={grade.grade} size="sm" showLabel={false} />
-                        </td>
-                        <td className="px-6 py-4 text-sm capitalize text-gray-700 whitespace-nowrap">
-                          {grade.passStatus}
-                        </td>
-                        <td className="px-6 py-4 text-sm font-medium text-blue-600 whitespace-nowrap">
-                          {grade.boys}
-                        </td>
-                        <td className="px-6 py-4 text-sm font-medium text-rose-600 whitespace-nowrap">
-                          {grade.girls}
-                        </td>
-                        <td className="px-6 py-4 text-sm font-semibold text-gray-900 whitespace-nowrap">
-                          {grade.total}
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-700 whitespace-nowrap">{grade.percentage}%</span>
-                            <div className="w-16 h-2 bg-gray-100 rounded-full overflow-hidden">
-                              <div 
-                                className="h-full bg-blue-500 rounded-full"
-                                style={{ width: `${grade.percentage}%` }}
-                              />
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot className="bg-gray-50 border-t border-gray-200">
-                    <tr>
-                      <td colSpan={2} className="px-6 py-3 text-sm font-semibold text-gray-900 whitespace-nowrap">Total Assessments</td>
-                      <td className="px-6 py-3 text-sm font-semibold text-blue-600 whitespace-nowrap">
-                        {gradeDistribution.reduce((sum, g) => sum + g.boys, 0)}
-                      </td>
-                      <td className="px-6 py-3 text-sm font-semibold text-rose-600 whitespace-nowrap">
-                        {gradeDistribution.reduce((sum, g) => sum + g.girls, 0)}
-                      </td>
-                      <td className="px-6 py-3 text-sm font-semibold text-gray-900 whitespace-nowrap">
-                        {gradeDistribution.reduce((sum, g) => sum + g.total, 0)}
-                      </td>
-                      <td className="px-6 py-3"></td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </div>
-
-            {/* Class Performance Summary */}
             {classPerformance.length > 0 && (
-              <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 overflow-hidden">
-                <div className="px-4 sm:px-6 py-3 sm:py-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-200">
-                  <h3 className="text-sm sm:text-base font-semibold text-gray-900">Class Performance Summary</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Based on averages of {configuredExamTypes.length} configured test{configuredExamTypes.length !== 1 ? 's' : ''}
-                  </p>
-                </div>
-
-                {/* Mobile Card View */}
-                <ClassPerformanceMobileCard classes={classPerformance} />
-
-                {/* Desktop Table View */}
-                <div className="hidden sm:block overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gray-50 border-b border-gray-200">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Class</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Assessments</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Boys/Girls</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Quality</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Quantity</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Fail</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Top Grade</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {classPerformance.map((cls) => {
-                        const topGrade = cls.gradeDistribution.length > 0 
-                          ? cls.gradeDistribution.reduce((min, g) => g.grade < min.grade ? g : min).grade
-                          : 9;
-                        
+              <Card className="overflow-hidden">
+                <CardHead title="By class" right={<PassKey />} />
+                <div className={table.wrap}>
+                  <table className={table.table}>
+                    <thead className={table.head}><tr>
+                      <th className={table.th}>Class</th><th className={`${table.th} hidden w-[34%] sm:table-cell`}>Result</th><th className={`${table.th} text-right`}>Quality</th><th className={`${table.th} text-right`}>Quantity</th><th className={`${table.th} text-right`}>Fail</th><th className={`${table.th} hidden text-right md:table-cell`}>Averages (boys · girls)</th><th className={`${table.th} hidden text-center lg:table-cell`}>Best grade</th>
+                    </tr></thead>
+                    <tbody className={table.body}>
+                      {classPerformance.map(cls => {
+                        const p = cls.performance;
+                        const topGrade = cls.gradeDistribution.length > 0 ? cls.gradeDistribution.reduce((min, g) => (g.grade < min.grade ? g : min)).grade : 9;
                         return (
-                          <tr key={cls.classId} className="hover:bg-gray-50/50 transition-colors">
-                            <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">{cls.className}</td>
-                            <td className="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{cls.candidates.total}</td>
-                            <td className="px-6 py-4 text-sm whitespace-nowrap">
-                              <span className="text-blue-600 font-medium">{cls.candidates.boys}</span>
-                              <span className="text-gray-400 mx-1">/</span>
-                              <span className="text-rose-600 font-medium">{cls.candidates.girls}</span>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className={`text-sm font-semibold ${
-                                cls.performance.quality.percentage >= 70 ? 'text-green-600' :
-                                cls.performance.quality.percentage >= 50 ? 'text-amber-600' : 'text-rose-600'
-                              }`}>
-                                {cls.performance.quality.percentage}%
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className="text-sm font-semibold text-blue-600">
-                                {cls.performance.quantity.percentage}%
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className={`text-sm font-semibold ${
-                                cls.performance.fail.percentage <= 5 ? 'text-green-600' :
-                                cls.performance.fail.percentage <= 10 ? 'text-amber-600' : 'text-rose-600'
-                              }`}>
-                                {cls.performance.fail.percentage}%
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <GradeBadge grade={topGrade} size="sm" />
-                            </td>
+                          <tr key={cls.classId} className={table.row}>
+                            <td className={`${table.td} whitespace-nowrap font-semibold text-slate-900`}>{cls.className}</td>
+                            <td className={`${table.td} hidden sm:table-cell`}><PassBar quality={p.quality.percentage} quantity={p.quantity.percentage} fail={p.fail.percentage} /></td>
+                            <td className={`${table.td} text-right tabular-nums`}>{p.quality.percentage}%</td>
+                            <td className={`${table.td} text-right tabular-nums`}>{p.quantity.percentage}%</td>
+                            <td className={cn(table.td, 'text-right tabular-nums', failTone(p.fail.percentage))}>{p.fail.percentage}%</td>
+                            <td className={`${table.td} hidden whitespace-nowrap text-right tabular-nums md:table-cell`}>{cls.candidates.total} <span className="text-slate-500">({cls.candidates.boys} · {cls.candidates.girls})</span></td>
+                            <td className={`${table.td} hidden text-center lg:table-cell`}><GradeBadge grade={topGrade} /></td>
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </Card>
             )}
 
-            {/* Subject Performance Table */}
             {subjectPerformance.length > 0 && (
-              <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 overflow-hidden">
-                <div className="px-4 sm:px-6 py-3 sm:py-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-200">
-                  <h3 className="text-sm sm:text-base font-semibold text-gray-900">Subject Performance</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Based on averages of {configuredExamTypes.length} configured test{configuredExamTypes.length !== 1 ? 's' : ''}
-                  </p>
-                </div>
-
-                {/* Mobile Card View */}
-                <SubjectPerformanceMobileCard subjects={subjectPerformance} />
-
-                {/* Desktop Table View */}
-                <div className="hidden sm:block overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gray-50 border-b border-gray-200">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Subject</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Teacher</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Classes</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Students</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Avg Grade</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Quality</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Quantity</th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap">Fail</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {subjectPerformance.map((subject) => (
-                        <tr key={subject.subject} className="hover:bg-gray-50/50 transition-colors">
-                          <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">{subject.subject}</td>
-                          <td className="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{subject.teacher}</td>
-                          <td className="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{subject.classCount}</td>
-                          <td className="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{subject.studentCount}</td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <GradeBadge grade={Math.round(subject.averageGrade)} size="sm" />
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`text-sm font-semibold ${
-                              subject.qualityRate >= 70 ? 'text-green-600' :
-                              subject.qualityRate >= 50 ? 'text-amber-600' : 'text-rose-600'
-                            }`}>
-                              {subject.qualityRate}%
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className="text-sm font-semibold text-blue-600">
-                              {subject.quantityRate}%
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`text-sm font-semibold ${
-                              subject.failRate <= 5 ? 'text-green-600' :
-                              subject.failRate <= 10 ? 'text-amber-600' : 'text-rose-600'
-                            }`}>
-                              {subject.failRate}%
-                            </span>
-                          </td>
+              <Card className="overflow-hidden">
+                <CardHead title="By subject" right={<PassKey />} />
+                <div className={table.wrap}>
+                  <table className={table.table}>
+                    <thead className={table.head}><tr>
+                      <th className={table.th}>Subject</th><th className={`${table.th} hidden w-[26%] md:table-cell`}>Result</th><th className={`${table.th} text-right`}>Quality</th><th className={`${table.th} hidden text-right sm:table-cell`}>Quantity</th><th className={`${table.th} text-right`}>Fail</th><th className={`${table.th} text-center`}>Average grade</th><th className={`${table.th} hidden text-right lg:table-cell`}>Learners</th><th className={`${table.th} hidden text-right lg:table-cell`}>Classes</th>
+                    </tr></thead>
+                    <tbody className={table.body}>
+                      {subjectPerformance.map(sub => (
+                        <tr key={sub.subject} className={table.row}>
+                          <td className={table.td}><span className="block font-semibold text-slate-900">{sub.subject}</span><span className="block text-[13px] text-slate-500">{sub.teacher}</span></td>
+                          <td className={`${table.td} hidden md:table-cell`}><PassBar quality={sub.qualityRate} quantity={sub.quantityRate} fail={sub.failRate} /></td>
+                          <td className={`${table.td} text-right tabular-nums`}>{sub.qualityRate}%</td>
+                          <td className={`${table.td} hidden text-right tabular-nums sm:table-cell`}>{sub.quantityRate}%</td>
+                          <td className={cn(table.td, 'text-right tabular-nums', failTone(sub.failRate))}>{sub.failRate}%</td>
+                          <td className={`${table.td} text-center`}><GradeBadge grade={Math.round(sub.averageGrade)} /></td>
+                          <td className={`${table.td} hidden text-right tabular-nums lg:table-cell`}>{sub.studentCount}</td>
+                          <td className={`${table.td} hidden text-right tabular-nums lg:table-cell`}>{sub.classCount}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </Card>
             )}
-          </div>
+          </>
         )}
-
-        {/* Footer */}
-        <div className="mt-4 sm:mt-6 lg:mt-8 pt-4 sm:pt-6 border-t border-gray-200">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-            <p className="text-[10px] sm:text-xs text-gray-500">
-              {studentSubjectAverages.size > 0 && hasExamsConfigured ? (
-                <>
-                  <span className="font-medium">Data source:</span> Averages of {configuredExamTypes.length} configured test{configuredExamTypes.length !== 1 ? 's' : ''} • 
-                  <span className="font-medium ml-1">Quality (Grades 1-2):</span> {schoolMetrics.qualityRate}% • 
-                  <span className="font-medium ml-1">Quantity (Grades 3-8):</span> {schoolMetrics.quantityRate}% • 
-                  <span className="font-medium ml-1">Fail (Grade 9):</span> {schoolMetrics.failRate}%
-                </>
-              ) : (
-                'No results data available for the current selection'
-              )}
-            </p>
-            <button 
-              onClick={() => refetch()}
-              className="text-[10px] sm:text-xs text-gray-600 hover:text-gray-900 font-medium whitespace-nowrap"
-            >
-              Refresh data
-            </button>
-          </div>
-        </div>
-      </div>
+      </Page>
     </DashboardLayout>
   );
-}
+}

@@ -1,7 +1,7 @@
 // @/pages/teacher/Stores.tsx — stores for teachers.
 // The stores officer (chosen by the admin) keeps the stock and issues;
 // every other teacher can ask for stock and follow their requests.
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { StoresWorkspace } from '@/components/stores/StoresWorkspace';
 import { useAuth } from '@/hooks/useAuth';

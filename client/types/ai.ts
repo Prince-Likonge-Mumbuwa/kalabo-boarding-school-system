@@ -221,8 +221,12 @@ export interface AiTeacher {
   access: AccessState;
   firstSeenAt: string;
   lastSeenAt: string;
+  /** When access was last given (absent for grants made before the date was kept). */
+  grantedAt?: string;
   /** TEMPORARY (testing): access given for testing, no fee recorded. */
   testMode?: { since: string };
+  /** The Firebase project the teacher signs in to (which app they use). */
+  project?: string;
 }
 
 // ── Finances (same shapes as the AI server's FinanceService) ────────────────
@@ -264,6 +268,8 @@ export interface ServicePayment {
 }
 
 export interface FinanceView {
+  /** Whether fees and costs are being recorded. False or absent: the console shows only who was granted. */
+  recording?: boolean;
   termFee: number;
   /** Absent only when the AI server has not been restarted with the monthly option. */
   monthFee?: number;

@@ -169,6 +169,9 @@ export const teacherAi = {
     (await call<{ profile: Record<string, string> }>('/teacher/efile-file/profile', await teacherToken(), json('PUT', { profile }))).profile,
   efileAddEntry: async (entry: { section: EFileSectionId; title: string; content: string; date?: string }) =>
     call<EFileEntry>('/teacher/efile-file/entries', await teacherToken(), json('POST', entry)),
+  /** The top of a saved document: the school's letterhead or the Ministry's (lib/letterhead.ts). */
+  efileSetLetterhead: async (id: string, letterhead: 'school' | 'ministry') =>
+    call<EFileDocument>(`/teacher/efile/${encodeURIComponent(id)}`, await teacherToken(), json('PUT', { letterhead })),
   efileUpdateEntry: async (id: string, change: Partial<{ section: EFileSectionId; title: string; content: string; date: string }>) =>
     call<EFileEntry>(`/teacher/efile-file/entries/${encodeURIComponent(id)}`, await teacherToken(), json('PUT', change)),
   /** 3 Individual Work Plan (Ministry format): the AI writes it from the timetable's classes, the calendar, schemes and curriculum. */
@@ -278,6 +281,9 @@ export const superAdminApi = {
     call<unknown>(`/superadmin/finance/${kind === 'payment' ? 'payments' : 'expenses'}/${id}/void`, readToken(), json('POST', { reason })),
   setTermFee: (amount: number) => call<{ termFee: number }>('/superadmin/finance/fee', readToken(), json('PUT', { amount })),
   setMonthFee: (amount: number) => call<{ monthFee: number }>('/superadmin/finance/month-fee', readToken(), json('PUT', { amount })),
+  setRecording: (on: boolean) => call<{ recording: boolean }>('/superadmin/finance/recording', readToken(), json('PUT', { on })),
+  /** Empties the fees, costs and usage records (the AI server keeps a copy first). Access does not change. */
+  resetRecords: () => call<{ archivedTo: string; payments: number; uses: number }>('/superadmin/records/reset', readToken(), json('POST', { confirm: 'RESET' })),
   // TEMPORARY (testing): remove with the test-mode and delete-payment routes on the AI server.
   setTestMode: (uid: string, on: boolean) =>
     call<AiTeacher>(`/superadmin/teachers/${encodeURIComponent(uid)}/test-mode`, readToken(), json('POST', { on })),

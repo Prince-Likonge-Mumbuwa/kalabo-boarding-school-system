@@ -20,7 +20,7 @@ import {
   Clock,
   UserCog,
   User,
-} from 'lucide-react';
+} from '@/components/icons';
 import { Teacher, ModalData } from '@/types/teachers';
 import type { AssignmentRoleType } from '@/types/school';
 
@@ -68,23 +68,23 @@ export const TeachersPreviewModal: React.FC<{
 
       <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
         <div className="relative bg-white rounded-2xl w-full max-w-6xl shadow-2xl max-h-[90vh] overflow-hidden">
-          <div className="p-5 sm:p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
+          <div className="p-5 sm:p-6 border-b border-slate-200 sticky top-0 bg-white z-10">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-bold text-gray-900 truncate flex items-center gap-2">
                   <Download size={20} className="text-blue-600" />
                   Teachers Master List
                 </h2>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-slate-600 mt-1">
                   {filterInfo ? `${filterInfo} • ` : ''}
                   {teachers.length} teacher{teachers.length !== 1 ? 's' : ''} found
                 </p>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                className="p-2 hover:bg-slate-100 rounded-lg transition-colors flex-shrink-0"
               >
-                <X size={18} className="text-gray-600" />
+                <X size={18} className="text-slate-600" />
               </button>
             </div>
           </div>
@@ -96,20 +96,20 @@ export const TeachersPreviewModal: React.FC<{
                 const isExpanded = expandedTeacher === teacher.id;
 
                 return (
-                  <div key={teacher.id} className="border border-gray-200 rounded-xl overflow-hidden">
+                  <div key={teacher.id} className="border border-slate-200 rounded-xl overflow-hidden">
                     <div
-                      className="bg-gray-50 p-4 cursor-pointer hover:bg-gray-100 transition-colors"
+                      className="bg-slate-50 p-4 cursor-pointer hover:bg-slate-100 transition-colors"
                       onClick={() => setExpandedTeacher(isExpanded ? null : teacher.id)}
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-2">
-                            <span className="text-sm font-semibold text-gray-500">#{index + 1}</span>
+                            <span className="text-sm font-semibold text-slate-500">#{index + 1}</span>
                             <h3 className="text-lg font-bold text-gray-900">{teacher.name}</h3>
                             <span
                               className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs
                               ${teacher.status === 'active' ? 'bg-green-100 text-green-800' : ''}
-                              ${teacher.status === 'inactive' ? 'bg-gray-100 text-gray-800' : ''}
+                              ${teacher.status === 'inactive' ? 'bg-slate-100 text-slate-800' : ''}
                               ${teacher.status === 'transferred' ? 'bg-blue-100 text-blue-800' : ''}
                               ${teacher.status === 'on_leave' ? 'bg-yellow-100 text-yellow-800' : ''}
                               ${!teacher.status ? 'bg-green-100 text-green-800' : ''}
@@ -121,23 +121,23 @@ export const TeachersPreviewModal: React.FC<{
 
                           <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
                             <div>
-                              <span className="text-gray-500">Email:</span> {teacher.email}
+                              <span className="text-slate-500">Email:</span> {teacher.email}
                             </div>
                             <div>
-                              <span className="text-gray-500">Phone:</span> {teacher.phone || 'N/A'}
+                              <span className="text-slate-500">Phone:</span> {teacher.phone || 'N/A'}
                             </div>
                             <div>
-                              <span className="text-gray-500">NRC:</span> {teacher.nrc || 'N/A'}
+                              <span className="text-slate-500">NRC:</span> {teacher.nrc || 'N/A'}
                             </div>
                             <div>
-                              <span className="text-gray-500">TS #:</span> {teacher.tsNumber || 'N/A'}
+                              <span className="text-slate-500">TS #:</span> {teacher.tsNumber || 'N/A'}
                             </div>
                             <div>
-                              <span className="text-gray-500">Emp #:</span>{' '}
+                              <span className="text-slate-500">Emp #:</span>{' '}
                               {teacher.employeeNumber || 'N/A'}
                             </div>
                             <div>
-                              <span className="text-gray-500">Dept:</span>{' '}
+                              <span className="text-slate-500">Dept:</span>{' '}
                               {teacher.department || 'N/A'}
                             </div>
                           </div>
@@ -145,13 +145,13 @@ export const TeachersPreviewModal: React.FC<{
                           {classAssignments.length > 0 && (
                             <div className="mt-2 flex items-center gap-1 text-sm">
                               <GraduationCap size={14} className="text-blue-500" />
-                              <span className="text-gray-600">
+                              <span className="text-slate-600">
                                 {classAssignments.length} class
                                 {classAssignments.length !== 1 ? 'es' : ''} assigned
                               </span>
                               <ChevronDown
                                 size={16}
-                                className={`ml-2 text-gray-400 transition-transform duration-200 ${
+                                className={`ml-2 text-slate-400 transition-transform duration-200 ${
                                   isExpanded ? 'rotate-180' : ''
                                 }`}
                               />
@@ -162,22 +162,22 @@ export const TeachersPreviewModal: React.FC<{
                     </div>
 
                     {isExpanded && (
-                      <div className="p-4 border-t border-gray-200 bg-white space-y-3">
+                      <div className="p-4 border-t border-slate-200 bg-white space-y-3">
                         <div className="grid grid-cols-2 gap-3 text-sm bg-blue-50 p-3 rounded-lg">
                           <div>
-                            <span className="font-medium text-gray-700">Date of Birth:</span>{' '}
+                            <span className="font-medium text-slate-700">Date of Birth:</span>{' '}
                             {teacher.dateOfBirth
                               ? new Date(teacher.dateOfBirth).toLocaleDateString()
                               : 'N/A'}
                           </div>
                           <div>
-                            <span className="font-medium text-gray-700">First Appointment:</span>{' '}
+                            <span className="font-medium text-slate-700">First Appointment:</span>{' '}
                             {teacher.dateOfFirstAppointment
                               ? new Date(teacher.dateOfFirstAppointment).toLocaleDateString()
                               : 'N/A'}
                           </div>
                           <div>
-                            <span className="font-medium text-gray-700">Current Appointment:</span>{' '}
+                            <span className="font-medium text-slate-700">Current Appointment:</span>{' '}
                             {teacher.dateOfCurrentAppointment
                               ? new Date(teacher.dateOfCurrentAppointment).toLocaleDateString()
                               : 'N/A'}
@@ -186,7 +186,7 @@ export const TeachersPreviewModal: React.FC<{
 
                         {teacher.subjects && teacher.subjects.length > 0 && (
                           <div>
-                            <h4 className="text-sm font-semibold text-gray-700 mb-2">
+                            <h4 className="text-sm font-semibold text-slate-700 mb-2">
                               Subjects Qualified to Teach:
                             </h4>
                             <div className="flex flex-wrap gap-2">
@@ -204,17 +204,17 @@ export const TeachersPreviewModal: React.FC<{
 
                         {classAssignments.length > 0 && (
                           <div>
-                            <h4 className="text-sm font-semibold text-gray-700 mb-2">
+                            <h4 className="text-sm font-semibold text-slate-700 mb-2">
                               Current Class Assignments:
                             </h4>
                             <div className="space-y-3">
                               {classAssignments.map((cls: any) => (
-                                <div key={cls.name} className="border border-gray-200 rounded-lg p-3">
+                                <div key={cls.name} className="border border-slate-200 rounded-lg p-3">
                                   <div className="flex items-center gap-2 mb-2">
-                                    <GraduationCap size={16} className="text-gray-500" />
+                                    <GraduationCap size={16} className="text-slate-500" />
                                     <span className="font-medium text-gray-900">{cls.name}</span>
                                     {cls.isFormTeacher && (
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-100 text-purple-800 rounded-full text-xs">
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs">
                                         <Star size={10} className="fill-purple-800" />
                                         Form Teacher
                                       </span>
@@ -222,7 +222,7 @@ export const TeachersPreviewModal: React.FC<{
                                   </div>
                                   {cls.subjects.length > 0 && (
                                     <div className="ml-6">
-                                      <p className="text-xs text-gray-500 mb-1">Teaching:</p>
+                                      <p className="text-xs text-slate-500 mb-1">Teaching:</p>
                                       <div className="flex flex-wrap gap-1">
                                         {cls.subjects.map((subject: string) => (
                                           <span
@@ -248,18 +248,18 @@ export const TeachersPreviewModal: React.FC<{
             </div>
           </div>
 
-          <div className="p-5 sm:p-6 border-t border-gray-200 bg-gray-50">
+          <div className="p-5 sm:p-6 border-t border-slate-200 bg-slate-50">
             <div className="flex justify-end gap-3">
               <button
                 onClick={onClose}
-                className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition-colors text-sm"
+                className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-100 font-medium transition-colors text-sm"
               >
                 Close
               </button>
               <button
                 onClick={onDownload}
                 disabled={isDownloading}
-                className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 {isDownloading ? (
                   <>
@@ -314,11 +314,11 @@ export const ConfirmationModal: React.FC<{
               {iconEl}
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">{data.title}</h2>
-            <p className="text-sm text-gray-600 mb-6">{data.message}</p>
+            <p className="text-sm text-slate-600 mb-6">{data.message}</p>
             <div className="flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+                className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors"
               >
                 {data.cancelText || 'Cancel'}
               </button>
@@ -406,21 +406,21 @@ export const AssignmentModal: React.FC<{
       <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
         <div className="relative bg-white rounded-2xl w-full max-w-md shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
-          <div className="p-5 sm:p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
+          <div className="p-5 sm:p-6 border-b border-slate-200 sticky top-0 bg-white z-10">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-bold text-gray-900 truncate">
                   {teacher ? `Assign ${teacher.name.split(' ')[0]}` : 'Assign Teacher'}
                 </h2>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-slate-600 mt-1">
                   {teacher ? 'Choose class, role, and subjects' : 'Select a teacher to assign'}
                 </p>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                className="p-2 hover:bg-slate-100 rounded-lg transition-colors flex-shrink-0"
               >
-                <X size={18} className="text-gray-600" />
+                <X size={18} className="text-slate-600" />
               </button>
             </div>
           </div>
@@ -428,13 +428,13 @@ export const AssignmentModal: React.FC<{
           <div className="p-5 sm:p-6 space-y-5">
             {!teacher ? (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Select Teacher <span className="text-red-500">*</span>
                 </label>
                 <select
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg 
+                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl 
                            focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                           text-sm bg-white hover:border-gray-400 transition-colors"
+                           text-sm bg-white hover:border-slate-400 transition-colors"
                   onChange={(e) => {
                     const t = teachers.find(t => t.id === e.target.value);
                     onTeacherChange(t || null);
@@ -474,15 +474,15 @@ export const AssignmentModal: React.FC<{
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Select Class <span className="text-red-500">*</span>
               </label>
               <select
                 value={selectedClassId}
                 onChange={(e) => onClassChange(e.target.value)}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg 
+                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl 
                          focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                         text-sm bg-white hover:border-gray-400 transition-colors"
+                         text-sm bg-white hover:border-slate-400 transition-colors"
               >
                 <option value="">Choose a class...</option>
                 {classes.map(cls => (
@@ -495,7 +495,7 @@ export const AssignmentModal: React.FC<{
 
             {/* Role selector */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Assignment Role <span className="text-red-500">*</span>
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -521,7 +521,7 @@ export const AssignmentModal: React.FC<{
                       className={`px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
                         active
                           ? activeCls
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                       }`}
                     >
                       {opt.label}
@@ -563,18 +563,18 @@ export const AssignmentModal: React.FC<{
             {/* Start / End date */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   Start Date
                 </label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => onStartDateChange?.(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">
                   End Date {endDateRequired && <span className="text-red-500">*</span>}
                 </label>
                 <input
@@ -583,11 +583,11 @@ export const AssignmentModal: React.FC<{
                   onChange={(e) => onEndDateChange?.(e.target.value)}
                   min={startDate || undefined}
                   className={`w-full px-3 py-2.5 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                    endDateMissing ? 'border-rose-300 bg-rose-50' : 'border-gray-300'
+                    endDateMissing ? 'border-rose-300 bg-rose-50' : 'border-slate-200'
                   }`}
                 />
                 {endDateMissing && (
-                  <p className="mt-1 text-[11px] text-rose-700">
+                  <p className="mt-1 text-xs text-rose-700">
                     End date is required for cover assignments.
                   </p>
                 )}
@@ -596,16 +596,16 @@ export const AssignmentModal: React.FC<{
 
             {teacher && selectedClassId && (
               <div className="space-y-3">
-                <label className="block text-sm font-medium text-gray-700">
+                <label className="block text-sm font-medium text-slate-700">
                   Subjects to Teach
-                  <span className="text-xs text-gray-500 ml-2">
+                  <span className="text-xs text-slate-500 ml-2">
                     (optional if assigning as Form Teacher only)
                   </span>
                 </label>
 
                 {selectedSubjects.length > 0 && (
-                  <div className="bg-gray-50 rounded-lg p-3 space-y-2">
-                    <p className="text-xs font-medium text-gray-500">Selected subjects:</p>
+                  <div className="bg-slate-50 rounded-lg p-3 space-y-2">
+                    <p className="text-xs font-medium text-slate-500">Selected subjects:</p>
                     <div className="flex flex-wrap gap-2">
                       {selectedSubjects.map(subject => (
                         <span
@@ -630,9 +630,9 @@ export const AssignmentModal: React.FC<{
                     <select
                       value={currentSubject}
                       onChange={(e) => onSubjectChange(e.target.value)}
-                      className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg 
+                      className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl 
                                focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                               text-sm bg-white hover:border-gray-400 transition-colors"
+                               text-sm bg-white hover:border-slate-400 transition-colors"
                     >
                       <option value="">Choose a subject...</option>
                       {teacher.subjects
@@ -646,7 +646,7 @@ export const AssignmentModal: React.FC<{
                     <button
                       onClick={onAddSubject}
                       disabled={!currentSubject}
-                      className="px-4 py-2.5 bg-blue-600 text-white rounded-lg 
+                      className="px-4 py-2.5 bg-blue-600 text-white rounded-xl 
                                hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed
                                flex items-center gap-1 transition-colors"
                     >
@@ -665,17 +665,17 @@ export const AssignmentModal: React.FC<{
               </div>
             )}
 
-            <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+            <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
               <input
                 type="checkbox"
                 id="formTeacher"
                 checked={assignAsFormTeacher}
                 onChange={(e) => onFormTeacherChange(e.target.checked)}
-                className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-4 h-4"
+                className="rounded border-slate-200 text-blue-700 focus:ring-blue-500 w-4 h-4"
               />
-              <label htmlFor="formTeacher" className="text-sm text-gray-700">
+              <label htmlFor="formTeacher" className="text-sm text-slate-700">
                 <span className="font-medium">Assign as Form Teacher</span>
-                <span className="text-xs text-gray-500 block mt-0.5">
+                <span className="text-xs text-slate-500 block mt-0.5">
                   {selectedSubjects.length > 0
                     ? 'Teacher will be both Form Teacher and teach the selected subjects'
                     : 'Teacher will be Form Teacher only (no subjects taught)'}
@@ -713,14 +713,14 @@ export const AssignmentModal: React.FC<{
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={onClose}
-                  className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors text-sm"
+                  className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={onAssign}
                   disabled={!canAssign}
-                  className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {isAssigning ? (
                     <Loader2 className="animate-spin" size={16} />
@@ -763,62 +763,62 @@ export const EditTeacherModal: React.FC<{
       <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
         <div className="relative bg-white rounded-2xl w-full max-w-md shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
-          <div className="p-5 sm:p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
+          <div className="p-5 sm:p-6 border-b border-slate-200 sticky top-0 bg-white z-10">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-bold text-gray-900 truncate">Edit Teacher</h2>
-                <p className="text-sm text-gray-600 mt-1">Update teacher information</p>
+                <p className="text-sm text-slate-600 mt-1">Update teacher information</p>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                className="p-2 hover:bg-slate-100 rounded-lg transition-colors flex-shrink-0"
               >
-                <X size={18} className="text-gray-600" />
+                <X size={18} className="text-slate-600" />
               </button>
             </div>
           </div>
 
           <div className="p-5 sm:p-6 space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Full Name <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 value={editData.name}
                 onChange={(e) => onDataChange({ ...editData, name: e.target.value })}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Email <span className="text-red-500">*</span>
               </label>
               <input
                 type="email"
                 value={editData.email}
                 onChange={(e) => onDataChange({ ...editData, email: e.target.value })}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">Phone</label>
               <input
                 type="tel"
                 value={editData.phone}
                 onChange={(e) => onDataChange({ ...editData, phone: e.target.value })}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
               />
             </div>
 
-            <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
+            <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2">
               Departments and Head of Department are set on the teacher's page, under <b>Departments</b>.
             </p>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Subjects Taught
               </label>
 
@@ -847,12 +847,12 @@ export const EditTeacherModal: React.FC<{
                   value={editData.newSubject}
                   onChange={(e) => onDataChange({ ...editData, newSubject: e.target.value })}
                   placeholder="Enter subject"
-                  className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                 />
                 <button
                   onClick={onAddSubject}
                   disabled={!editData.newSubject}
-                  className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                  className="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
                 >
                   <Plus size={16} /> Add
                 </button>
@@ -862,14 +862,14 @@ export const EditTeacherModal: React.FC<{
             <div className="pt-4 grid grid-cols-2 gap-3">
               <button
                 onClick={onClose}
-                className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors text-sm"
+                className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors text-sm"
               >
                 Cancel
               </button>
               <button
                 onClick={onSave}
                 disabled={isUpdating}
-                className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isUpdating ? (
                   <Loader2 className="animate-spin" size={16} />
@@ -906,7 +906,7 @@ export const DeleteTeacherModal: React.FC<{
               <AlertCircle className="text-red-600" size={32} />
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">Delete Teacher</h2>
-            <p className="text-sm text-gray-600 mb-6">
+            <p className="text-sm text-slate-600 mb-6">
               Are you sure you want to permanently delete{' '}
               <span className="font-semibold">{teacher.name}</span>? This action cannot be
               undone.
@@ -914,7 +914,7 @@ export const DeleteTeacherModal: React.FC<{
             <div className="flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+                className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors"
               >
                 Cancel
               </button>
@@ -960,7 +960,7 @@ export const RemoveSubjectModal: React.FC<{
               <XCircle className="text-yellow-600" size={32} />
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">Remove Subject</h2>
-            <p className="text-sm text-gray-600 mb-6">
+            <p className="text-sm text-slate-600 mb-6">
               Remove <span className="font-semibold">{subject}</span> from{' '}
               <span className="font-semibold">{teacher.name}</span>'s assignments in{' '}
               {className}?
@@ -968,7 +968,7 @@ export const RemoveSubjectModal: React.FC<{
             <div className="flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+                className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors"
               >
                 Cancel
               </button>
@@ -1027,25 +1027,25 @@ export const TransferTeacherModal: React.FC<{
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 From Class
               </label>
               <input
                 type="text"
                 value={sourceClassName}
                 disabled
-                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-lg text-sm text-gray-700"
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Target Class <span className="text-red-500">*</span>
               </label>
               <select
                 value={targetClassId}
                 onChange={(e) => onTargetClassChange(e.target.value)}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
               >
                 <option value="">Select target class...</option>
                 {classes
@@ -1061,14 +1061,14 @@ export const TransferTeacherModal: React.FC<{
             <div className="flex gap-3 pt-4">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+                className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={onConfirm}
                 disabled={!targetClassId || isTransferring}
-                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isTransferring ? (
                   <Loader2 className="animate-spin" size={16} />
@@ -1142,12 +1142,12 @@ export const BulkRemoveModal: React.FC<{
                 <Info size={32} className="text-blue-600" />
               </div>
               <h2 className="text-xl font-bold text-gray-900 mb-2">No Assignments Found</h2>
-              <p className="text-sm text-gray-600 mb-6">
+              <p className="text-sm text-slate-600 mb-6">
                 {teacher.name} is not assigned to any classes.
               </p>
               <button
                 onClick={onClose}
-                className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
+                className="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold"
               >
                 Close
               </button>
@@ -1163,19 +1163,19 @@ export const BulkRemoveModal: React.FC<{
       <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
         <div className="relative bg-white rounded-2xl w-full max-w-md shadow-2xl animate-in fade-in zoom-in duration-200">
-          <div className="p-5 sm:p-6 border-b border-gray-200">
+          <div className="p-5 sm:p-6 border-b border-slate-200">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-bold text-gray-900 truncate">Remove Assignments</h2>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-slate-600 mt-1">
                   Select classes to remove {teacher.name} from
                 </p>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                className="p-2 hover:bg-slate-100 rounded-lg transition-colors flex-shrink-0"
               >
-                <X size={18} className="text-gray-600" />
+                <X size={18} className="text-slate-600" />
               </button>
             </div>
           </div>
@@ -1198,9 +1198,9 @@ export const BulkRemoveModal: React.FC<{
                     type="checkbox"
                     checked={selectAll}
                     onChange={handleSelectAll}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="rounded border-slate-200 text-blue-600 focus:ring-blue-500"
                   />
-                  <span className="font-medium text-gray-700">
+                  <span className="font-medium text-slate-700">
                     Select All ({assignments.length})
                   </span>
                 </label>
@@ -1213,26 +1213,26 @@ export const BulkRemoveModal: React.FC<{
                 return (
                   <label
                     key={assignment.classId}
-                    className="flex items-start gap-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"
+                    className="flex items-start gap-3 p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
                   >
                     <input
                       type="checkbox"
                       checked={selectedClasses.includes(assignment.classId)}
                       onChange={() => toggleClass(assignment.classId)}
-                      className="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="mt-0.5 rounded border-slate-200 text-blue-600 focus:ring-blue-500"
                     />
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <GraduationCap size={14} className="text-gray-400" />
+                        <GraduationCap size={14} className="text-slate-400" />
                         <span className="font-medium text-gray-900">{className}</span>
                         {assignment.isFormTeacher && (
-                          <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">
+                          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
                             Form Teacher
                           </span>
                         )}
                       </div>
                       {assignment.subjects && assignment.subjects.length > 0 && (
-                        <p className="text-xs text-gray-500 mt-1 ml-6">
+                        <p className="text-xs text-slate-500 mt-1 ml-6">
                           Subjects: {assignment.subjects.join(', ')}
                         </p>
                       )}
@@ -1252,11 +1252,11 @@ export const BulkRemoveModal: React.FC<{
             )}
           </div>
 
-          <div className="p-5 sm:p-6 border-t border-gray-200 bg-gray-50">
+          <div className="p-5 sm:p-6 border-t border-slate-200 bg-slate-50">
             <div className="flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition-colors text-sm"
+                className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-100 font-medium transition-colors text-sm"
               >
                 Cancel
               </button>
@@ -1315,7 +1315,7 @@ const OVERLAP_ROLE_CLASSES: Record<string, string> = {
 const OVERLAP_STATUS_CLASSES: Record<string, string> = {
   active: 'bg-green-50 text-green-700 border-green-200',
   suspended: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-  ended: 'bg-gray-100 text-gray-500 border-gray-200',
+  ended: 'bg-slate-100 text-slate-500 border-slate-200',
 };
 
 export const OverlappingSlotsModal: React.FC<{
@@ -1371,14 +1371,14 @@ export const OverlappingSlotsModal: React.FC<{
       <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
         <div className="relative bg-white rounded-2xl w-full max-w-3xl shadow-2xl max-h-[90vh] flex flex-col">
           {/* Header */}
-          <div className="p-5 sm:p-6 border-b border-gray-200">
+          <div className="p-5 sm:p-6 border-b border-slate-200">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                   <UserCog size={20} className="text-rose-600" />
                   Shared Class/Subject Slots
                 </h2>
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-slate-600 mt-1">
                   {isLoading
                     ? 'Loading…'
                     : slots.length === 0
@@ -1388,9 +1388,9 @@ export const OverlappingSlotsModal: React.FC<{
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                className="p-2 hover:bg-slate-100 rounded-lg transition-colors flex-shrink-0"
               >
-                <X size={18} className="text-gray-600" />
+                <X size={18} className="text-slate-600" />
               </button>
             </div>
 
@@ -1410,7 +1410,7 @@ export const OverlappingSlotsModal: React.FC<{
           {/* Body */}
           <div className="p-5 sm:p-6 overflow-y-auto flex-1">
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-16 text-gray-500">
+              <div className="flex flex-col items-center justify-center py-16 text-slate-500">
                 <Loader2 size={28} className="animate-spin mb-3 text-blue-600" />
                 Loading assignments…
               </div>
@@ -1422,7 +1422,7 @@ export const OverlappingSlotsModal: React.FC<{
                 <h3 className="text-lg font-semibold text-gray-900 mb-1">
                   All slots are clean
                 </h3>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-slate-500">
                   Every class/subject slot has exactly one substantive teacher
                   (possibly suspended while a cover is active).
                 </p>
@@ -1443,19 +1443,19 @@ export const OverlappingSlotsModal: React.FC<{
                       className={`border rounded-xl p-4 ${
                         isBroken
                           ? 'border-red-300 bg-red-50/40'
-                          : 'border-gray-200 bg-white'
+                          : 'border-slate-200 bg-white'
                       }`}
                     >
                       {/* Slot header */}
                       <div className="flex items-start justify-between gap-3 mb-3 flex-wrap">
                         <div>
                           <h3 className="font-semibold text-gray-900 flex items-center gap-2 flex-wrap">
-                            <GraduationCap size={16} className="text-indigo-600" />
+                            <GraduationCap size={16} className="text-blue-700" />
                             <span>{slot.className}</span>
-                            <span className="text-gray-400">•</span>
-                            <span className="text-gray-700">{slot.subject}</span>
+                            <span className="text-slate-400">•</span>
+                            <span className="text-slate-700">{slot.subject}</span>
                           </h3>
-                          <p className="text-xs text-gray-500 mt-0.5">
+                          <p className="text-xs text-slate-500 mt-0.5">
                             {slot.assignments.length} teacher
                             {slot.assignments.length === 1 ? '' : 's'} attached
                             {isBroken && (
@@ -1485,41 +1485,41 @@ export const OverlappingSlotsModal: React.FC<{
                           {slot.assignments.map((a: any) => {
                             const roleCls =
                               OVERLAP_ROLE_CLASSES[a.roleType] ||
-                              'bg-gray-100 text-gray-700 border-gray-200';
+                              'bg-slate-100 text-slate-700 border-slate-200';
                             const statusCls =
                               OVERLAP_STATUS_CLASSES[a.status] ||
-                              'bg-gray-100 text-gray-700 border-gray-200';
+                              'bg-slate-100 text-slate-700 border-slate-200';
 
                             return (
                               <div
                                 key={a.id}
-                                className="flex flex-wrap items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg text-sm"
+                                className="flex flex-wrap items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg text-sm"
                               >
-                                <User size={14} className="text-gray-400 flex-shrink-0" />
+                                <User size={14} className="text-slate-400 flex-shrink-0" />
                                 <span className="font-medium text-gray-900">
                                   {a.teacherName || a.teacherId}
                                 </span>
 
                                 <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wider ${roleCls}`}
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold uppercase tracking-wider ${roleCls}`}
                                 >
                                   {OVERLAP_ROLE_LABELS[a.roleType] || a.roleType}
                                 </span>
 
                                 <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wider ${statusCls}`}
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold uppercase tracking-wider ${statusCls}`}
                                 >
                                   {a.status || 'active'}
                                 </span>
 
                                 {(a.roleType === 'leave-cover' || a.roleType === 'tp') &&
                                   (a.endDate ? (
-                                    <span className="inline-flex items-center gap-1 text-[11px] text-gray-500">
+                                    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                                       <Clock size={11} />
                                       Until {new Date(a.endDate).toLocaleDateString()}
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 text-[11px] text-gray-500">
+                                    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                                       <Clock size={11} />
                                       Open-ended
                                     </span>
@@ -1530,7 +1530,7 @@ export const OverlappingSlotsModal: React.FC<{
                         </div>
                       ) : (
                         <div className="space-y-2 border-t border-rose-200 pt-3">
-                          <p className="text-xs font-medium text-gray-700">
+                          <p className="text-xs font-medium text-slate-700">
                             Pick the teacher who keeps{' '}
                             <span className="font-semibold">
                               {slot.subject} — {slot.className}
@@ -1543,10 +1543,10 @@ export const OverlappingSlotsModal: React.FC<{
                               const checked = pickedAssignmentId === a.id;
                               const roleCls =
                                 OVERLAP_ROLE_CLASSES[a.roleType] ||
-                                'bg-gray-100 text-gray-700 border-gray-200';
+                                'bg-slate-100 text-slate-700 border-slate-200';
                               const statusCls =
                                 OVERLAP_STATUS_CLASSES[a.status] ||
-                                'bg-gray-100 text-gray-700 border-gray-200';
+                                'bg-slate-100 text-slate-700 border-slate-200';
 
                               return (
                                 <label
@@ -1554,7 +1554,7 @@ export const OverlappingSlotsModal: React.FC<{
                                   className={`flex items-center gap-3 px-3 py-2 rounded-lg border cursor-pointer text-sm transition-colors ${
                                     checked
                                       ? 'border-blue-300 bg-blue-50'
-                                      : 'border-gray-200 bg-white hover:bg-gray-50'
+                                      : 'border-slate-200 bg-white hover:bg-slate-50'
                                   }`}
                                 >
                                   <input
@@ -1564,17 +1564,17 @@ export const OverlappingSlotsModal: React.FC<{
                                     onChange={() => setPickedAssignmentId(a.id)}
                                     className="text-blue-600 focus:ring-blue-500"
                                   />
-                                  <User size={14} className="text-gray-400 flex-shrink-0" />
+                                  <User size={14} className="text-slate-400 flex-shrink-0" />
                                   <span className="font-medium text-gray-900">
                                     {a.teacherName || a.teacherId}
                                   </span>
                                   <span
-                                    className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wider ${roleCls}`}
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold uppercase tracking-wider ${roleCls}`}
                                   >
                                     {OVERLAP_ROLE_LABELS[a.roleType] || a.roleType}
                                   </span>
                                   <span
-                                    className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wider ${statusCls}`}
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold uppercase tracking-wider ${statusCls}`}
                                   >
                                     {a.status || 'active'}
                                   </span>
@@ -1587,7 +1587,7 @@ export const OverlappingSlotsModal: React.FC<{
                             <button
                               onClick={cancelResolve}
                               disabled={isResolving}
-                              className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+                              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-50"
                             >
                               Cancel
                             </button>
@@ -1618,11 +1618,11 @@ export const OverlappingSlotsModal: React.FC<{
           </div>
 
           {/* Footer */}
-          <div className="p-5 sm:p-6 border-t border-gray-200 bg-gray-50 flex justify-end">
+          <div className="p-5 sm:p-6 border-t border-slate-200 bg-slate-50 flex justify-end">
             <button
               onClick={onClose}
               disabled={isResolving}
-              className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition-colors text-sm disabled:opacity-50"
+              className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-100 font-medium transition-colors text-sm disabled:opacity-50"
             >
               Close
             </button>

@@ -5,7 +5,7 @@
 // Server side: the `portal` function → portalDirect.repeatConsent →
 // repeatNoticeService.portalConsent (checks the code).
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2 } from '@/components/icons';
 import { portalApi, portalErrorMessage } from '@/services/portalApi';
 import type { PortalRepeatNotice } from '@/services/repeatNotice';
 import { levelName } from '@/services/repeatNotice';
@@ -24,7 +24,7 @@ export function statusText(n: PortalRepeatNotice): string {
 }
 
 const statusTone = (n: PortalRepeatNotice) =>
-  n.outcome === 'repeat' ? 'text-emerald-200' : n.outcome ? 'text-gray-100' : n.consent === 'refused' || n.closed ? 'text-amber-200' : 'text-gray-200';
+  n.outcome === 'repeat' ? 'text-emerald-200' : n.outcome ? 'text-slate-100' : n.consent === 'refused' || n.closed ? 'text-amber-200' : 'text-slate-200';
 
 export function PortalRepeatNotices({ phone }: { phone: string }) {
   const [notices, setNotices] = useState<PortalRepeatNotice[]>([]);
@@ -72,7 +72,7 @@ function NoticeCard({ phone, notice: n, onChange }: { phone: string; notice: Por
         <AlertTriangle className="mt-0.5 flex-shrink-0 text-red-300" size={20} />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold">{n.learnerName} is recommended to repeat {levelName(n.className)}</h3>
-          <p className="mt-1 text-sm text-gray-200">
+          <p className="mt-1 text-sm text-slate-200">
             In {n.year}, {n.learnerName.split(' ')[0]} failed {n.failed.length} of {n.subjectsWritten} subjects (a year average below 40%):
           </p>
           <ul className="mt-2 grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
@@ -86,10 +86,10 @@ function NoticeCard({ phone, notice: n, onChange }: { phone: string; notice: Por
 
           {canAnswer && (
             <div className="mt-3 flex flex-wrap items-end gap-2">
-              <label className="text-xs text-gray-200">
+              <label className="text-xs text-slate-200">
                 Code from the SMS
                 <input value={code} onChange={e => setCode(e.target.value)} maxLength={12} autoComplete="one-time-code"
-                  className="mt-1 block w-32 rounded-lg border border-white/30 bg-white/10 px-3 py-2 font-mono uppercase tracking-widest text-white placeholder-gray-400" placeholder="K7MQ2D" />
+                  className="mt-1 block w-32 rounded-lg border border-white/30 bg-white/10 px-3 py-2 font-mono text-white placeholder-slate-400" placeholder="K7MQ2D" />
               </label>
               <button type="button" disabled={!!busy} onClick={() => answer('agreed')} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium hover:bg-emerald-700 disabled:opacity-60">
                 {busy === 'agreed' ? <Loader2 size={16} className="animate-spin" /> : 'I agree'}

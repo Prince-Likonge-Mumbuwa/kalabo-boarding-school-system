@@ -17,7 +17,7 @@ import {
   ChevronUp,
   Pencil,
   Calendar,
-} from 'lucide-react';
+} from '@/components/icons';
 import { smsService, BulkAllClassesResult } from '@/services/smsService';
 import { smsHistoryService } from '@/services/smsHistoryService';
 import { useSchoolLearners } from '@/hooks/useSchoolLearners';
@@ -252,19 +252,19 @@ export const BulkSendDialog = ({
       <div className="flex min-h-full items-center justify-center p-4">
         <div className="relative bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl">
           {/* Header */}
-          <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
             <div>
               <h2 className="text-lg font-semibold text-gray-900">
                 Bulk SMS — All Classes
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-slate-500">
                 {selectedTerm} {selectedYear} · {classes.length} classes
               </p>
             </div>
             {stage !== 'sending' && (
               <button
                 onClick={handleClose}
-                className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg"
+                className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg"
               >
                 <X size={18} />
               </button>
@@ -276,22 +276,22 @@ export const BulkSendDialog = ({
             {stage === 'preflight' && (
               <div className="space-y-4">
                 {/* ─── Term + Year selectors ─── */}
-                <div className="bg-white border border-gray-200 rounded-lg p-4">
+                <div className="bg-white border border-slate-200 rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-3">
-                    <Calendar size={16} className="text-gray-500" />
+                    <Calendar size={16} className="text-slate-500" />
                     <h3 className="text-sm font-semibold text-gray-900">
                       Select Term & Year
                     </h3>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
                         Term
                       </label>
                       <select
                         value={selectedTerm}
                         onChange={(e) => setSelectedTerm(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       >
                         {ALL_TERMS.map((t) => (
                           <option key={t} value={t}>
@@ -301,13 +301,13 @@ export const BulkSendDialog = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
                         Year
                       </label>
                       <select
                         value={selectedYear}
                         onChange={(e) => setSelectedYear(Number(e.target.value))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       >
                         {yearOptions.map((y) => (
                           <option key={y} value={y}>
@@ -318,7 +318,7 @@ export const BulkSendDialog = ({
                     </div>
                   </div>
                   {(selectedTerm !== term || selectedYear !== year) && (
-                    <p className="mt-2 text-[11px] text-blue-700">
+                    <p className="mt-2 text-xs text-blue-700">
                       Note: this differs from the currently selected {term} {year} on the page.
                     </p>
                   )}
@@ -338,11 +338,11 @@ export const BulkSendDialog = ({
                     with reasons and can be retried.
                   </p>
                 </div>
-                <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-lg">
+                <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-lg">
                   {classes.map(c => (
                     <div
                       key={c.id}
-                      className="px-4 py-2 border-b border-gray-50 last:border-0 text-sm"
+                      className="px-4 py-2 border-b border-slate-50 last:border-0 text-sm"
                     >
                       {c.name}
                     </div>
@@ -357,12 +357,12 @@ export const BulkSendDialog = ({
                 <p className="text-sm font-medium text-gray-900 mb-1">
                   Sending to class {progress.current} of {progress.total}
                 </p>
-                <p className="text-xs text-gray-500">{progress.className}</p>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-slate-500">{progress.className}</p>
+                <p className="text-xs text-slate-500 mt-1">
                   {selectedTerm} {selectedYear}
                 </p>
                 <div className="mt-4 w-full max-w-md mx-auto">
-                  <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-blue-600 transition-all duration-300"
                       style={{
@@ -380,8 +380,8 @@ export const BulkSendDialog = ({
               <div className="space-y-4">
                 {/* Summary */}
                 <div className="grid grid-cols-4 gap-3">
-                  <div className="bg-gray-50 rounded-lg p-3 text-center">
-                    <p className="text-xs text-gray-500">Total</p>
+                  <div className="bg-slate-50 rounded-lg p-3 text-center">
+                    <p className="text-xs text-slate-500">Total</p>
                     <p className="text-lg font-bold text-gray-900">{result.total}</p>
                   </div>
                   <div className="bg-green-50 rounded-lg p-3 text-center">
@@ -414,7 +414,7 @@ export const BulkSendDialog = ({
                   <h3 className="text-sm font-semibold text-gray-900 mb-2">
                     By Class
                   </h3>
-                  <div className="border border-gray-200 rounded-lg overflow-hidden">
+                  <div className="border border-slate-200 rounded-lg overflow-hidden">
                     {result.classBreakdown.map(cb => (
                       <button
                         key={cb.classId}
@@ -423,7 +423,7 @@ export const BulkSendDialog = ({
                             expandedClass === cb.classId ? null : cb.classId
                           )
                         }
-                        className="w-full flex items-center justify-between px-4 py-2 border-b border-gray-50 last:border-0 hover:bg-gray-50 text-left"
+                        className="w-full flex items-center justify-between px-4 py-2 border-b border-slate-50 last:border-0 hover:bg-slate-50 text-left"
                       >
                         <div className="flex items-center gap-2">
                           {expandedClass === cb.classId ? (
@@ -433,7 +433,7 @@ export const BulkSendDialog = ({
                           )}
                           <span className="text-sm font-medium">{cb.className}</span>
                           {cb.error && (
-                            <span className="text-[10px] text-red-600">
+                            <span className="text-xs text-red-600">
                               ({cb.error})
                             </span>
                           )}
@@ -465,7 +465,7 @@ export const BulkSendDialog = ({
                       <button
                         onClick={handleRetryAll}
                         disabled={bulkRetrying}
-                        className="flex items-center gap-1 px-3 py-1.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 text-xs"
+                        className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 text-xs"
                       >
                         {bulkRetrying ? (
                           <Loader2 size={14} className="animate-spin" />
@@ -490,7 +490,7 @@ export const BulkSendDialog = ({
                             <div className="min-w-0 flex-1">
                               <p className="text-sm font-medium text-gray-900 truncate">
                                 {f.studentName}
-                                <span className="ml-2 text-xs text-gray-500">
+                                <span className="ml-2 text-xs text-slate-500">
                                   {f.className}
                                 </span>
                               </p>
@@ -514,7 +514,7 @@ export const BulkSendDialog = ({
                                 ) : (
                                   <button
                                     onClick={() => setEditingPhoneFor(f.messageId!)}
-                                    className="mt-2 inline-flex items-center gap-1 text-[10px] text-blue-600 hover:text-blue-800 font-medium"
+                                    className="mt-2 inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 font-medium"
                                   >
                                     <Pencil size={10} />
                                     Edit phone number
@@ -524,7 +524,7 @@ export const BulkSendDialog = ({
 
                               {isPhoneFailureReason(f.reason) &&
                                 !f.messageId && (
-                                  <p className="text-[10px] text-amber-700 mt-1">
+                                  <p className="text-xs text-amber-700 mt-1">
                                     No message was created for this failure — fix
                                     the number from the student's profile, then
                                     re-run bulk send.
@@ -555,7 +555,7 @@ export const BulkSendDialog = ({
                 {result.failedList.length === 0 && (
                   <div className="text-center py-6">
                     <CheckCircle size={32} className="mx-auto text-green-500 mb-2" />
-                    <p className="text-sm text-gray-700">
+                    <p className="text-sm text-slate-700">
                       All messages sent successfully!
                     </p>
                   </div>
@@ -565,19 +565,19 @@ export const BulkSendDialog = ({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-end gap-2">
+          <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-end gap-2">
             {stage === 'preflight' && (
               <>
                 <button
                   onClick={handleClose}
-                  className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg"
+                  className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleStart}
                   disabled={classes.length === 0}
-                  className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 text-sm font-medium"
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 text-sm font-semibold"
                 >
                   <Send size={16} />
                   Send {selectedTerm} {selectedYear}
@@ -585,14 +585,14 @@ export const BulkSendDialog = ({
               </>
             )}
             {stage === 'sending' && (
-              <p className="text-xs text-gray-500 mr-auto">
+              <p className="text-xs text-slate-500 mr-auto">
                 Please wait — do not close this window.
               </p>
             )}
             {stage === 'results' && (
               <button
                 onClick={handleClose}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium"
+                className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 text-sm font-semibold"
               >
                 Done
               </button>

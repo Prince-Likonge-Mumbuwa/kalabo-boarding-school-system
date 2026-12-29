@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CalendarDays, Landmark, Loader2, Save, X } from 'lucide-react';
+import { CalendarDays, Landmark, Loader2, Save, X } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { useSchoolCalendarVersion } from '@/hooks/useAcademicTerm';
 import { SCHOOL_CALENDAR_QUERY, useSchoolCalendarDoc } from '@/components/app/SchoolCalendarSync';
@@ -27,7 +27,7 @@ import {
   type TermName,
 } from '@/utils/academicTerm';
 
-const box = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-blue-500';
+const box = 'w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-blue-500';
 const longDate = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Every year in the draft that has something, checked against its neighbours. */
@@ -129,20 +129,20 @@ export function SchoolCalendarCard() {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-      <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-sky-50 to-white border-b border-gray-200">
+    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-sky-50 to-white border-b border-slate-200">
         <div className="flex items-center gap-2">
-          <CalendarDays size={18} className="text-sky-600" />
+          <CalendarDays size={18} className="text-blue-600" />
           <h2 className="text-lg font-semibold text-gray-900">School calendar (term dates)</h2>
         </div>
-        <p className="text-sm text-gray-600 mt-1">
+        <p className="text-sm text-slate-600 mt-1">
           When each term opens and closes. The whole system uses these dates for the current term, the week of the term and the
           holidays between terms.
         </p>
       </div>
       <div className="p-4 sm:p-6 space-y-4">
         {saved.isLoading ? (
-          <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 size={16} className="animate-spin" /> Loading…</p>
+          <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading…</p>
         ) : (
           <>
             <TodayLine />
@@ -150,16 +150,16 @@ export function SchoolCalendarCard() {
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="Year">
               {years.map(y => (
                 <button key={y} type="button" role="tab" aria-selected={y === year} onClick={() => setYear(y)}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium border ${y === year ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
+                  className={`rounded-lg px-3 py-1.5 text-sm font-medium border ${y === year ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`}>
                   {y}
                 </button>
               ))}
             </div>
 
             {ministryYear && missingFromDraft && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
                 <span>Terms left empty follow the Ministry of Education calendar for {year}.</span>
-                <button type="button" onClick={fillFromMinistry} className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-sm font-medium text-sky-700 hover:bg-sky-100">
+                <button type="button" onClick={fillFromMinistry} className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100">
                   <Landmark size={14} /> Fill in the Ministry dates to edit them
                 </button>
               </div>
@@ -174,24 +174,24 @@ export function SchoolCalendarCard() {
                 const empty = !t?.start && !t?.end;
                 const sameAsMinistry = !!ministry && t?.start === ministry.start && t?.end === ministry.end;
                 return (
-                  <fieldset key={name} className="rounded-xl border border-gray-200 p-3 sm:p-4">
+                  <fieldset key={name} className="rounded-xl border border-slate-200 p-3 sm:p-4">
                     <legend className="px-1 text-sm font-semibold text-gray-900">{name} {year}</legend>
                     <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
                       <label className="block text-sm">
-                        <span className="font-medium text-gray-700">Opening date</span>
+                        <span className="font-medium text-slate-700">Opening date</span>
                         <input type="date" className={`${box} mt-1`} value={t?.start ?? ''} onChange={e => setDate(name, 'start', e.target.value)} />
                       </label>
                       <label className="block text-sm">
-                        <span className="font-medium text-gray-700">Closing date</span>
+                        <span className="font-medium text-slate-700">Closing date</span>
                         <input type="date" className={`${box} mt-1`} value={t?.end ?? ''} min={t?.start || undefined} onChange={e => setDate(name, 'end', e.target.value)} />
                       </label>
                       {(t?.start || t?.end) ? (
-                        <button type="button" onClick={() => clearTerm(name)} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50">
+                        <button type="button" onClick={() => clearTerm(name)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">
                           <X size={14} /> Clear
                         </button>
                       ) : <span />}
                     </div>
-                    <p className="mt-2 text-xs text-gray-500">
+                    <p className="mt-2 text-xs text-slate-500">
                       {weeks ? `${weeks} weeks. ` : ''}
                       {empty && ministry
                         ? `Not set — using the Ministry calendar: ${longDate(parseYmd(ministry.start)!)} to ${longDate(parseYmd(ministry.end)!)}.`
@@ -213,19 +213,19 @@ export function SchoolCalendarCard() {
               </ul>
             )}
 
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-slate-500">
               A term stays the current term after it closes (results, report cards and SMS still go to it) until the next term opens.
               Changing the dates of the term you are in also changes which term new marks and registers are saved under, so set them carefully.
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" onClick={save} disabled={saving || !dirty || problems.length > 0}
-                className="px-4 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 disabled:opacity-50 flex items-center gap-2">
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2">
                 {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                 Save school calendar
               </button>
               {dirty && <span className="text-xs text-amber-700">Not saved yet</span>}
-              {!dirty && saved.data?.updatedByName && <span className="text-xs text-gray-500">Last saved by {saved.data.updatedByName}</span>}
+              {!dirty && saved.data?.updatedByName && <span className="text-xs text-slate-500">Last saved by {saved.data.updatedByName}</span>}
             </div>
           </>
         )}

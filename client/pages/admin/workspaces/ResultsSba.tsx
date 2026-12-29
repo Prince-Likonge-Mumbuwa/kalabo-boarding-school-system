@@ -12,7 +12,7 @@
 // from the monitor), Report Cards and Exam Management stay separate pages.
 
 import { lazy } from 'react';
-import { Activity, BarChart3, ClipboardCheck, Trophy } from 'lucide-react';
+import { Activity, BarChart3, ClipboardCheck, Trophy } from '@/components/icons';
 import { TabbedWorkspace, type WorkspaceTab } from '@/components/workspace/TabbedWorkspace';
 
 const ResultsEntryMonitor = lazy(() => import('../ResultsEntryMonitor'));

@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { CheckCircle, X, Copy, Download, Trash2, Archive, AlertTriangle } from 'lucide-react';
+import { CheckCircle, X, Copy, Download, Trash2, Archive, AlertTriangle } from '@/components/icons';
 
 interface SuccessModalProps {
   isOpen: boolean;
@@ -98,7 +98,7 @@ export const SuccessModal = ({
         {/* Close button */}
         <button 
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
+          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
         >
           <X size={20} />
         </button>
@@ -113,26 +113,26 @@ export const SuccessModal = ({
             {title}
           </h3>
           
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-slate-600">
             {message}
           </p>
         </div>
 
         {/* Content based on action type */}
         {actionType === 'add' && studentId && studentName && className && (
-          <div className="bg-gray-50 rounded-xl p-4 mb-4">
+          <div className="bg-slate-50 rounded-xl p-4 mb-4">
             <div className="text-center">
-              <p className="text-sm text-gray-600 mb-1">Student ID Generated</p>
+              <p className="text-sm text-slate-600 mb-1">Student ID Generated</p>
               <div className="flex items-center justify-center gap-2 mb-2">
-                <code className="text-lg font-mono font-bold bg-white px-3 py-1 rounded-lg border border-gray-200">
+                <code className="text-lg font-mono font-bold bg-white px-3 py-1 rounded-lg border border-slate-200">
                   {studentId}
                 </code>
                 <button
                   onClick={() => handleCopyId(studentId)}
-                  className="p-1.5 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="p-1.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
                   title="Copy ID"
                 >
-                  <Copy size={16} className="text-gray-600" />
+                  <Copy size={16} className="text-slate-600" />
                 </button>
               </div>
               <p className="text-sm">
@@ -146,12 +146,12 @@ export const SuccessModal = ({
         {children && <div className="mb-4 flex justify-center">{children}</div>}
 
         {actionType === 'import' && importedCount !== undefined && studentIds && studentIds.length > 0 && (
-          <div className="bg-gray-50 rounded-xl p-4 mb-4">
+          <div className="bg-slate-50 rounded-xl p-4 mb-4">
             <div className="text-center mb-3">
               <p className="text-lg font-semibold text-gray-900">
                 {importedCount} Learner{importedCount !== 1 ? 's' : ''} Imported
               </p>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-slate-600">
                 Successfully added to {className}
               </p>
             </div>
@@ -159,18 +159,18 @@ export const SuccessModal = ({
             {/* Student IDs Preview */}
             {studentIds.length > 0 && (
               <div className="mb-3">
-                <p className="text-xs font-medium text-gray-500 mb-2">
+                <p className="text-xs font-medium text-slate-500 mb-2">
                   Generated Student IDs ({studentIds.length}):
                 </p>
-                <div className="bg-white rounded-lg p-2 max-h-24 overflow-y-auto border border-gray-200">
+                <div className="bg-white rounded-lg p-2 max-h-24 overflow-y-auto border border-slate-200">
                   <div className="grid grid-cols-2 gap-1">
                     {studentIds.slice(0, 6).map((id, idx) => (
-                      <code key={idx} className="text-xs font-mono bg-gray-50 px-1.5 py-0.5 rounded">
+                      <code key={idx} className="text-xs font-mono bg-slate-50 px-1.5 py-0.5 rounded">
                         {id}
                       </code>
                     ))}
                     {studentIds.length > 6 && (
-                      <code className="text-xs font-mono bg-gray-50 px-1.5 py-0.5 rounded text-gray-500">
+                      <code className="text-xs font-mono bg-slate-50 px-1.5 py-0.5 rounded text-slate-500">
                         +{studentIds.length - 6} more
                       </code>
                     )}
@@ -183,14 +183,14 @@ export const SuccessModal = ({
             <div className="flex gap-2">
               <button
                 onClick={handleCopyAllIds}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 <Copy size={14} />
                 Copy All IDs
               </button>
               <button
                 onClick={handleDownloadIds}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 <Download size={14} />
                 Download IDs
@@ -253,7 +253,7 @@ export const SuccessModal = ({
         <div className="grid grid-cols-2 gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2.5 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400"
+            className="px-4 py-2.5 bg-slate-100 text-slate-700 text-sm font-medium rounded-xl hover:bg-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400"
           >
             Close
           </button>

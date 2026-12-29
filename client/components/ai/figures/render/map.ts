@@ -159,7 +159,10 @@ export function renderMap(spec: MapSpec, data: GeoData): MapResult {
   // The question's features.
   const labels: string[] = [];
   const usedKinds = new Set<string>();
+  /** Where the places and letters are, so the key is put in a corner that covers none of them. */
+  const marked: [number, number][] = [];
   const put = (p: [number, number] | null | undefined, f: MapFeature, dy = 0) => {
+    if (p) marked.push([p[0], p[1]]);
     if (!p) return;
     const words = f.label ?? f.text;
     if (words) parts.push(text(p[0], p[1] + dy, words, { size: f.label ? 15 : 11.5, anchor: 'middle', weight: f.label ? 'bold' : undefined, halo: true }));
@@ -195,6 +198,7 @@ export function renderMap(spec: MapSpec, data: GeoData): MapResult {
       if (!p) { problems.push(`Place not found on the map data: ${f.name}`); continue; }
       if (!inFrame(p)) { problems.push(`${f.name} is outside the map area.`); continue; }
       parts.push(`<circle cx="${n(p[0])}" cy="${n(p[1])}" r="3.4" fill="${INK}"/>`);
+      marked.push(p, [p[0] + 16, p[1]]);
       const words = f.label ?? f.text;
       if (words) parts.push(text(p[0] + 7, p[1] + 4, words, { size: f.label ? 15 : 11.5, weight: f.label ? 'bold' : undefined, halo: true }));
     } else if (f.kind === 'kingdom') {
@@ -206,6 +210,7 @@ export function renderMap(spec: MapSpec, data: GeoData): MapResult {
       const top = projection([pl.lon, pl.lat + r / 111]) as [number, number] | null;
       if (!c || !edge || !top || !inFrame(c)) { problems.push(`${f.name} is outside the map area.`); continue; }
       const rx = Math.max(14, Math.abs(edge[0] - c[0])), ry = Math.max(10, Math.abs(top[1] - c[1]) * 0.8);
+      marked.push([c[0] + rx * 0.7, c[1] + ry * 0.7], [c[0] - rx * 0.7, c[1] - ry * 0.7], [c[0] + rx * 0.7, c[1] - ry * 0.7], [c[0] - rx * 0.7, c[1] + ry * 0.7]);
       const d = `M${n(c[0] - rx)},${n(c[1])} a${n(rx)},${n(ry)} 0 1,0 ${n(2 * rx)},0 a${n(rx)},${n(ry)} 0 1,0 ${n(-2 * rx)},0`;
       parts.push(sketch ? roughPath(d, { fill: f.shade && f.shade !== 'none' ? undefined : undefined }) : `<path d="${d}" fill="none" stroke="${INK}" stroke-width="1.3"/>`);
       if (f.shade && f.shade !== 'none') parts.push(`<path d="${d}" fill="${fillFor(id, f.shade)}" stroke="none"/>`);
@@ -314,7 +319,11 @@ export function renderMap(spec: MapSpec, data: GeoData): MapResult {
     if (k('river') || riverNames !== 'none') rows.push(['river', 'River']);
     if (spec.layers?.provinces) rows.push(['dash', 'Provincial boundary']);
     rows.push(['line', 'International boundary']);
-    const kw = 150, kh = 14 + rows.length * 16, kx = W - kw - 8, ky = H - kh - 8;
+    const kw = 150, kh = 14 + rows.length * 16, m = 9;
+    // Bottom right as usual; another corner when that would cover a letter (top right leaves room for the north arrow, bottom left for the scale).
+    const places: [number, number][] = [[W - kw - 8, H - kh - 8], [8, 8], [8, H - kh - 46], [W - kw - 8, 68]];
+    const covers = ([x, y]: [number, number]) => marked.filter(([a, b]) => a > x - m && a < x + kw + m && b > y - m && b < y + kh + m).length;
+    const [kx, ky] = places.reduce((best, c) => (covers(c) < covers(best) ? c : best));
     parts.push(`<rect x="${kx}" y="${ky}" width="${kw}" height="${kh}" fill="#fff" stroke="${INK}" stroke-width="0.8"/>`);
     parts.push(text(kx + 8, ky + 12, 'Key', { size: 11, weight: 'bold' }));
     rows.forEach(([sym, label], i) => {

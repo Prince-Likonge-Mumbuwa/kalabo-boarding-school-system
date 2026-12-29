@@ -11,7 +11,7 @@
 //   4. hand over the PDF. It can be saved again until the page is left.
 
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, Download, FileText, KeyRound, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, FileText, KeyRound, Loader2 } from '@/components/icons';
 import type { SponsorReports } from '@/services/guidanceService';
 import { portalApi, type PortalSponsorCode } from '@/services/portalApi';
 import { levelHeading } from '@/services/guidancePlan';
@@ -99,7 +99,7 @@ export function SponsorPortalPanel() {
       <div className="bg-white/15 backdrop-blur-xl rounded-2xl shadow-2xl p-6 sm:p-8 border border-white/30 animate-fadeInUp">
         <div className="mb-6">
           <h2 className="text-xl font-bold text-white text-center">Sponsor Report Cards</h2>
-          <p className="text-gray-300 text-sm text-center mt-1">
+          <p className="text-slate-300 text-sm text-center mt-1">
             Enter the code you received from the school's guidance office to download the report cards of all the learners you sponsor.
           </p>
           <div className="w-12 h-1 bg-rose-500 mx-auto mt-3 rounded-full" />
@@ -107,26 +107,26 @@ export function SponsorPortalPanel() {
 
         <form onSubmit={start} className="space-y-4">
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-200">Sponsor code</label>
+            <label className="block text-sm font-medium text-slate-200">Sponsor code</label>
             <div className="relative group">
-              <KeyRound className="absolute left-3 top-3.5 text-gray-300 group-focus-within:text-rose-300 transition-colors" size={20} />
+              <KeyRound className="absolute left-3 top-3.5 text-slate-300 group-focus-within:text-rose-300 transition-colors" size={20} />
               <input
                 value={typed}
                 onChange={e => setTyped(e.target.value.toUpperCase())}
                 placeholder="e.g. SP-7KQ3-M9XP"
-                className="w-full pl-10 pr-4 py-3 bg-white/10 border border-white/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all text-white placeholder-white/60 backdrop-blur-sm font-mono tracking-wider uppercase"
+                className="w-full pl-10 pr-4 py-3 bg-white/10 border border-white/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all text-white placeholder-white/60 backdrop-blur-sm font-mono"
                 disabled={busy}
                 autoComplete="off"
                 spellCheck={false}
               />
             </div>
-            <p className="text-xs text-gray-300">Each code works once. Keep this page open until your download has finished.</p>
+            <p className="text-xs text-slate-300">Each code works once. Keep this page open until your download has finished.</p>
           </div>
 
           <button
             type="submit"
             disabled={busy || !typed.trim()}
-            className="w-full py-3.5 bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-lg hover:shadow-xl disabled:from-gray-500 disabled:to-gray-600 disabled:cursor-not-allowed"
+            className="w-full py-3.5 bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-lg hover:shadow-xl disabled:from-slate-500 disabled:to-slate-600 disabled:cursor-not-allowed"
           >
             {busy ? (<><Loader2 className="animate-spin" size={18} /><span>{stageText}</span></>) : (<><Download size={18} /><span>Get Report Cards</span></>)}
           </button>
@@ -141,12 +141,12 @@ export function SponsorPortalPanel() {
       </div>
 
       {stage === 'done' && code && reports && pdf && (
-        <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl p-6 border border-white/40 animate-fadeInUp text-gray-800">
+        <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl p-6 border border-white/40 animate-fadeInUp text-slate-800">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="text-green-600 shrink-0 mt-0.5" size={24} />
             <div className="min-w-0">
               <h3 className="text-lg font-bold text-gray-900">{code.sponsorName}</h3>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-slate-600">
                 {code.term} {code.year} · {reports.cards.length} report card{reports.cards.length === 1 ? '' : 's'} in one PDF, in order of form/grade
               </p>
             </div>
@@ -155,7 +155,7 @@ export function SponsorPortalPanel() {
           <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
             {levels.map(l => (
               <div key={l.heading} className="bg-blue-50 border border-blue-100 rounded-xl p-3">
-                <p className="text-xs text-gray-600">{l.heading}</p>
+                <p className="text-xs text-slate-600">{l.heading}</p>
                 <p className="text-lg font-bold text-blue-700">{l.count}</p>
               </div>
             ))}
@@ -174,7 +174,7 @@ export function SponsorPortalPanel() {
           >
             <FileText size={18} /> Save the PDF again
           </button>
-          <p className="mt-3 text-xs text-gray-500">
+          <p className="mt-3 text-xs text-slate-500">
             Your code has now been used. You can save the PDF again until you leave this page; after that, ask the school for a new code.
           </p>
         </div>

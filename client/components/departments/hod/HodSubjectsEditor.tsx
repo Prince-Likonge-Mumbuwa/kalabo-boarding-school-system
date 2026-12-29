@@ -2,7 +2,7 @@
 // subjects the department teaches; allocations are made for these subjects.
 // A subject that belongs to another department can't be taken here.
 import { useEffect, useState } from 'react';
-import { Check, Loader2, Pencil } from 'lucide-react';
+import { Check, Loader2, Pencil } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { useInvalidateDepartments } from '@/hooks/useDepartments';
 import { setOwnDepartmentSubjects, type DepartmentConfig } from '@/services/departmentService';

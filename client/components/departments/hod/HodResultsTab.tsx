@@ -2,7 +2,7 @@
 // entry in the chosen term (the term picker is in the page header). Same numbers as the admin's Results Entry Monitor (same
 // grid as Results Entry), filtered to the department.
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Loader2, Search, Users } from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2, Search, Users } from '@/components/icons';
 import type { TeacherProgress } from '@/hooks/useResultsEntryMonitor';
 import type { useResultsEntryMonitor } from '@/hooks/useResultsEntryMonitor';
 import type { HodMember } from './types';

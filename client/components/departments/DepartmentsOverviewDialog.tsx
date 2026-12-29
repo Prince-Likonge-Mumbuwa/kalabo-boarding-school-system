@@ -3,7 +3,7 @@
 // Membership is changed on a teacher's page (or by the HoD in My Department);
 // subjects are normally chosen by the HoD, and an admin can change them here.
 import { useMemo, useState } from 'react';
-import { Award, Building2, ChevronDown, Loader2, Pencil } from 'lucide-react';
+import { Award, Building2, ChevronDown, Loader2, Pencil } from '@/components/icons';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useSchoolTeachers } from '@/hooks/useSchoolTeachers';
 import { useDepartmentConfig, useHods, useInvalidateDepartments } from '@/hooks/useDepartments';
@@ -66,7 +66,7 @@ export function DepartmentsOverviewDialog({ open, onOpenChange, actor }: {
         </DialogHeader>
 
         {!summary || isLoading ? (
-          <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 size={16} className="animate-spin" /> Loading…</p>
+          <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading…</p>
         ) : (
           <div className="space-y-2">
             {summary.rows.map(r => (
@@ -79,12 +79,12 @@ export function DepartmentsOverviewDialog({ open, onOpenChange, actor }: {
                 onToggle={() => setOpenDept(d => (d === r.department ? null : r.department))}
               />
             ))}
-            <div className="rounded-xl border border-dashed border-gray-300 p-3">
-              <p className="text-sm font-medium text-gray-800">Not in a department ({summary.unplaced.length})</p>
+            <div className="rounded-xl border border-dashed border-slate-200 p-3">
+              <p className="text-sm font-medium text-slate-800">Not in a department ({summary.unplaced.length})</p>
               {summary.unplaced.length ? (
-                <p className="mt-1 text-sm text-gray-600">{summary.unplaced.map(t => t.name).join(', ')}</p>
+                <p className="mt-1 text-sm text-slate-600">{summary.unplaced.map(t => t.name).join(', ')}</p>
               ) : (
-                <p className="mt-1 text-xs text-gray-500">Every teacher belongs to a department.</p>
+                <p className="mt-1 text-xs text-slate-500">Every teacher belongs to a department.</p>
               )}
             </div>
           </div>
@@ -118,41 +118,41 @@ function DepartmentCard({ row, cfg, actor, expanded, onToggle }: {
   };
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white">
+    <div className="rounded-2xl border border-slate-200 bg-white">
       <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex w-full items-center gap-3 px-3 py-3 text-left sm:px-4">
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-gray-900">{row.department}</p>
-          <p className="flex flex-wrap gap-x-1.5 text-xs text-gray-600">
+          <p className="flex flex-wrap gap-x-1.5 text-xs text-slate-600">
             <span>{row.hod ? <>HoD: <b>{row.hod.teacherName}</b></> : <span className="text-amber-700">No Head of Department</span>}</span>
             <span>· {row.members.length} teacher{row.members.length === 1 ? '' : 's'} · {row.subjects.length} subject{row.subjects.length === 1 ? '' : 's'}</span>
           </p>
         </div>
-        <ChevronDown size={18} className={`shrink-0 text-gray-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+        <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
       </button>
 
       {expanded && (
-        <div className="space-y-3 border-t border-gray-100 px-3 pb-3 pt-3 sm:px-4">
+        <div className="space-y-3 border-t border-slate-100 px-3 pb-3 pt-3 sm:px-4">
           <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">Teachers</p>
+            <p className="mb-1.5 text-xs font-semibold text-slate-500">Teachers</p>
             {row.members.length ? (
               <ul className="flex flex-wrap gap-1.5">
                 {row.members.map(m => (
-                  <li key={m.id} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm ${m.id === row.hod?.teacherId ? 'bg-amber-100 text-amber-900' : 'bg-gray-100 text-gray-800'}`}>
+                  <li key={m.id} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm ${m.id === row.hod?.teacherId ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-800'}`}>
                     {m.id === row.hod?.teacherId && <Award size={13} aria-label="Head of Department" />}
                     {m.name}{m.status === 'on_leave' ? ' (on leave)' : ''}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm italic text-gray-500">No teachers yet.</p>
+              <p className="text-sm italic text-slate-500">No teachers yet.</p>
             )}
           </div>
 
           <div>
             <div className="mb-1.5 flex items-center gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Subjects</p>
+              <p className="text-xs font-semibold text-slate-500">Subjects</p>
               {!editing && (
-                <button type="button" onClick={() => { setPicked(row.subjects); setEditing(true); }} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-2 py-0.5 text-xs hover:bg-gray-50">
+                <button type="button" onClick={() => { setPicked(row.subjects); setEditing(true); }} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2 py-0.5 text-xs hover:bg-slate-50">
                   <Pencil size={11} /> Change
                 </button>
               )}
@@ -160,15 +160,15 @@ function DepartmentCard({ row, cfg, actor, expanded, onToggle }: {
             {editing ? (
               <div className="space-y-2">
                 {schoolQ.isLoading ? (
-                  <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 size={14} className="animate-spin" /> Loading subjects…</p>
+                  <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Loading subjects…</p>
                 ) : (
                   <SubjectPicker subjects={schoolQ.data ?? []} picked={picked} onChange={setPicked} cfg={cfg} department={row.department} disabled={busy} />
                 )}
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={save} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                  <button type="button" onClick={save} disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
                     {busy && <Loader2 size={14} className="animate-spin" />} Save
                   </button>
-                  <button type="button" onClick={() => setEditing(false)} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50">Cancel</button>
+                  <button type="button" onClick={() => setEditing(false)} className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm hover:bg-slate-50">Cancel</button>
                   {error && <span className="text-xs text-red-600" role="alert">{error}</span>}
                 </div>
               </div>
@@ -177,7 +177,7 @@ function DepartmentCard({ row, cfg, actor, expanded, onToggle }: {
                 {row.subjects.map(s => <span key={s} className="rounded-full bg-blue-50 px-2.5 py-1 text-sm text-blue-800">{s}</span>)}
               </div>
             ) : (
-              <p className="text-sm italic text-gray-500">Not chosen yet{row.hod ? ` — ${row.hod.teacherName} chooses them in My Department` : ''}.</p>
+              <p className="text-sm italic text-slate-500">Not chosen yet{row.hod ? ` — ${row.hod.teacherName} chooses them in My Department` : ''}.</p>
             )}
           </div>
         </div>

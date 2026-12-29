@@ -11,7 +11,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Loader2, ScanFace, Search, ShieldAlert, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Loader2, ScanFace, Search, ShieldAlert, SlidersHorizontal, Trash2 } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { useSchoolClasses } from '@/hooks/useSchoolClasses';
 import {
@@ -103,60 +103,60 @@ export default function FaceRecognitionPanel() {
   return (
     <div className="space-y-4">
       {/* Status */}
-      <div className={`flex flex-col gap-2 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${settings.enabled ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-white'}`}>
+      <div className={`flex flex-col gap-2 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${settings.enabled ? 'border-green-200 bg-green-50' : 'border-slate-200 bg-white'}`}>
         <div className="flex items-start gap-3">
-          <ScanFace size={22} className={settings.enabled ? 'text-green-600' : 'text-gray-400'} />
+          <ScanFace size={22} className={settings.enabled ? 'text-green-600' : 'text-slate-400'} />
           <div className="text-sm">
             <p className="font-semibold text-gray-900">
               {settingsQ.isLoading ? 'Checking…' : settings.enabled ? 'On for all teachers' : 'Off for teachers (administrators can pilot it)'}
             </p>
-            <p className="text-gray-600">
+            <p className="text-slate-600">
               {totals.enrolled} of {totals.total} learners have a face saved.
             </p>
           </div>
         </div>
-        <Link to="/dashboard/admin/settings" className="text-sm font-medium text-sky-700 hover:text-sky-900">
+        <Link to="/dashboard/admin/settings" className="text-sm font-medium text-blue-700 hover:text-blue-900">
           Switch on / off in Settings
         </Link>
       </div>
 
       {/* Classes */}
-      <div className="rounded-xl border border-gray-200 bg-white">
-        <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="rounded-2xl border border-slate-200 bg-white">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-sm font-semibold text-gray-900">Classes</h3>
-            <p className="text-xs text-gray-500">Record guardian consent and save faces, one learner after another.</p>
+            <p className="text-xs text-slate-500">Record guardian consent and save faces, one learner after another.</p>
           </div>
           <div className="relative sm:w-56">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Find a class"
               aria-label="Find a class"
-              className="w-full rounded-lg border border-gray-300 py-2 pl-8 pr-3 text-sm"
+              className="w-full rounded-xl border border-slate-200 py-2 pl-8 pr-3 text-sm"
             />
           </div>
         </div>
         {loadingClasses || statusQ.isLoading ? (
-          <p className="flex items-center gap-2 p-4 text-sm text-gray-600"><Loader2 size={16} className="animate-spin" /> Loading…</p>
+          <p className="flex items-center gap-2 p-4 text-sm text-slate-600"><Loader2 size={16} className="animate-spin" /> Loading…</p>
         ) : rows.length === 0 ? (
-          <p className="p-4 text-sm text-gray-500">No classes found.</p>
+          <p className="p-4 text-sm text-slate-500">No classes found.</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-slate-100">
             {rows.map(r => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
                 <span className="min-w-[6rem] flex-1 font-medium text-gray-900">{r.name}</span>
                 <span className="order-3 flex w-full items-center gap-2 sm:order-none sm:w-48">
-                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
-                    <span className="block h-full rounded-full bg-sky-500" style={{ width: `${r.pct}%` }} />
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                    <span className="block h-full rounded-full bg-blue-500" style={{ width: `${r.pct}%` }} />
                   </span>
-                  <span className="whitespace-nowrap text-xs text-gray-600">{r.enrolled}/{r.total} · {r.consent} consent</span>
+                  <span className="whitespace-nowrap text-xs text-slate-600">{r.enrolled}/{r.total} · {r.consent} consent</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setEnrolClass({ id: r.id, name: r.name })}
-                  className="min-h-[36px] rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-800 hover:bg-sky-100"
+                  className="min-h-[36px] rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-800 hover:bg-blue-100"
                 >
                   Enrol faces
                 </button>
@@ -167,7 +167,7 @@ export default function FaceRecognitionPanel() {
       </div>
 
       {/* Thresholds */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900"><SlidersHorizontal size={16} /> Match levels</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
@@ -176,9 +176,9 @@ export default function FaceRecognitionPanel() {
               type="number" step="0.01" min={0.2} max={0.95}
               value={form.matchThreshold}
               onChange={e => setForm(f => ({ ...f, matchThreshold: Number(e.target.value) }))}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
+              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
             />
-            <span className="text-xs text-gray-500">Default 0.45. Higher = fewer wrong ticks, more faces to confirm.</span>
+            <span className="text-xs text-slate-500">Default 0.45. Higher = fewer wrong ticks, more faces to confirm.</span>
           </label>
           <label className="text-sm">
             <span className="font-medium">Possible match at ("check")</span>
@@ -186,9 +186,9 @@ export default function FaceRecognitionPanel() {
               type="number" step="0.01" min={0.2} max={0.9}
               value={form.reviewThreshold}
               onChange={e => setForm(f => ({ ...f, reviewThreshold: Number(e.target.value) }))}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
+              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
             />
-            <span className="text-xs text-gray-500">Default 0.363 (the model's published cut-off). Below it: not recognised.</span>
+            <span className="text-xs text-slate-500">Default 0.363 (the model's published cut-off). Below it: not recognised.</span>
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -196,14 +196,14 @@ export default function FaceRecognitionPanel() {
             type="button"
             onClick={save}
             disabled={saving || !changed}
-            className="flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm text-white hover:bg-sky-700 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {saving && <Loader2 size={16} className="animate-spin" />} Save
           </button>
           <button
             type="button"
             onClick={() => setForm({ reviewThreshold: DEFAULT_FACE_SETTINGS.reviewThreshold, matchThreshold: DEFAULT_FACE_SETTINGS.matchThreshold })}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
+            className="rounded-xl border border-slate-200 px-4 py-2 text-sm hover:bg-slate-50"
           >
             Default levels
           </button>

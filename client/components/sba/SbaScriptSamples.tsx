@@ -11,7 +11,7 @@
 // and SBA entry works as before. Names and suggestions: services/sbaScripts.ts.
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, FolderOpen } from 'lucide-react';
+import { Camera, FolderOpen } from '@/components/icons';
 import { Link } from 'react-router-dom';
 import { ScanDialog, ScanThumb, type AssessmentChoice } from '@/components/ai/ScanCapture';
 import { useAiSession } from '@/hooks/useAiSession';
@@ -58,11 +58,11 @@ function Samples({ task, outOf, marks }: Props) {
   };
 
   return (
-    <section aria-label="Sample learner scripts" className="bg-white rounded-xl border border-gray-200 p-3 sm:p-4 mt-4">
+    <section aria-label="Sample learner scripts" className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 mt-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-gray-900">Sample learner scripts</h2>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-slate-500">
             Task {task.taskNumber}, {task.formLabel}: scan the marked script of the learner with the highest, an average and the lowest mark.
             They are kept in your eFile under 11 (v) Scripts Samples.
           </p>
@@ -79,25 +79,25 @@ function Samples({ task, outOf, marks }: Props) {
           const s = scripts.find((x) => x.slot === slot);
           const hint = suggest[slot];
           return s ? (
-            <div key={slot} className="flex gap-3 rounded-xl bg-gray-50 p-2.5 ring-1 ring-inset ring-gray-200">
-              <ScanThumb id={s.id} page={1} alt={`${label}: ${s.learner}`} className="h-24 w-[4.5rem] shrink-0 rounded-md border border-gray-200 object-cover" />
+            <div key={slot} className="flex gap-3 rounded-xl bg-slate-50 p-2.5 ring-1 ring-inset ring-slate-200">
+              <ScanThumb id={s.id} page={1} alt={`${label}: ${s.learner}`} className="h-24 w-[4.5rem] shrink-0 rounded-md border border-slate-200 object-cover" />
               <div className="min-w-0 flex-1 text-sm">
-                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">{label}</p>
+                <p className="text-xs font-semibold text-blue-600">{label}</p>
                 <p className="mt-0.5 font-medium text-gray-900">{s.learner}</p>
-                <p className="text-gray-600">{s.mark !== undefined ? `${s.mark}${s.outOf ? ` / ${s.outOf}` : ''} · ` : ''}{s.pages} page{s.pages === 1 ? '' : 's'}</p>
+                <p className="text-slate-600">{s.mark !== undefined ? `${s.mark}${s.outOf ? ` / ${s.outOf}` : ''} · ` : ''}{s.pages} page{s.pages === 1 ? '' : 's'}</p>
                 <div className="mt-1 flex gap-1">
                   <button type="button" className="text-xs font-medium text-blue-700 hover:underline" onClick={() => setAdding(slot)}>Replace</button>
-                  <span className="text-gray-300">·</span>
+                  <span className="text-slate-300">·</span>
                   <button type="button" className="text-xs font-medium text-red-700 hover:underline" onClick={() => void remove(s)}>Remove</button>
                 </div>
               </div>
             </div>
           ) : (
             <button key={slot} type="button" onClick={() => setAdding(slot)}
-              className="flex flex-col items-start rounded-xl border border-dashed border-gray-300 p-2.5 text-left text-sm hover:border-blue-400 hover:bg-blue-50/40">
-              <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</span>
+              className="flex flex-col items-start rounded-xl border border-dashed border-slate-200 p-2.5 text-left text-sm hover:border-blue-400 hover:bg-blue-50/40">
+              <span className="text-xs font-semibold text-slate-500">{label}</span>
               <span className="mt-1 flex items-center gap-1.5 font-medium text-blue-700"><Camera size={14} /> Scan script</span>
-              {hint && <span className="mt-1 text-xs text-gray-600">From the marks: {hint.learner} ({hint.mark}/{hint.outOf})</span>}
+              {hint && <span className="mt-1 text-xs text-slate-600">From the marks: {hint.learner} ({hint.mark}/{hint.outOf})</span>}
             </button>
           );
         })}

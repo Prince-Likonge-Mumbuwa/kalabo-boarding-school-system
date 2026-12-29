@@ -5,7 +5,7 @@
 //   - pinch, mouse wheel, double-tap, +/− keys, slider and 1× 2× 3× buttons;
 //   - drag to look around while digitally zoomed; a small map shows where.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Flashlight, FlashlightOff, Minus, Plus, SwitchCamera } from 'lucide-react';
+import { Flashlight, FlashlightOff, Minus, Plus, SwitchCamera } from '@/components/icons';
 import {
   FULL_VIEW, boxInView, maxZoom, panBy, splitZoom, videoPlacement, viewFor, zoomAt,
   type HwZoom, type View, type ZoomState,

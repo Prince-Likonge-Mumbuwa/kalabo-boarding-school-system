@@ -3,7 +3,7 @@
 // sizes, cards and form controls (the app's look: white cards, gray-200
 // borders, blue-600 actions, Poppins headings).
 import type { ReactNode, SelectHTMLAttributes, InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@/components/icons';
 import { cn } from '@/lib/utils';
 
 /** Page title block: optional eyebrow, title, one-line description and actions on the right. */

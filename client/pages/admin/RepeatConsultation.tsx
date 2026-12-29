@@ -10,7 +10,7 @@
 // The work is done in components/repeat/RepeatConsultationWorkspace.tsx.
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { RepeatConsultationWorkspace } from '@/components/repeat/RepeatConsultationWorkspace';
@@ -31,33 +31,33 @@ export default function RepeatConsultation() {
 
   return (
     <DashboardLayout activeTab="repeat-consultation">
-      <div className="max-w-6xl space-y-5 p-3 sm:p-6 lg:p-8">
+      <div className="mx-auto w-full max-w-[1360px] space-y-5 sm:space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Repeat consultation</h1>
-            <p className="max-w-3xl text-sm text-gray-600">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-gray-900 sm:text-[28px]">Repeat consultation</h1>
+            <p className="mt-1 max-w-3xl text-sm text-slate-600 sm:text-[15px]">
               After the Term 3 results are published: see which learners should repeat and why, consult their parents,
               and record what was agreed. Year Transition uses these outcomes and runs only once the consultation is concluded.
             </p>
           </div>
           {year !== null && (
-            <label className="text-sm text-gray-700">
+            <label className="text-sm text-slate-700">
               Year{' '}
-              <select aria-label="Year" value={year} onChange={e => setYear(Number(e.target.value))} className="ml-1 rounded-lg border border-gray-300 px-2 py-1.5">
+              <select aria-label="Year" value={year} onChange={e => setYear(Number(e.target.value))} className="ml-1 rounded-xl border border-slate-200 px-2 py-1.5">
                 {[year + 1, year, year - 1, year - 2].filter((y, i, a) => a.indexOf(y) === i).sort((a, b) => b - a).map(y => <option key={y} value={y}>{y}</option>)}
               </select>
             </label>
           )}
         </div>
 
-        <ol className="grid gap-2 text-xs text-gray-600 sm:grid-cols-4">
+        <ol className="grid gap-2 text-xs text-slate-600 sm:grid-cols-4">
           {['Term 3 results published', 'Learners flagged, parents told (SMS, list)', 'Answers and outcomes recorded', 'Concluded → Year Transition'].map((t, i) => (
-            <li key={t} className="rounded-lg border border-gray-200 bg-white px-3 py-2"><b className="text-gray-900">{i + 1}.</b> {t}</li>
+            <li key={t} className="rounded-lg border border-slate-200 bg-white px-3 py-2"><b className="text-gray-900">{i + 1}.</b> {t}</li>
           ))}
         </ol>
 
         {year === null || published.isLoading ? (
-          <p className="flex items-center gap-2 text-sm text-gray-600"><Loader2 size={16} className="animate-spin" /> Loading…</p>
+          <p className="flex items-center gap-2 text-sm text-slate-600"><Loader2 size={16} className="animate-spin" /> Loading…</p>
         ) : (
           <RepeatConsultationWorkspace
             key={year}

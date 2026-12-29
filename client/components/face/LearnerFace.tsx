@@ -7,7 +7,7 @@
 // the server's face sync. Nothing here is shown when face recognition is
 // not available to this user.
 import { Suspense, lazy } from 'react';
-import { ScanFace } from 'lucide-react';
+import { ScanFace } from '@/components/icons';
 import { useFaceAccess, useInvalidateFaceStatus, useLearnersFaceStatus } from '@/hooks/useFaceRecognition';
 import { faceBadge } from '@/types/face';
 import { FaceBadgeChip } from './ClassFaceEnrolment';
@@ -48,13 +48,13 @@ export function LearnerFaceRow({ learner, onOpen }: { learner: FaceLearner; onOp
   if (!canUse) return null;
   const badge = statusQ.data ? faceBadge(statusQ.data.get(learner.id)) : null;
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
-      <span className="text-sm font-medium text-gray-800">Face recognition</span>
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+      <span className="text-sm font-medium text-slate-800">Face recognition</span>
       {badge && <FaceBadgeChip badge={badge} />}
       <button
         type="button"
         onClick={onOpen}
-        className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+        className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700"
       >
         <ScanFace size={15} /> {badge === 'enrolled' ? 'Manage face' : 'Capture face'}
       </button>
@@ -70,7 +70,7 @@ export function CaptureFaceNowButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 sm:w-auto"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto"
     >
       <ScanFace size={16} /> Capture face now
     </button>

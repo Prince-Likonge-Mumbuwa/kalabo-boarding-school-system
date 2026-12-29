@@ -83,7 +83,7 @@ export function DateOfBirthSelect({
     onChange({ ...next, iso: joinDob(next) });
   };
 
-  const cls = `w-full min-w-0 rounded-lg border bg-white px-2 py-2.5 text-base sm:text-sm focus:border-transparent focus:ring-2 focus:ring-blue-500 ${invalid ? 'border-red-300' : 'border-gray-300'} ${disabled ? 'opacity-60' : ''}`;
+  const cls = `w-full min-w-0 rounded-lg border bg-white px-2 py-2.5 text-base sm:text-sm focus:border-transparent focus:ring-2 focus:ring-blue-500 ${invalid ? 'border-red-300' : 'border-slate-200'} ${disabled ? 'opacity-60' : ''}`;
 
   return (
     <div className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2" role="group" aria-label="Date of birth">

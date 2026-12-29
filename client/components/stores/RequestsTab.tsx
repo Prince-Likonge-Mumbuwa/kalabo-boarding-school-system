@@ -5,7 +5,7 @@
 //   stores officer issues what is approved
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Loader2, PackageCheck, Plus, X } from 'lucide-react';
+import { Check, Loader2, PackageCheck, Plus, X } from '@/components/icons';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   cancelRequisition, createRequisition, decideRequisition, issueRequisition, listAllRequisitions, listMyRequisitions, type Actor,
@@ -21,7 +21,7 @@ const STATUS_CLS: Record<RequisitionStatus, string> = {
   approved: 'bg-blue-100 text-blue-800',
   rejected: 'bg-red-100 text-red-800',
   issued: 'bg-emerald-100 text-emerald-800',
-  cancelled: 'bg-gray-200 text-gray-700',
+  cancelled: 'bg-slate-200 text-slate-700',
 };
 
 export function RequestsTab({ role, items, actor }: { role: StoresRole; items: StoreItem[]; actor: Actor }) {
@@ -61,7 +61,7 @@ export function RequestsTab({ role, items, actor }: { role: StoresRole; items: S
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 justify-between">
-        <p className="text-sm text-gray-700 max-w-2xl">{hint}</p>
+        <p className="text-sm text-slate-700 max-w-2xl">{hint}</p>
         <div className="flex items-center gap-2">
           <select aria-label="Show" className={`${inputCls} w-auto`} value={filter} onChange={e => setFilter(e.target.value as 'open' | 'all')}>
             <option value="open">Waiting or approved</option>
@@ -73,9 +73,9 @@ export function RequestsTab({ role, items, actor }: { role: StoresRole; items: S
 
       <ErrorLine message={error} />
 
-      <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs text-gray-600">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-600">
             <tr>
               <th className="text-left px-3 py-2">No.</th>
               <th className="text-left px-3 py-2">Item</th>
@@ -87,23 +87,23 @@ export function RequestsTab({ role, items, actor }: { role: StoresRole; items: S
             </tr>
           </thead>
           <tbody>
-            {q.isLoading && <tr><td colSpan={7} className="px-3 py-6 text-center text-gray-600"><Loader2 size={16} className="animate-spin inline mr-2" />Loading…</td></tr>}
-            {!q.isLoading && rows.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-gray-600">{filter === 'open' ? 'Nothing waiting.' : 'No requests yet.'}</td></tr>}
+            {q.isLoading && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-600"><Loader2 size={16} className="animate-spin inline mr-2" />Loading…</td></tr>}
+            {!q.isLoading && rows.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-600">{filter === 'open' ? 'Nothing waiting.' : 'No requests yet.'}</td></tr>}
             {rows.map(r => {
               const busy = busyId === r.id;
               const mine = r.requestedBy === actor.uid;
               return (
-                <tr key={r.id} className="border-t border-gray-100 align-top">
-                  <td className="px-3 py-2 whitespace-nowrap text-gray-700">{r.number}<div className="text-[11px] text-gray-500">{fmtDate(r.createdAt)}</div></td>
-                  <td className="px-3 py-2 font-medium text-gray-900">{r.itemName}{r.kind === 'writeoff' && <span className="ml-1.5 text-[11px] text-red-700">write-off</span>}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{r.quantity} <span className="text-xs text-gray-500">{r.unit}</span></td>
-                  <td className="px-3 py-2 text-gray-700">{r.requestedFor}<div className="text-xs text-gray-500">{r.purpose}</div></td>
-                  <td className="px-3 py-2 text-gray-700">{r.requestedByName}</td>
+                <tr key={r.id} className="border-t border-slate-100 align-top">
+                  <td className="px-3 py-2 whitespace-nowrap text-slate-700">{r.number}<div className="text-xs text-slate-500">{fmtDate(r.createdAt)}</div></td>
+                  <td className="px-3 py-2 font-medium text-gray-900">{r.itemName}{r.kind === 'writeoff' && <span className="ml-1.5 text-xs text-red-700">write-off</span>}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{r.quantity} <span className="text-xs text-slate-500">{r.unit}</span></td>
+                  <td className="px-3 py-2 text-slate-700">{r.requestedFor}<div className="text-xs text-slate-500">{r.purpose}</div></td>
+                  <td className="px-3 py-2 text-slate-700">{r.requestedByName}</td>
                   <td className="px-3 py-2">
-                    <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${STATUS_CLS[r.status]}`}>{STATUS_LABEL[r.status]}</span>
-                    {r.decidedByName && r.status !== 'cancelled' && <div className="text-[11px] text-gray-500 mt-1">{r.status === 'rejected' ? 'Turned down' : 'Approved'} by {r.decidedByName}</div>}
-                    {r.decisionNote && r.status === 'rejected' && <div className="text-[11px] text-red-700 mt-0.5">“{r.decisionNote}”</div>}
-                    {r.status === 'issued' && <div className="text-[11px] text-gray-500 mt-1">{fmtDate(r.issuedAt)} by {r.issuedByName}</div>}
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_CLS[r.status]}`}>{STATUS_LABEL[r.status]}</span>
+                    {r.decidedByName && r.status !== 'cancelled' && <div className="text-xs text-slate-500 mt-1">{r.status === 'rejected' ? 'Turned down' : 'Approved'} by {r.decidedByName}</div>}
+                    {r.decisionNote && r.status === 'rejected' && <div className="text-xs text-red-700 mt-0.5">“{r.decisionNote}”</div>}
+                    {r.status === 'issued' && <div className="text-xs text-slate-500 mt-1">{fmtDate(r.issuedAt)} by {r.issuedByName}</div>}
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex gap-1.5 justify-end flex-wrap">

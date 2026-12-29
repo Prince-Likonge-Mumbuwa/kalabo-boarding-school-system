@@ -27,7 +27,7 @@ import {
   Layers,
   Clock,
   UserCog,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useTeacherAssignments } from '@/hooks/useTeacherAssignments';
 import { Teacher, TeacherStatus } from '@/types/teachers';
 import type {
@@ -91,7 +91,7 @@ const getStatusConfig = (status: string = 'active') => {
     case 'active':
       return { bg: 'bg-green-100', text: 'text-green-800', icon: CheckCircle, label: 'Active' };
     case 'inactive':
-      return { bg: 'bg-gray-100', text: 'text-gray-800', icon: PowerOff, label: 'Inactive' };
+      return { bg: 'bg-slate-100', text: 'text-slate-800', icon: PowerOff, label: 'Inactive' };
     case 'transferred':
       return { bg: 'bg-blue-100', text: 'text-blue-800', icon: RefreshCw, label: 'Transferred' };
     case 'on_leave':
@@ -158,9 +158,8 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
 
   return (
     <div
-      className="group bg-white rounded-xl border border-gray-200 p-5 
-                    shadow-sm hover:shadow-lg transition-all duration-300 
-                    hover:border-gray-300 hover:-translate-y-0.5 relative"
+      className="group bg-white rounded-2xl border border-slate-200 p-5 hover:shadow-lg transition-all duration-300 
+                    hover:border-slate-200 hover:-translate-y-0.5 relative"
     >
       {isFetchingAssignments && assignments.length === 0 && (
         <div className="absolute inset-0 bg-white/80 rounded-xl flex items-center justify-center z-10">
@@ -172,19 +171,19 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
         <div className="absolute top-4 right-4">
           <button
             onClick={() => setShowActions(!showActions)}
-            className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"
           >
-            <MoreVertical size={16} className="text-gray-500" />
+            <MoreVertical size={16} className="text-slate-500" />
           </button>
 
           {showActions && (
-            <div className="absolute right-0 mt-1 w-64 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20 max-h-96 overflow-y-auto">
+            <div className="absolute right-0 mt-1 w-64 bg-white rounded-lg shadow-lg border border-slate-200 py-1 z-20 max-h-96 overflow-y-auto">
               <button
                 onClick={() => {
                   setShowActions(false);
                   onEdit();
                 }}
-                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2"
               >
                 <Edit size={14} className="text-blue-600" />
                 <span>Edit Teacher</span>
@@ -196,7 +195,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                     setShowActions(false);
                     onBulkRemove();
                   }}
-                  className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-orange-600"
+                  className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2 text-orange-600"
                 >
                   <Layers size={14} />
                   <span>Remove Multiple Assignments</span>
@@ -205,8 +204,8 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
 
               {assignmentsByClass.length > 0 && (
                 <>
-                  <div className="border-t border-gray-100 my-1"></div>
-                  <div className="px-4 py-1 text-xs font-medium text-gray-500">
+                  <div className="border-t border-slate-100 my-1"></div>
+                  <div className="px-4 py-1 text-xs font-medium text-slate-500">
                     CLASS ASSIGNMENTS
                   </div>
 
@@ -215,30 +214,30 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
 
                     return (
                       <div key={assignment.classId} className="relative group/submenu">
-                        <div className="px-4 py-2 text-left text-sm hover:bg-gray-50 cursor-default">
+                        <div className="px-4 py-2 text-left text-sm hover:bg-slate-50 cursor-default">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1">
                               <span className="font-medium truncate">{className}</span>
                               {assignment.isFormTeacher && (
-                                <Star size={12} className="text-purple-600 fill-purple-600" />
+                                <Star size={12} className="text-blue-700 fill-purple-600" />
                               )}
                             </div>
                             <ChevronDown size={14} className="ml-2 flex-shrink-0" />
                           </div>
 
-                          <div className="absolute left-full top-0 ml-1 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-1 hidden group-hover/submenu:block z-30">
+                          <div className="absolute left-full top-0 ml-1 w-56 bg-white rounded-lg shadow-lg border border-slate-200 py-1 hidden group-hover/submenu:block z-30">
                             <button
                               onClick={() => {
                                 setShowActions(false);
                                 onViewLearners(assignment.classId);
                               }}
-                              className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-blue-600"
+                              className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2 text-blue-600"
                             >
                               <Users size={14} />
                               <span>View Learners</span>
                             </button>
 
-                            <div className="border-t border-gray-100 my-1"></div>
+                            <div className="border-t border-slate-100 my-1"></div>
 
                             {assignment.subjects.map((subject) => (
                               <button
@@ -247,7 +246,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                                   setShowActions(false);
                                   onRemoveSubject(assignment.classId, className, subject);
                                 }}
-                                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
+                                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2"
                               >
                                 <XCircle size={14} className="text-red-500" />
                                 <span>Remove {subject}</span>
@@ -260,15 +259,15 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                                   setShowActions(false);
                                   onRemoveFormTeacher(assignment.classId, className);
                                 }}
-                                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
+                                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2"
                               >
-                                <Star size={14} className="text-purple-500" />
+                                <Star size={14} className="text-blue-500" />
                                 <span>Remove Form Teacher</span>
                               </button>
                             )}
 
                             {assignment.subjects.length > 0 && (
-                              <div className="border-t border-gray-100 my-1"></div>
+                              <div className="border-t border-slate-100 my-1"></div>
                             )}
 
                             <button
@@ -276,7 +275,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                                 setShowActions(false);
                                 onRemoveAssignment(assignment.classId, className);
                               }}
-                              className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 text-orange-600 flex items-center gap-2"
+                              className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 text-orange-600 flex items-center gap-2"
                             >
                               <X size={14} />
                               <span>Remove Entire Assignment</span>
@@ -287,7 +286,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                                 setShowActions(false);
                                 onRemoveFromClass(assignment.classId, className);
                               }}
-                              className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 text-red-600 flex items-center gap-2"
+                              className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 text-red-600 flex items-center gap-2"
                             >
                               <UserX size={14} />
                               <span>Remove All from Class</span>
@@ -298,7 +297,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                                 setShowActions(false);
                                 onTransfer(assignment.classId, className);
                               }}
-                              className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
+                              className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2"
                             >
                               <ArrowRight size={14} className="text-blue-600" />
                               <span>Transfer Class</span>
@@ -311,20 +310,20 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                 </>
               )}
 
-              <div className="border-t border-gray-100 my-1"></div>
+              <div className="border-t border-slate-100 my-1"></div>
 
               <button
                 onClick={() => {
                   setShowActions(false);
                   onStatusUpdate('active');
                 }}
-                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2"
                 disabled={teacherStatus === 'active'}
               >
                 <CheckCircle size={14} className="text-green-600" />
                 <span>Set Active</span>
                 {teacherStatus === 'active' && (
-                  <span className="ml-auto text-xs text-gray-400">✓</span>
+                  <span className="ml-auto text-xs text-slate-400">✓</span>
                 )}
               </button>
               <button
@@ -332,13 +331,13 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                   setShowActions(false);
                   onStatusUpdate('inactive');
                 }}
-                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2"
                 disabled={teacherStatus === 'inactive'}
               >
-                <PowerOff size={14} className="text-gray-600" />
+                <PowerOff size={14} className="text-slate-600" />
                 <span>Set Inactive</span>
                 {teacherStatus === 'inactive' && (
-                  <span className="ml-auto text-xs text-gray-400">✓</span>
+                  <span className="ml-auto text-xs text-slate-400">✓</span>
                 )}
               </button>
               <button
@@ -346,13 +345,13 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                   setShowActions(false);
                   onStatusUpdate('on_leave');
                 }}
-                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2"
                 disabled={teacherStatus === 'on_leave'}
               >
                 <XCircle size={14} className="text-yellow-600" />
                 <span>Set On Leave</span>
                 {teacherStatus === 'on_leave' && (
-                  <span className="ml-auto text-xs text-gray-400">✓</span>
+                  <span className="ml-auto text-xs text-slate-400">✓</span>
                 )}
               </button>
               <button
@@ -360,24 +359,24 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                   setShowActions(false);
                   onStatusUpdate('transferred');
                 }}
-                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2"
                 disabled={teacherStatus === 'transferred'}
               >
                 <RefreshCw size={14} className="text-blue-600" />
                 <span>Set Transferred</span>
                 {teacherStatus === 'transferred' && (
-                  <span className="ml-auto text-xs text-gray-400">✓</span>
+                  <span className="ml-auto text-xs text-slate-400">✓</span>
                 )}
               </button>
 
-              <div className="border-t border-gray-100 my-1"></div>
+              <div className="border-t border-slate-100 my-1"></div>
 
               <button
                 onClick={() => {
                   setShowActions(false);
                   onDelete();
                 }}
-                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 text-red-600 flex items-center gap-2"
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50 text-red-600 flex items-center gap-2"
               >
                 <Trash2 size={14} />
                 <span>Delete Teacher</span>
@@ -419,13 +418,13 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
       {/* ── Contact ──────────────────────────────────────────────── */}
       <div className="space-y-2 mb-4">
         <div className="flex items-center gap-2 text-sm">
-          <Mail size={14} className="text-gray-400 flex-shrink-0" />
-          <span className="text-gray-700 truncate">{teacher.email}</span>
+          <Mail size={14} className="text-slate-400 flex-shrink-0" />
+          <span className="text-slate-700 truncate">{teacher.email}</span>
         </div>
         {teacher.phone && (
           <div className="flex items-center gap-2 text-sm">
-            <Phone size={14} className="text-gray-400 flex-shrink-0" />
-            <span className="text-gray-700 truncate">{teacher.phone}</span>
+            <Phone size={14} className="text-slate-400 flex-shrink-0" />
+            <span className="text-slate-700 truncate">{teacher.phone}</span>
           </div>
         )}
 
@@ -444,43 +443,43 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
       </div>
 
       {expandedDetails && (
-        <div className="mb-4 p-3 bg-gray-50 rounded-lg space-y-2 text-xs animate-in slide-in-from-top duration-200">
+        <div className="mb-4 p-3 bg-slate-50 rounded-lg space-y-2 text-xs animate-in slide-in-from-top duration-200">
           {teacher.nrc && (
             <div className="flex items-center gap-2">
-              <CreditCard size={12} className="text-gray-500" />
-              <span className="text-gray-700">
+              <CreditCard size={12} className="text-slate-500" />
+              <span className="text-slate-700">
                 <span className="font-medium">NRC:</span> {teacher.nrc}
               </span>
             </div>
           )}
           {teacher.tsNumber && (
             <div className="flex items-center gap-2">
-              <Hash size={12} className="text-gray-500" />
-              <span className="text-gray-700">
+              <Hash size={12} className="text-slate-500" />
+              <span className="text-slate-700">
                 <span className="font-medium">TS #:</span> {teacher.tsNumber}
               </span>
             </div>
           )}
           {teacher.employeeNumber && (
             <div className="flex items-center gap-2">
-              <Briefcase size={12} className="text-gray-500" />
-              <span className="text-gray-700">
+              <Briefcase size={12} className="text-slate-500" />
+              <span className="text-slate-700">
                 <span className="font-medium">Employee #:</span> {teacher.employeeNumber}
               </span>
             </div>
           )}
           {teacher.department && (
             <div className="flex items-center gap-2">
-              <BookOpen size={12} className="text-gray-500" />
-              <span className="text-gray-700">
+              <BookOpen size={12} className="text-slate-500" />
+              <span className="text-slate-700">
                 <span className="font-medium">Department:</span> {teacher.department}
               </span>
             </div>
           )}
           {teacher.dateOfBirth && (
             <div className="flex items-center gap-2">
-              <Calendar size={12} className="text-gray-500" />
-              <span className="text-gray-700">
+              <Calendar size={12} className="text-slate-500" />
+              <span className="text-slate-700">
                 <span className="font-medium">DOB:</span>{' '}
                 {new Date(teacher.dateOfBirth).toLocaleDateString()}
               </span>
@@ -488,8 +487,8 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
           )}
           {teacher.dateOfFirstAppointment && (
             <div className="flex items-center gap-2">
-              <Calendar size={12} className="text-gray-500" />
-              <span className="text-gray-700">
+              <Calendar size={12} className="text-slate-500" />
+              <span className="text-slate-700">
                 <span className="font-medium">First Appt:</span>{' '}
                 {new Date(teacher.dateOfFirstAppointment).toLocaleDateString()}
               </span>
@@ -497,8 +496,8 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
           )}
           {teacher.dateOfCurrentAppointment && (
             <div className="flex items-center gap-2">
-              <Calendar size={12} className="text-gray-500" />
-              <span className="text-gray-700">
+              <Calendar size={12} className="text-slate-500" />
+              <span className="text-slate-700">
                 <span className="font-medium">Current Appt:</span>{' '}
                 {new Date(teacher.dateOfCurrentAppointment).toLocaleDateString()}
               </span>
@@ -509,7 +508,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
 
       {teacher.subjects && teacher.subjects.length > 0 && (
         <div className="mb-4">
-          <p className="text-xs text-gray-500 mb-1">Subjects Qualified:</p>
+          <p className="text-xs text-slate-500 mb-1">Subjects Qualified:</p>
           <div className="flex flex-wrap gap-1">
             {teacher.subjects.slice(0, 3).map((subject, idx) => (
               <span
@@ -520,7 +519,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
               </span>
             ))}
             {teacher.subjects.length > 3 && (
-              <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full">
+              <span className="text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">
                 +{teacher.subjects.length - 3}
               </span>
             )}
@@ -529,10 +528,10 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
       )}
 
       {/* ── Assignments ──────────────────────────────────────────── */}
-      <div className="border-t border-gray-100 pt-4">
+      <div className="border-t border-slate-100 pt-4">
         {assignmentsByClass.length > 0 ? (
           <div>
-            <p className="text-xs text-gray-500 mb-2">Currently assigned to</p>
+            <p className="text-xs text-slate-500 mb-2">Currently assigned to</p>
             <div className="space-y-3">
               {assignmentsByClass.map((assignment) => {
                 const className = getClassName(assignment.classId);
@@ -542,15 +541,15 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                 return (
                   <div key={assignment.classId} className="space-y-2">
                     <div
-                      className="flex items-center justify-between cursor-pointer hover:bg-gray-50 p-2 rounded-lg transition-colors"
+                      className="flex items-center justify-between cursor-pointer hover:bg-slate-50 p-2 rounded-lg transition-colors"
                       onClick={() => setExpandedClass(isExpanded ? null : assignment.classId)}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <GraduationCap size={14} className="text-gray-400 flex-shrink-0" />
+                        <GraduationCap size={14} className="text-slate-400 flex-shrink-0" />
                         <span className="font-medium text-gray-900 text-sm truncate flex items-center gap-1">
                           {className}
                           {assignment.isFormTeacher && (
-                            <span className="inline-flex items-center gap-0.5 text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full ml-1">
+                            <span className="inline-flex items-center gap-0.5 text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full ml-1">
                               <Star size={10} className="fill-purple-700" />
                               Form
                             </span>
@@ -559,7 +558,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                       </div>
                       <ChevronRight
                         size={14}
-                        className={`text-gray-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+                        className={`text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
                       />
                     </div>
 
@@ -568,7 +567,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                         {/* Per-subject rows with role + date + End Cover button */}
                         {assignment.subjectDetails.length > 0 ? (
                           <div>
-                            <p className="text-xs font-medium text-gray-500 mb-1">
+                            <p className="text-xs font-medium text-slate-500 mb-1">
                               Subjects Teaching:
                             </p>
                             <div className="space-y-1.5">
@@ -579,7 +578,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                                 const roleLabel = ROLE_LABELS[s.roleType] || s.roleType;
                                 const roleCls =
                                   ROLE_BADGE_CLASSES[s.roleType] ||
-                                  'bg-gray-100 text-gray-700 border-gray-200';
+                                  'bg-slate-100 text-slate-700 border-slate-200';
 
                                 return (
                                   <div
@@ -591,26 +590,26 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                                     </span>
 
                                     <span
-                                      className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wider ${roleCls}`}
+                                      className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-xs font-semibold uppercase tracking-wider ${roleCls}`}
                                     >
                                       {roleLabel}
                                     </span>
 
                                     {isSuspended && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-yellow-50 text-yellow-700 border border-yellow-200 text-[10px] font-semibold uppercase tracking-wider">
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-yellow-50 text-yellow-700 border border-yellow-200 text-xs font-semibold">
                                         Suspended
                                       </span>
                                     )}
 
                                     {isCover && s.endDate && (
-                                      <span className="inline-flex items-center gap-1 text-[11px] text-gray-500">
+                                      <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                                         <Clock size={10} />
                                         Until {formatShortDate(s.endDate)}
                                       </span>
                                     )}
 
                                     {isCover && !s.endDate && (
-                                      <span className="inline-flex items-center gap-1 text-[11px] text-gray-500">
+                                      <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                                         <Clock size={10} />
                                         Open-ended
                                       </span>
@@ -636,7 +635,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                                             endDate: s.endDate ?? null,
                                           } as TeacherAssignment);
                                         }}
-                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-md transition-colors"
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-md transition-colors"
                                         title="End this cover assignment"
                                       >
                                         <UserCog size={10} /> End cover
@@ -648,21 +647,21 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
                             </div>
                           </div>
                         ) : assignment.isFormTeacher ? (
-                          <p className="text-xs text-gray-500 italic">
+                          <p className="text-xs text-slate-500 italic">
                             Form teacher only (no subjects)
                           </p>
                         ) : null}
 
                         {classObj && (
                           <div className="grid grid-cols-2 gap-2 mt-2">
-                            <div className="bg-gray-50 p-2 rounded-lg">
-                              <p className="text-[0.6rem] text-gray-500">Students</p>
+                            <div className="bg-slate-50 p-2 rounded-lg">
+                              <p className="text-[0.6rem] text-slate-500">Students</p>
                               <p className="text-sm font-semibold text-gray-900">
                                 {classObj.students || 0}
                               </p>
                             </div>
-                            <div className="bg-gray-50 p-2 rounded-lg">
-                              <p className="text-[0.6rem] text-gray-500">Year</p>
+                            <div className="bg-slate-50 p-2 rounded-lg">
+                              <p className="text-[0.6rem] text-slate-500">Year</p>
                               <p className="text-sm font-semibold text-gray-900">
                                 {classObj.year || 'N/A'}
                               </p>
@@ -691,7 +690,7 @@ export const TeacherCard: React.FC<TeacherCardProps> = ({
           </div>
         ) : (
           <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-500">Not assigned</span>
+            <span className="text-sm text-slate-500">Not assigned</span>
             {isUserAdmin && teacherStatus === 'active' && (
               <button
                 onClick={onAssign}

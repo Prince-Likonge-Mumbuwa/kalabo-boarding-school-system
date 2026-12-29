@@ -1,7 +1,7 @@
 // @/components/ai/PaperTabs.tsx — the switch between a test's two documents:
 // the question paper and its marking key (or a CBC task's rubric). Each is
 // shown, printed and downloaded on its own (see paperParts.ts).
-import { FileText, KeyRound } from 'lucide-react';
+import { FileText, KeyRound } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import type { PaperPart } from './paperParts';
 

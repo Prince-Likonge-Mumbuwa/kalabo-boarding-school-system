@@ -12,7 +12,7 @@
 
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Lock, RefreshCw, Send } from 'lucide-react';
+import { CheckCircle2, Lock, RefreshCw, Send } from '@/components/icons';
 import { Panel } from '@/components/nerve/NervePanels';
 import { useResultsPublication } from '@/hooks/useResultsPublication';
 import { completionPercent, PUBLISH_THRESHOLD_PERCENT } from '@/services/resultsPublication';
@@ -122,7 +122,7 @@ export function PublishResultsPanel({ actor }: Props) {
   return (
     <Panel
       title="Publish results"
-      icon={<Send size={16} className="text-emerald-600" />}
+      icon={<Send size={16} />}
       loading={p.isLoading && !p.completion && p.released === null}
       error={p.error}
       right={
@@ -130,15 +130,15 @@ export function PublishResultsPanel({ actor }: Props) {
           type="button"
           onClick={p.refresh}
           aria-label="Recount results"
-          className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
+          className="-mr-2 flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
         >
-          <RefreshCw size={14} />
+          <RefreshCw size={16} />
         </button>
       }
     >
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <label htmlFor="publish-term" className="text-xs font-medium text-slate-600">
+      <div className="space-y-4">
+        <div>
+          <label htmlFor="publish-term" className="sr-only">
             Term
           </label>
           <select
@@ -146,7 +146,7 @@ export function PublishResultsPanel({ actor }: Props) {
             value={choice}
             onChange={e => pick(Number(e.target.value))}
             disabled={busy}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+            className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-base font-medium text-slate-800 sm:text-sm"
           >
             {options.map((o, i) => (
               <option key={o.label} value={i}>
@@ -170,7 +170,7 @@ export function PublishResultsPanel({ actor }: Props) {
             </span>
           </div>
           <div
-            className="relative mt-1 h-2.5 overflow-hidden rounded-full bg-slate-100"
+            className="relative mt-2 h-2 overflow-hidden rounded-full bg-slate-100"
             role="progressbar"
             aria-label={`${label} results entered`}
             aria-valuemin={0}
@@ -181,7 +181,7 @@ export function PublishResultsPanel({ actor }: Props) {
               className="h-full rounded-full"
               style={{
                 width: `${pct ?? 0}%`,
-                background: p.completion && !p.blocker ? '#059669' : '#2a78d6',
+                background: p.completion && !p.blocker ? '#10b981' : '#2563eb',
               }}
             />
             <div
@@ -190,13 +190,13 @@ export function PublishResultsPanel({ actor }: Props) {
               aria-hidden="true"
             />
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-2 text-xs text-slate-500">
             A term can be published once {PUBLISH_THRESHOLD_PERCENT}% of its results are entered.
           </p>
         </div>
 
         {p.released === false && p.blocker && (
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700" role="status">
+          <p className="rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] leading-snug text-slate-700" role="status">
             {p.blocker}
           </p>
         )}
@@ -205,7 +205,7 @@ export function PublishResultsPanel({ actor }: Props) {
           <p
             role={notice.ok ? 'status' : 'alert'}
             className={cn(
-              'rounded-lg px-3 py-2 text-xs',
+              'rounded-xl px-3.5 py-3 text-[13px] leading-snug',
               notice.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
             )}
           >
@@ -214,7 +214,7 @@ export function PublishResultsPanel({ actor }: Props) {
         )}
 
         {confirm ? (
-          <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3" role="group" aria-label="Confirm">
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5" role="group" aria-label="Confirm">
             <p className="text-sm text-slate-800">
               {confirm === 'publish'
                 ? `Publish ${label} results? Guardians and sponsors will be able to open them.`
@@ -226,8 +226,8 @@ export function PublishResultsPanel({ actor }: Props) {
                 disabled={busy}
                 onClick={() => run(confirm)}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60',
-                  confirm === 'publish' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'
+                  'h-10 rounded-xl px-4 text-sm font-semibold text-white disabled:opacity-60',
+                  confirm === 'publish' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-rose-600 hover:bg-rose-500'
                 )}
               >
                 {busy ? 'Working…' : confirm === 'publish' ? 'Yes, publish' : 'Yes, withdraw'}
@@ -236,7 +236,7 @@ export function PublishResultsPanel({ actor }: Props) {
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirm(null)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
               >
                 Cancel
               </button>
@@ -247,7 +247,7 @@ export function PublishResultsPanel({ actor }: Props) {
             type="button"
             disabled={busy || !actor}
             onClick={() => setConfirm('withdraw')}
-            className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+            className="h-11 w-full rounded-xl border border-red-200 bg-white px-4 text-sm font-semibold text-red-700 hover:bg-rose-50 disabled:opacity-60"
           >
             Withdraw results
           </button>
@@ -256,7 +256,7 @@ export function PublishResultsPanel({ actor }: Props) {
             type="button"
             disabled={busy || !actor || !p.canPublish}
             onClick={() => setConfirm('publish')}
-            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="h-11 w-full rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
           >
             Publish results
           </button>

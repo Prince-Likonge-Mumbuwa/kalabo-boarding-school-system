@@ -16,8 +16,8 @@ import {
   GraduationCap,
   FileText,
   UserX,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+} from '@/components/icons';
+import type { LucideIcon } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { useSchoolClasses } from '@/hooks/useSchoolClasses';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -1000,7 +1000,7 @@ export default function SbaEntry() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 tracking-tight">
+            <h1 className="page-title">
               SBA Entry
             </h1>
             <p className="text-xs sm:text-sm text-gray-600 mt-0.5">

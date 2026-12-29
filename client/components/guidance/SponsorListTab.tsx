@@ -11,7 +11,7 @@
 
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Check, Loader2, Plus, Sparkles, X } from 'lucide-react';
+import { AlertCircle, Check, Loader2, Plus, Sparkles, X } from '@/components/icons';
 import {
   SELF_SPONSORED,
   addAlias,
@@ -100,25 +100,25 @@ export function SponsorListTab({ list, learners, user, onLearnersChanged }: {
       )}
 
       {/* ---- The list ---- */}
-      <section className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5" aria-label="Sponsors">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-label="Sponsors">
         <h2 className="text-base font-semibold text-gray-900">Sponsors</h2>
-        <p className="mt-0.5 text-sm text-gray-600">
+        <p className="mt-0.5 text-sm text-slate-600">
           Learners count as sponsored only by a sponsor on this list. Anyone else — a parent's name, "Self", blank — is <strong>{SELF_SPONSORED}</strong> ({selfCount} learners now).
         </p>
         <ul className="mt-3 flex flex-wrap gap-2">
           {list.names.map(n => (
-            <li key={n} className="flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 py-1 pl-3 pr-1 text-sm">
+            <li key={n} className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 py-1 pl-3 pr-1 text-sm">
               <span className="font-semibold text-gray-900">{n}</span>
-              <span className="rounded-full bg-white px-2 text-xs text-gray-600">{countOf(n)}</span>
+              <span className="rounded-full bg-white px-2 text-xs text-slate-600">{countOf(n)}</span>
               {confirmRemove === n ? (
                 <span className="flex items-center gap-1 text-xs">
                   <button type="button" onClick={() => save(removeSponsor(list, n), `${n} removed; its learners now count as self-sponsored.`, `rm-${n}`).then(() => setConfirmRemove(null))} className="rounded bg-red-600 px-2 py-0.5 font-medium text-white">
                     {busy === `rm-${n}` ? '…' : 'Remove'}
                   </button>
-                  <button type="button" onClick={() => setConfirmRemove(null)} className="rounded px-1.5 py-0.5 text-gray-600 hover:bg-gray-200">Keep</button>
+                  <button type="button" onClick={() => setConfirmRemove(null)} className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-200">Keep</button>
                 </span>
               ) : (
-                <button type="button" aria-label={`Remove ${n}`} onClick={() => setConfirmRemove(n)} className="rounded-full p-1 text-gray-400 hover:bg-red-50 hover:text-red-600">
+                <button type="button" aria-label={`Remove ${n}`} onClick={() => setConfirmRemove(n)} className="rounded-full p-1 text-slate-400 hover:bg-red-50 hover:text-red-600">
                   <X size={13} />
                 </button>
               )}
@@ -141,7 +141,7 @@ export function SponsorListTab({ list, learners, user, onLearnersChanged }: {
               onChange={e => setNewName(e.target.value)}
               placeholder="New sponsor name"
               aria-label="New sponsor name"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
             />
             {addProblem && <p className="mt-1 text-xs text-red-600">{addProblem}</p>}
           </div>
@@ -152,15 +152,15 @@ export function SponsorListTab({ list, learners, user, onLearnersChanged }: {
       </section>
 
       {/* ---- Names not on the list ---- */}
-      <section className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5" aria-label="Other names typed as sponsor">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-label="Other names typed as sponsor">
         <h2 className="text-base font-semibold text-gray-900">Other names typed as sponsor</h2>
-        <p className="mt-0.5 text-sm text-gray-600">
+        <p className="mt-0.5 text-sm text-slate-600">
           These are not on the list, so these learners count as self-sponsored. If one is really a sponsor, add it, or mark it as another spelling of a listed sponsor.
         </p>
         {unlisted.length === 0 ? (
-          <p className="mt-3 text-sm text-gray-500">None — every sponsor typed is on the list.</p>
+          <p className="mt-3 text-sm text-slate-500">None — every sponsor typed is on the list.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-gray-100">
+          <ul className="mt-3 divide-y divide-slate-100">
             {unlisted.map(u => (
               <UnlistedRow key={u.key} u={u} list={list} busy={busy} onAdd={() => add(u.name, `add-${u.key}`)} onSame={name => save(addAlias(list, u.name, name), `"${u.name}" now counts as ${name}.`, `alias-${u.key}`)} />
             ))}
@@ -169,34 +169,34 @@ export function SponsorListTab({ list, learners, user, onLearnersChanged }: {
       </section>
 
       {/* ---- Tidy the records ---- */}
-      <section className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5" aria-label="Tidy learner records">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-label="Tidy learner records">
         <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900"><Sparkles size={16} className="text-amber-500" /> Tidy learner records</h2>
         {fixes.length === 0 ? (
-          <p className="mt-1 text-sm text-gray-600">Every current learner's Sponsor field already says a listed sponsor or {SELF_SPONSORED}.</p>
+          <p className="mt-1 text-sm text-slate-600">Every current learner's Sponsor field already says a listed sponsor or {SELF_SPONSORED}.</p>
         ) : (
           <>
-            <p className="mt-1 text-sm text-gray-600">
+            <p className="mt-1 text-sm text-slate-600">
               Write the result into the learners' Sponsor field, so their details, lists and admissions show the same: <strong>{fixes.length}</strong> current learner{fixes.length === 1 ? '' : 's'} —{' '}
               {toSelf} to {SELF_SPONSORED}, {fixes.length - toSelf} to the listed sponsor's name. Past learners are not changed.
             </p>
-            <ul className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
+            <ul className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs text-slate-700">
               {summarise(fixes).map(([from, to, n]) => (
                 <li key={`${from}|${to}`} className="py-0.5">
-                  {from ? `“${from}”` : <em className="text-gray-500">empty</em>} → <strong>{to}</strong> <span className="text-gray-500">({n})</span>
+                  {from ? `“${from}”` : <em className="text-slate-500">empty</em>} → <strong>{to}</strong> <span className="text-slate-500">({n})</span>
                 </li>
               ))}
             </ul>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {confirmFix ? (
                 <>
-                  <span className="text-sm text-gray-700">Change {fixes.length} records?</span>
+                  <span className="text-sm text-slate-700">Change {fixes.length} records?</span>
                   <button type="button" onClick={fixRecords} disabled={busy === 'fix'} className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
                     {busy === 'fix' && <Loader2 size={14} className="animate-spin" />} Yes, update records
                   </button>
-                  <button type="button" onClick={() => setConfirmFix(false)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">Cancel</button>
+                  <button type="button" onClick={() => setConfirmFix(false)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">Cancel</button>
                 </>
               ) : (
-                <button type="button" onClick={() => setConfirmFix(true)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-50">
+                <button type="button" onClick={() => setConfirmFix(true)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-50">
                   Update {fixes.length} learner records
                 </button>
               )}
@@ -223,7 +223,7 @@ function UnlistedRow({ u, list, busy, onAdd, onSame }: {
     <li className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-gray-900">{u.name}</p>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-slate-500">
           {u.count} learner{u.count === 1 ? '' : 's'}
           {u.spellings.length > 1 && ` · also written ${u.spellings.slice(1).join(', ')}`}
         </p>
@@ -239,7 +239,7 @@ function UnlistedRow({ u, list, busy, onAdd, onSame }: {
           value=""
           disabled={!!busy}
           onChange={e => e.target.value && onSame(e.target.value)}
-          className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs"
+          className="rounded-xl border border-slate-200 bg-white px-2 py-1 text-xs"
         >
           <option value="">Same as…</option>
           {list.names.map(n => <option key={n} value={n}>{n}</option>)}

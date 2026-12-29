@@ -1,18 +1,18 @@
 // @/components/stores/storesUi.tsx — small shared pieces of the stores screens.
 import type { ReactNode } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle } from '@/components/icons';
 import { STATE_LABEL, type StockState } from '@/services/storesPlan';
 
-export const inputCls = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100';
-export const btnPrimary = 'px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-1.5';
-export const btnGhost = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 inline-flex items-center gap-1.5';
+export const inputCls = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100';
+export const btnPrimary = 'px-4 py-2 text-sm font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-1.5';
+export const btnGhost = 'px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50 inline-flex items-center gap-1.5';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-xs font-medium text-gray-700 mb-1">{label}</span>
+      <span className="block text-xs font-medium text-slate-700 mb-1">{label}</span>
       {children}
-      {hint && <span className="block text-[11px] text-gray-500 mt-1">{hint}</span>}
+      {hint && <span className="block text-xs text-slate-500 mt-1">{hint}</span>}
     </label>
   );
 }
@@ -34,7 +34,7 @@ const STATE_CLS: Record<StockState, string> = {
 };
 
 export function StateBadge({ state }: { state: StockState }) {
-  return <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${STATE_CLS[state]}`}>{STATE_LABEL[state]}</span>;
+  return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${STATE_CLS[state]}`}>{STATE_LABEL[state]}</span>;
 }
 
 export const fmtK = (n: number) => `K${n.toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;

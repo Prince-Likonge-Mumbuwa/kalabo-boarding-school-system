@@ -74,7 +74,7 @@ import {
   UserCheck, UserX, Sun, BookOpen, GraduationCap,
   Download, BarChart3, Calendar, Trash2,
   Info, ScanFace,
-} from 'lucide-react';
+} from '@/components/icons';
 
 type AttendanceMode = 'daily' | 'periodic';
 type TabType = 'mark' | 'analytics' | 'overview';
@@ -130,10 +130,11 @@ const TabNavigation = ({
   onChange: (tab: TabType) => void;
   isFormTeacher: boolean;
 }) => (
-  <div className="flex items-center gap-1 border-b border-gray-200 mb-4">
+  // One line that scrolls sideways on phones (the labels used to break mid-word).
+  <div className="flex items-center gap-1 border-b border-gray-200 mb-4 overflow-x-auto [scrollbar-width:none]">
     <button
       onClick={() => onChange('mark')}
-      className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+      className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
         activeTab === 'mark'
           ? 'border-blue-600 text-blue-600'
           : 'border-transparent text-gray-500 hover:text-gray-700'
@@ -146,7 +147,7 @@ const TabNavigation = ({
       <>
         <button
           onClick={() => onChange('overview')}
-          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1 ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1 ${
             activeTab === 'overview'
               ? 'border-purple-600 text-purple-600'
               : 'border-transparent text-gray-500 hover:text-gray-700'
@@ -158,7 +159,7 @@ const TabNavigation = ({
 
         <button
           onClick={() => onChange('analytics')}
-          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1 ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1 ${
             activeTab === 'analytics'
               ? 'border-orange-600 text-orange-600'
               : 'border-transparent text-gray-500 hover:text-gray-700'
@@ -749,7 +750,7 @@ export default function AttendanceTracking() {
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">
+              <h1 className="page-title truncate">
                 Attendance Tracking
               </h1>
               <p className="text-xs sm:text-sm text-gray-500 mt-1 truncate">

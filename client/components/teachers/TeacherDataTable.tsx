@@ -16,7 +16,7 @@ import {
   Users,
   Clock,
   UserCog,
-} from 'lucide-react';
+} from '@/components/icons';
 import { Teacher } from '@/types/teachers';
 import { useTeacherAssignments } from '@/hooks/useTeacherAssignments';
 import type {
@@ -48,7 +48,7 @@ const getStatusIcon = (status: string = 'active') => {
     case 'active':
       return <CheckCircle size={16} className="text-green-600" />;
     case 'inactive':
-      return <PowerOff size={16} className="text-gray-600" />;
+      return <PowerOff size={16} className="text-slate-600" />;
     case 'on_leave':
       return <XCircle size={16} className="text-yellow-600" />;
     case 'transferred':
@@ -149,7 +149,7 @@ const TeacherRow: React.FC<{
   const firstClassId = extractFirstClassId(teacher);
 
   return (
-    <tr className="hover:bg-gray-50 transition-colors">
+    <tr className="hover:bg-slate-50 transition-colors">
       {/* Teacher */}
       <td className="px-6 py-4 whitespace-nowrap">
         <div className="flex items-center">
@@ -158,7 +158,7 @@ const TeacherRow: React.FC<{
           </div>
           <div className="ml-4">
             <div className="text-sm font-medium text-gray-900">{teacher.name}</div>
-            <div className="text-xs text-gray-500">NRC: {teacher.nrc || 'N/A'}</div>
+            <div className="text-xs text-slate-500">NRC: {teacher.nrc || 'N/A'}</div>
           </div>
         </div>
       </td>
@@ -166,11 +166,11 @@ const TeacherRow: React.FC<{
       {/* Contact */}
       <td className="px-6 py-4 whitespace-nowrap">
         <div className="text-sm text-gray-900 flex items-center gap-1.5">
-          <Mail size={12} className="text-gray-400" />
+          <Mail size={12} className="text-slate-400" />
           {teacher.email}
         </div>
-        <div className="text-xs text-gray-500 flex items-center gap-1.5 mt-0.5">
-          <Phone size={12} className="text-gray-400" />
+        <div className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
+          <Phone size={12} className="text-slate-400" />
           {teacher.phone || 'No phone'}
         </div>
       </td>
@@ -184,7 +184,7 @@ const TeacherRow: React.FC<{
           </span>
         </div>
         {roleSummary.onCover && (
-          <div className="flex items-center gap-1 mt-1 text-[11px] text-rose-600">
+          <div className="flex items-center gap-1 mt-1 text-xs text-rose-600">
             <Clock size={10} />
             On cover
           </div>
@@ -194,7 +194,7 @@ const TeacherRow: React.FC<{
       {/* Role summary — NEW */}
       <td className="px-6 py-4 whitespace-nowrap">
         {isLoading && assignments.length === 0 ? (
-          <span className="text-xs text-gray-400">Loading…</span>
+          <span className="text-xs text-slate-400">Loading…</span>
         ) : (
           <div className="flex flex-wrap gap-1 max-w-[220px]">
             {(['substantive', 'tp', 'leave-cover'] as AssignmentRoleType[]).map((r) => {
@@ -204,7 +204,7 @@ const TeacherRow: React.FC<{
               return (
                 <span
                   key={r}
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wider ${cls}`}
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold uppercase tracking-wider ${cls}`}
                   title={`${n} ${ROLE_LABELS[r]} assignment${n === 1 ? '' : 's'}`}
                 >
                   {n} {ROLE_LABELS[r]}
@@ -214,7 +214,7 @@ const TeacherRow: React.FC<{
             {coverAssignments.length > 0 && isUserAdmin && onEndCover && (
               <button
                 onClick={() => onEndCover(coverAssignments[0])}
-                className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-md transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-md transition-colors"
                 title={
                   coverAssignments.length === 1
                     ? 'End this cover'
@@ -227,7 +227,7 @@ const TeacherRow: React.FC<{
             {!roleSummary.counts.substantive &&
               !roleSummary.counts.tp &&
               !roleSummary.counts['leave-cover'] && (
-                <span className="text-xs text-gray-400">No active roles</span>
+                <span className="text-xs text-slate-400">No active roles</span>
               )}
           </div>
         )}
@@ -257,12 +257,12 @@ const TeacherRow: React.FC<{
       {/* Form Teacher */}
       <td className="px-6 py-4 whitespace-nowrap">
         {teacher.isFormTeacher ? (
-          <div className="flex items-center gap-1 text-purple-600">
+          <div className="flex items-center gap-1 text-blue-700">
             <Star size={14} className="fill-purple-600" />
             <span className="text-sm">Yes</span>
           </div>
         ) : (
-          <span className="text-sm text-gray-400">No</span>
+          <span className="text-sm text-slate-400">No</span>
         )}
       </td>
 
@@ -319,64 +319,64 @@ export const TeacherDataTable: React.FC<TeacherDataTableProps> = ({
   onEndCover,
 }) => {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="min-w-[720px] divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+        <table className="min-w-[720px] divide-y divide-slate-200">
+          <thead className="bg-slate-50">
             <tr>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500"
               >
                 Teacher
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500"
               >
                 Contact
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500"
               >
                 Status
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500"
               >
                 Roles
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500"
               >
                 Department
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500"
               >
                 Assigned Classes
               </th>
               <th
                 scope="col"
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500"
               >
                 Form Teacher
               </th>
               {isUserAdmin && (
                 <th
                   scope="col"
-                  className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"
+                  className="px-6 py-3 text-right text-xs font-medium text-slate-500"
                 >
                   Actions
                 </th>
               )}
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-white divide-y divide-slate-200">
             {teachers.map((teacher) => (
               <TeacherRow
                 key={teacher.id}

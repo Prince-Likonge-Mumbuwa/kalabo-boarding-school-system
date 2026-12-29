@@ -14,7 +14,7 @@
 // Ported from Tick's LiveRegister / PhotoScanner.
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Camera, CameraOff, Check, ChevronDown, ImageUp, Loader2, ScanFace, Volume2, VolumeX, Zap } from 'lucide-react';
+import { Camera, CameraOff, Check, ChevronDown, ImageUp, Loader2, ScanFace, Volume2, VolumeX, Zap } from '@/components/icons';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { faceApi } from '@/lib/face/faceApi';
 import { FrameReader, Tracker, judge, resolveDuplicates, runLoop, type Track } from '@/lib/face/live';

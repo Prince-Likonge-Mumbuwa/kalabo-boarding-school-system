@@ -2,7 +2,7 @@
 // add an item, and record goods received.
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, PackagePlus, Pencil, Plus, Power, Search } from 'lucide-react';
+import { Loader2, PackagePlus, Pencil, Plus, Power, Search } from '@/components/icons';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { recordReceipt, saveItem, setItemActive, type Actor } from '@/services/storesService';
 import { stockState, stockValue, summarise, todayIso } from '@/services/storesPlan';
@@ -46,33 +46,33 @@ export function StockTab({ items, loading, actor }: Props) {
           ['Running low', String(sum.low)],
           ['Out of stock', String(sum.out)],
         ].map(([k, v]) => (
-          <div key={k} className="bg-white border border-gray-200 rounded-xl p-4">
-            <p className="text-xs text-gray-600">{k}</p>
+          <div key={k} className="bg-white border border-slate-200 rounded-2xl p-4">
+            <p className="text-xs text-slate-600">{k}</p>
             <p className="text-xl font-semibold text-gray-900 mt-1">{v}</p>
           </div>
         ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[180px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+        <div className="relative w-full sm:w-72">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input aria-label="Search items" className={`${inputCls} pl-8`} placeholder="Search items…" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <select aria-label="Department" className={`${inputCls} w-auto`} value={dept} onChange={e => setDept(e.target.value)}>
+        <select aria-label="Department" className={`${inputCls} sm:!w-56`} value={dept} onChange={e => setDept(e.target.value)}>
           <option value="all">All departments</option>
           {STORE_DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
         </select>
-        <label className="flex items-center gap-1.5 text-xs text-gray-700">
+        <label className="flex items-center gap-1.5 text-xs text-slate-700">
           <input type="checkbox" checked={onlyLow} onChange={e => setOnlyLow(e.target.checked)} /> Low or out only
         </label>
-        <button className={btnPrimary} onClick={() => setEditing('new')}><Plus size={14} /> Add item</button>
+        <button className={`${btnPrimary} sm:ml-auto`} onClick={() => setEditing('new')}><Plus size={14} /> Add item</button>
       </div>
 
       <ErrorLine message={error} />
 
-      <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs text-gray-600">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-600">
             <tr>
               <th className="text-left px-3 py-2">Item</th>
               <th className="text-left px-3 py-2">Department</th>
@@ -84,15 +84,15 @@ export function StockTab({ items, loading, actor }: Props) {
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={7} className="px-3 py-6 text-center text-gray-600"><Loader2 size={16} className="animate-spin inline mr-2" />Loading…</td></tr>}
+            {loading && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-600"><Loader2 size={16} className="animate-spin inline mr-2" />Loading…</td></tr>}
             {!loading && shown.length === 0 && (
-              <tr><td colSpan={7} className="px-3 py-8 text-center text-gray-600">{items.length === 0 ? 'No items yet. Add the first item, then record the stock you received.' : 'Nothing matches.'}</td></tr>
+              <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-600">{items.length === 0 ? 'No items yet. Add the first item, then record the stock you received.' : 'Nothing matches.'}</td></tr>
             )}
             {shown.map(i => (
-              <tr key={i.id} className={`border-t border-gray-100 ${i.active ? '' : 'opacity-50'}`}>
+              <tr key={i.id} className={`border-t border-slate-100 ${i.active ? '' : 'opacity-50'}`}>
                 <td className="px-3 py-2 font-medium text-gray-900">{i.name}</td>
-                <td className="px-3 py-2 text-gray-700">{i.department}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{i.onHand} <span className="text-gray-500 text-xs">{i.unit}</span></td>
+                <td className="px-3 py-2 text-slate-700">{i.department}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{i.onHand} <span className="text-slate-500 text-xs">{i.unit}</span></td>
                 <td className="px-3 py-2 text-right tabular-nums">{i.lastPrice ? fmtK(i.lastPrice) : '—'}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmtK(stockValue(i))}</td>
                 <td className="px-3 py-2"><StateBadge state={stockState(i)} /></td>

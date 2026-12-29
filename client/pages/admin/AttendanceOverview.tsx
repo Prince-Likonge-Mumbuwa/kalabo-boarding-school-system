@@ -22,7 +22,9 @@ import { DashboardLayout } from '@/components/DashboardLayout';
 import { useEmbedded } from '@/components/workspace/embedded';
 import { useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { CompactStats } from '@/components/attendance/CompactStats';
+import { Btn, Card, CardHead, Empty, Filters, Meter, Page, PageHead, PickList, SearchBox, Segmented, StatCard, StatRow, table, Tag } from '@/components/admin/kit';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 import {
   useAttendanceRollupsForDate,
   useAttendanceRollupsForRange,
@@ -52,7 +54,6 @@ import {
   useTeacherCoverage,
   useSchoolDayBoard,
 } from '@/hooks/useTimetable';
-import { Link } from 'react-router-dom';
 import {
   CoverageCard,
   UncoveredPeriodsTable,
@@ -68,11 +69,11 @@ import type {
 import type { AttendanceDailyRollup } from '@/types/attendance';
 
 import {
-  Filter, Download, RefreshCw,
-  Search, ChevronDown, X,
+  Download, RefreshCw,
+  ChevronDown, X,
   CheckCircle2, XCircle, AlertCircle, Clock,
-  Loader2, BookOpen, Plus, Trash2, Edit3, Calendar,
-  Settings as SettingsIcon, Check, Ban, Info,
+  Loader2, Plus, Trash2, Edit3, Calendar,
+  Check, Ban, Info,
 } from 'lucide-react';
 
 // ============================================================================
@@ -132,118 +133,40 @@ function isWeekday(ymd: string): boolean {
 }
 
 function rateClass(rate: number): string {
-  if (rate >= 90) return 'text-green-600';
-  if (rate >= 75) return 'text-yellow-600';
-  return 'text-red-600';
-}
-
-function rateBadgeClass(rate: number): string {
-  if (rate >= 90) return 'bg-green-100 text-green-700';
-  if (rate >= 75) return 'bg-yellow-100 text-yellow-700';
-  return 'bg-red-100 text-red-700';
+  if (rate >= 90) return 'text-emerald-700';
+  if (rate >= 75) return 'text-amber-700';
+  return 'text-red-700';
 }
 
 // ============================================================================
 // EXISTING COMPONENTS (unchanged)
 // ============================================================================
 
-function AdvancedFilters({
-  filters,
-  onChange,
-  onClose,
-}: {
-  filters: AdvancedFilters;
-  onChange: (filters: AdvancedFilters) => void;
-  onClose: () => void;
-}) {
-  return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-lg">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-gray-900">Advanced Filters</h3>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-          <X size={18} />
-        </button>
-      </div>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={filters.showWeekdaysOnly}
-          onChange={(e) => onChange({ ...filters, showWeekdaysOnly: e.target.checked })}
-          className="rounded border-gray-300 text-blue-600"
-        />
-        <span className="text-sm text-gray-700">Show Monday-Friday only</span>
-      </label>
-    </div>
-  );
-}
-
-function RiskOverview({
-  classId,
-  className,
-}: {
-  classId: string | undefined;
-  className: string;
-}) {
+function RiskOverview({ classId, className }: { classId: string | undefined; className: string }) {
   const termStart = useMemo(() => formatLocalYMD(getCurrentAcademicTerm().startDate), []);
   const { atRisk, isLoading } = useClassRiskIndex(classId, className, termStart);
-
-  if (!classId) {
-    return (
-      <div className="bg-white rounded-xl border border-gray-200 p-6 text-center">
-        <h3 className="font-semibold text-gray-900 mb-2">At-Risk Students</h3>
-        <p className="text-sm text-gray-500">Select a class to view at-risk students.</p>
-      </div>
-    );
-  }
-
-  const highCount = atRisk.filter((r) => r.riskLevel === 'high').length;
-  const mediumCount = atRisk.filter((r) => r.riskLevel === 'medium').length;
-
+  if (!classId) return null;
+  const high = atRisk.filter((r) => r.riskLevel === 'high').length;
+  const medium = atRisk.filter((r) => r.riskLevel === 'medium').length;
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-gray-900">At-Risk Students</h3>
-        <div className="flex gap-2">
-          <span className="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs">High: {highCount}</span>
-          <span className="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs">Medium: {mediumCount}</span>
-        </div>
-      </div>
+    <Card className="overflow-hidden">
+      <CardHead title={`At risk in ${className}`} hint="From this term's registers." right={atRisk.length > 0 && <>{high > 0 && <Tag tone="red">{high} high</Tag>}{medium > 0 && <Tag tone="amber">{medium} medium</Tag>}</>} />
       {isLoading ? (
-        <div className="flex items-center justify-center py-8">
-          <Loader2 size={20} className="animate-spin text-blue-600" />
-        </div>
-      ) : atRisk.length > 0 ? (
-        <div className="space-y-3 max-h-[400px] overflow-y-auto">
-          {atRisk.slice(0, 10).map((risk) => (
-            <div key={risk.studentId} className="p-3 bg-gray-50 rounded-lg">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-medium text-gray-900 truncate">{risk.studentName}</p>
-                  <p className="text-xs text-gray-600 truncate">{risk.className}</p>
-                </div>
-                <span className={`px-2 py-1 rounded-full text-xs flex-shrink-0 ${
-                  risk.riskLevel === 'high' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
-                }`}>
-                  {risk.riskLevel}
-                </span>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1">
-                {risk.riskFactors.slice(0, 2).map((factor, i) => (
-                  <span key={`${risk.studentId}-${i}`} className="text-[10px] bg-white px-2 py-0.5 rounded-full border border-gray-200">
-                    {factor}
-                  </span>
-                ))}
-                {risk.riskFactors.length > 2 && (
-                  <span className="text-[10px] text-gray-500">+{risk.riskFactors.length - 2} more</span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+        <div className="flex justify-center border-t border-slate-100 py-10"><Loader2 size={22} className="animate-spin text-blue-600" /></div>
+      ) : atRisk.length === 0 ? (
+        <p className="border-t border-slate-100 px-4 py-6 text-sm text-slate-500 sm:px-6">No learner in this class is at risk.</p>
       ) : (
-        <p className="text-sm text-gray-500 text-center py-4">No at-risk students found</p>
+        <ul className="divide-y divide-slate-100 border-t border-slate-100">
+          {atRisk.slice(0, 10).map((risk) => (
+            <li key={risk.studentId} className="flex items-start gap-3 px-4 py-3 sm:px-6">
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{risk.studentName}</p><p className="mt-0.5 text-[13px] text-slate-500">{risk.riskFactors.join(' · ')}</p></div>
+              <Tag tone={risk.riskLevel === 'high' ? 'red' : 'amber'}>{risk.riskLevel === 'high' ? 'High' : 'Medium'}</Tag>
+            </li>
+          ))}
+          {atRisk.length > 10 && <li className="px-4 py-3 text-[13px] text-slate-500 sm:px-6">and {atRisk.length - 10} more</li>}
+        </ul>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -255,120 +178,58 @@ interface ChartPoint {
   rate: number;
 }
 
+/** Attendance per school day, the last week. The scale starts at 0, with 80% marked. */
 function AttendanceChart({ data }: { data: ChartPoint[] }) {
-  if (!data.length) return null;
-  const weekdays = data.filter((d) => isWeekday(d.date)).slice(-7);
-  if (weekdays.length === 0) return null;
-
-  const rates = weekdays.map((d) => d.rate);
-  const maxRate = Math.max(...rates);
-  const minRate = Math.min(...rates);
-  const avgRate = Math.round(rates.reduce((a, b) => a + b, 0) / rates.length);
-
+  const days = data.filter((d) => isWeekday(d.date)).slice(-7);
+  if (days.length === 0) return null;
+  const average = Math.round(days.reduce((a, b) => a + b.rate, 0) / days.length);
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-        <h3 className="text-lg font-bold text-gray-900">Attendance Trend (Mon-Fri)</h3>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
-          <span>Avg: <span className="font-bold text-gray-900 tabular-nums">{avgRate}%</span></span>
-          <span>High: <span className="font-bold text-green-600 tabular-nums">{maxRate.toFixed(0)}%</span></span>
-          <span>Low: <span className="font-bold text-red-600 tabular-nums">{minRate.toFixed(0)}%</span></span>
-        </div>
+    <Card className="flex flex-col">
+      <CardHead title="Last school days" hint={`Average ${average}% in school`} />
+      <div className="relative mx-4 mb-5 flex min-h-[208px] flex-1 items-stretch gap-2 sm:mx-6 sm:gap-4">
+        {days.map((day) => {
+          const [y, m, d] = day.date.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          return (
+            <div key={day.date} title={`${day.present + day.late} of ${day.total} learners`} className="flex min-w-0 flex-1 flex-col items-center">
+              <span className="mb-1.5 text-[13px] font-semibold tabular-nums text-slate-900">{Math.round(day.rate)}%</span>
+              <span className="relative w-full max-w-[56px] flex-1 overflow-hidden rounded-lg bg-slate-100"><span className={cn('absolute inset-x-0 bottom-0 rounded-lg', day.rate >= 80 ? 'bg-blue-600' : 'bg-amber-500')} style={{ height: `${day.rate}%` }} /></span>
+              <span className="mt-2 whitespace-nowrap text-xs text-slate-500">{dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}</span>
+            </div>
+          );
+        })}
       </div>
-      <div className="h-48 sm:h-64 relative">
-        <div className="absolute inset-0 pointer-events-none">
-          {[0, 25, 50, 75, 100].map((val) => (
-            <div key={val} className="absolute left-0 right-0 border-t border-gray-100" style={{ bottom: `${val}%` }} />
-          ))}
-        </div>
-        <div className="absolute inset-0 overflow-x-auto overflow-y-visible pb-4">
-          <div className="flex items-end justify-start sm:justify-around gap-2 sm:gap-4 min-w-[300px] sm:min-w-0 h-full">
-            {weekdays.map((day) => {
-              const [y, m, d] = day.date.split('-').map(Number);
-              const dt = new Date(y, m - 1, d);
-              return (
-                <div key={day.date} className="flex flex-col items-center flex-shrink-0 w-12 sm:w-16 h-full justify-end">
-                  <div className="relative group w-full flex justify-center items-end h-full">
-                    <div className="w-6 sm:w-8 bg-blue-500 rounded-t transition-all duration-500 hover:bg-blue-600"
-                      style={{ height: `${day.rate}%`, minHeight: day.rate > 0 ? '2px' : '0' }} />
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 bg-gray-900 text-white text-xs rounded px-2 py-1 whitespace-nowrap z-10">
-                      {day.rate.toFixed(0)}% ({day.present}/{day.total})
-                    </div>
-                  </div>
-                  <span className="text-xs text-gray-500 mt-2">{dt.toLocaleDateString('en-US', { weekday: 'short' })}</span>
-                  <span className="text-[10px] text-gray-400">{dt.getDate()}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
+    </Card>
   );
 }
 
 function ClassBreakdownTable({ data }: { data: AttendanceSummary['classBreakdown'] }) {
-  const classes = Object.values(data);
-  if (classes.length === 0) {
-    return (
-      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
-        <p className="text-gray-500">No daily attendance records for the selected period.</p>
-      </div>
-    );
-  }
-
+  const classes = Object.values(data).sort((a, b) => a.className.localeCompare(b.className));
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-200">
-        <h3 className="font-semibold text-gray-900">Class-wise Attendance (Daily Roll Call)</h3>
-        <p className="text-sm text-gray-500 mt-0.5">Based on daily attendance records only</p>
-      </div>
-      <div className="block sm:hidden divide-y divide-gray-200">
-        {classes.map((cls) => (
-          <div key={cls.classId} className="p-4 hover:bg-gray-50">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="font-medium text-gray-900">{cls.className}</h4>
-              <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full ${rateBadgeClass(cls.rate)}`}>
-                {cls.rate >= 90 ? <CheckCircle2 size={12} /> : cls.rate >= 75 ? <AlertCircle size={12} /> : <XCircle size={12} />}
-                {cls.rate}%
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div><div className="text-lg font-semibold text-gray-900 tabular-nums">{cls.total}</div><div className="text-xs text-gray-500">Total</div></div>
-              <div><div className="text-lg font-semibold text-green-600 tabular-nums">{cls.present}</div><div className="text-xs text-gray-500">Present</div></div>
-              <div><div className="text-lg font-semibold text-red-600 tabular-nums">{cls.absent}</div><div className="text-xs text-gray-500">Absent</div></div>
-              <div><div className="text-lg font-semibold text-yellow-600 tabular-nums">{cls.late}</div><div className="text-xs text-gray-500">Late</div></div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="hidden sm:block overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-gray-50 border-b border-gray-200">
-            <tr>
-              {['Class', 'Total', 'Present', 'Absent', 'Late', 'Excused', 'Rate'].map((h) => (
-                <th key={h} className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
+    <Card className="overflow-hidden">
+      <CardHead title="By class" hint="From the daily registers." />
+      <div className={table.wrap}>
+        <table className={table.table}>
+          <thead className={table.head}><tr>
+            <th className={table.th}>Class</th><th className={cn(table.th, 'hidden w-[30%] sm:table-cell')}>In school</th><th className={cn(table.th, 'text-right')}>Rate</th><th className={cn(table.th, 'text-right')}>Present</th><th className={cn(table.th, 'text-right')}>Absent</th><th className={cn(table.th, 'text-right')}>Late</th><th className={cn(table.th, 'hidden text-right sm:table-cell')}>Excused</th><th className={cn(table.th, 'hidden text-right md:table-cell')}>Learners</th>
+          </tr></thead>
+          <tbody className={table.body}>
             {classes.map((cls) => (
-              <tr key={cls.classId} className="hover:bg-gray-50/50">
-                <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">{cls.className}</td>
-                <td className="px-6 py-4 text-sm text-gray-700 whitespace-nowrap tabular-nums">{cls.total}</td>
-                <td className="px-6 py-4 text-sm font-medium text-green-600 whitespace-nowrap tabular-nums">{cls.present}</td>
-                <td className="px-6 py-4 text-sm font-medium text-red-600 whitespace-nowrap tabular-nums">{cls.absent}</td>
-                <td className="px-6 py-4 text-sm font-medium text-yellow-600 whitespace-nowrap tabular-nums">{cls.late}</td>
-                <td className="px-6 py-4 text-sm font-medium text-purple-600 whitespace-nowrap tabular-nums">{cls.excused}</td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`text-sm font-semibold tabular-nums ${rateClass(cls.rate)}`}>{cls.rate}%</span>
-                </td>
+              <tr key={cls.classId} className={table.row}>
+                <td className={cn(table.td, 'whitespace-nowrap font-semibold text-slate-900')}>{cls.className}</td>
+                <td className={cn(table.td, 'hidden sm:table-cell')}><Meter value={cls.rate} tone={cls.rate >= 90 ? 'green' : cls.rate >= 75 ? 'amber' : 'red'} /></td>
+                <td className={cn(table.td, 'text-right font-semibold tabular-nums', rateClass(cls.rate))}>{cls.rate}%</td>
+                <td className={cn(table.td, 'text-right tabular-nums')}>{cls.present}</td>
+                <td className={cn(table.td, 'text-right tabular-nums')}>{cls.absent}</td>
+                <td className={cn(table.td, 'text-right tabular-nums')}>{cls.late}</td>
+                <td className={cn(table.td, 'hidden text-right tabular-nums sm:table-cell')}>{cls.excused}</td>
+                <td className={cn(table.td, 'hidden text-right tabular-nums md:table-cell')}>{cls.total}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -380,61 +241,23 @@ interface LateArrivalRow {
   firstPeriodSubject: string;
 }
 
-function LateArrivalsView({ lateArrivals }: { lateArrivals: LateArrivalRow[] }) {
-  if (lateArrivals.length === 0) return null;
+const shortDate = (ymd: string) => new Date(`${ymd}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
+/** Absent at the daily register, but in class for the first period. */
+function LateArrivalsView({ lateArrivals }: { lateArrivals: LateArrivalRow[] }) {
   return (
-    <div className="bg-white rounded-xl border border-yellow-200 overflow-hidden">
-      <div className="px-4 sm:px-6 py-4 bg-yellow-50 border-b border-yellow-200">
-        <div className="flex items-center gap-2">
-          <Clock size={20} className="text-yellow-600" />
-          <h3 className="font-semibold text-yellow-800">Late Arrivals Detected</h3>
-        </div>
-        <p className="text-sm text-yellow-700 mt-1">
-          Students marked absent in daily roll call but present in first period
-        </p>
-      </div>
-      <div className="block sm:hidden divide-y divide-gray-200">
+    <Card className="overflow-hidden">
+      <CardHead title="Late arrivals" hint="Absent at the daily register, present in the first lesson." right={<Tag tone="amber">{lateArrivals.length}</Tag>} />
+      <ul className="divide-y divide-slate-100 border-t border-slate-100">
         {lateArrivals.slice(0, 10).map((late, i) => (
-          <div key={`${late.studentId}-${late.date}-${i}`} className="p-4">
-            <div className="flex justify-between items-start mb-2">
-              <div className="min-w-0">
-                <p className="font-medium text-gray-900 truncate">{late.studentName}</p>
-                <p className="text-sm text-gray-600 truncate">{late.className}</p>
-              </div>
-              <p className="text-sm text-gray-500 flex-shrink-0">{late.date}</p>
-            </div>
-            <div className="flex gap-2 mt-2">
-              <span className="px-2 py-1 text-xs bg-red-100 text-red-700 rounded-full">Daily: absent</span>
-              <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full">1st Period: present</span>
-            </div>
-          </div>
+          <li key={`${late.studentId}-${late.date}-${i}`} className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{late.studentName}</p><p className="truncate text-[13px] text-slate-500">{late.className} · came for {late.firstPeriodSubject}</p></div>
+            <span className="shrink-0 text-[13px] text-slate-500">{shortDate(late.date)}</span>
+          </li>
         ))}
-      </div>
-      <div className="hidden sm:block overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              {['Student', 'Class', 'Date', 'Daily', '1st Period', 'Subject'].map((h) => (
-                <th key={h} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {lateArrivals.slice(0, 10).map((late, i) => (
-              <tr key={`${late.studentId}-${late.date}-${i}`} className="hover:bg-yellow-50">
-                <td className="px-4 py-3 text-sm font-medium text-gray-900">{late.studentName}</td>
-                <td className="px-4 py-3 text-sm text-gray-700">{late.className}</td>
-                <td className="px-4 py-3 text-sm text-gray-700 tabular-nums">{late.date}</td>
-                <td className="px-4 py-3"><span className="px-2 py-1 text-xs bg-red-100 text-red-700 rounded-full">absent</span></td>
-                <td className="px-4 py-3"><span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full">present</span></td>
-                <td className="px-4 py-3 text-sm text-gray-700">{late.firstPeriodSubject}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+        {lateArrivals.length > 10 && <li className="px-4 py-3 text-[13px] text-slate-500 sm:px-6">and {lateArrivals.length - 10} more. Export to see them all.</li>}
+      </ul>
+    </Card>
   );
 }
 
@@ -449,62 +272,19 @@ interface SubjectAlertRow {
 }
 
 function SubjectTruancyView({ truancy }: { truancy: SubjectAlertRow[] }) {
-  if (truancy.length === 0) return null;
-
   return (
-    <div className="bg-white rounded-xl border border-orange-200 overflow-hidden">
-      <div className="px-4 sm:px-6 py-4 bg-orange-50 border-b border-orange-200">
-        <div className="flex items-center gap-2">
-          <BookOpen size={20} className="text-orange-600" />
-          <h3 className="font-semibold text-orange-800">Subject Truancy Analysis</h3>
-        </div>
-        <p className="text-sm text-orange-700 mt-1">Students with low attendance by subject</p>
-      </div>
-      <div className="hidden sm:block overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              {['Student', 'Class', 'Subject', 'Rate', 'Missed', 'Total'].map((h) => (
-                <th key={h} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {truancy.slice(0, 10).map((item, i) => (
-              <tr key={`${item.studentId}-${item.subject}-${i}`} className="hover:bg-orange-50">
-                <td className="px-4 py-3 text-sm font-medium text-gray-900">{item.studentName}</td>
-                <td className="px-4 py-3 text-sm text-gray-700">{item.className}</td>
-                <td className="px-4 py-3 text-sm text-gray-700">{item.subject}</td>
-                <td className="px-4 py-3"><span className={`px-2 py-1 text-xs rounded-full ${rateBadgeClass(item.rate)}`}>{item.rate.toFixed(1)}%</span></td>
-                <td className="px-4 py-3 text-sm text-red-600 font-medium tabular-nums">{item.missed}</td>
-                <td className="px-4 py-3 text-sm text-gray-700 tabular-nums">{item.total}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="block sm:hidden divide-y divide-gray-200">
+    <Card className="overflow-hidden">
+      <CardHead title="Missing lessons" hint="Learners with low attendance in one subject." right={<Tag tone="amber">{truancy.length}</Tag>} />
+      <ul className="divide-y divide-slate-100 border-t border-slate-100">
         {truancy.slice(0, 10).map((item, i) => (
-          <div key={`${item.studentId}-${item.subject}-${i}`} className="p-4">
-            <div className="flex justify-between items-start mb-2">
-              <div className="min-w-0">
-                <p className="font-medium text-gray-900 truncate">{item.studentName}</p>
-                <p className="text-sm text-gray-600 truncate">{item.className}</p>
-              </div>
-              <span className={`px-2 py-1 text-xs rounded-full flex-shrink-0 ${rateBadgeClass(item.rate)}`}>{item.rate.toFixed(1)}%</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-              <div><span className="text-gray-500">Subject: </span>{item.subject}</div>
-              <div>
-                <span className="text-gray-500">Missed: </span>
-                <span className="text-red-600 font-medium tabular-nums">{item.missed}</span>
-                <span className="text-gray-500"> / {item.total}</span>
-              </div>
-            </div>
-          </div>
+          <li key={`${item.studentId}-${item.subject}-${i}`} className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{item.studentName}</p><p className="truncate text-[13px] text-slate-500">{item.className} · {item.subject}, missed {item.missed} of {item.total}</p></div>
+            <span className={cn('shrink-0 text-sm font-semibold tabular-nums', rateClass(item.rate))}>{Math.round(item.rate)}%</span>
+          </li>
         ))}
-      </div>
-    </div>
+        {truancy.length > 10 && <li className="px-4 py-3 text-[13px] text-slate-500 sm:px-6">and {truancy.length - 10} more. Export to see them all.</li>}
+      </ul>
+    </Card>
   );
 }
 
@@ -569,7 +349,7 @@ export function PeriodsTab() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-semibold text-gray-900">Bell Schedule — {year}</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             School day 07:20–13:00: P1–P4 (40 min each), Break 10:00–10:20 (not a period), P5–P8 ending 13:00.
           </p>
         </div>
@@ -595,12 +375,12 @@ export function PeriodsTab() {
             }}
             disabled={seed.isPending || reset.isPending}
             title="P1–P4 07:20–10:00, Break 10:00–10:20, P5–P8 10:20–13:00"
-            className="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 flex items-center gap-1.5"
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-50 flex items-center gap-1.5"
           >
             {seed.isPending || reset.isPending ? <Loader2 size={14} className="animate-spin" /> : <Calendar size={14} />}
             Apply school bell schedule
           </button>
-          <button onClick={startNew} className="px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-1.5">
+          <button onClick={startNew} className="px-3 py-2 text-sm bg-blue-600 text-white rounded-xl hover:bg-blue-700 flex items-center gap-1.5">
             <Plus size={14} /> Add period
           </button>
         </div>
@@ -621,25 +401,25 @@ export function PeriodsTab() {
           <Loader2 className="animate-spin text-blue-600" size={24} />
         </div>
       ) : periods.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
-          <Info className="text-gray-400 mx-auto mb-2" size={28} />
-          <p className="text-sm text-gray-600">
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+          <Info className="text-slate-400 mx-auto mb-2" size={28} />
+          <p className="text-sm text-slate-600">
             No periods yet. Use <span className="font-medium">Apply school bell schedule</span> to add P1–P8 and the break.
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
           <table className="w-full min-w-[640px]">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 {['Period', 'Name', 'Start', 'End', 'Kind', 'Status', ''].map(h => (
-                  <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase">{h}</th>
+                  <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-slate-600">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {periods.map(p => (
-                <tr key={p.id} className="hover:bg-gray-50/50">
+                <tr key={p.id} className="hover:bg-slate-50/50">
                   <td className="px-4 py-2 text-sm tabular-nums">{p.kind === 'lesson' ? p.order : '—'}</td>
                   <td className="px-4 py-2 text-sm font-medium">{p.name}</td>
                   <td className="px-4 py-2 text-sm tabular-nums">{p.startTime}</td>
@@ -648,13 +428,13 @@ export function PeriodsTab() {
                   <td className="px-4 py-2 text-xs">
                     {p.isActive
                       ? <span className="px-2 py-0.5 rounded-full bg-green-50 text-green-700">Active</span>
-                      : <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">Inactive</span>}
+                      : <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Inactive</span>}
                   </td>
                   <td className="px-4 py-2 text-right">
-                    <button onClick={() => setEditing({ ...p, id: p.id })} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
+                    <button onClick={() => setEditing({ ...p, id: p.id })} className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
                       <Edit3 size={14} />
                     </button>
-                    <button onClick={() => del(p.id)} disabled={remove.isPending} className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50" title="Delete">
+                    <button onClick={() => del(p.id)} disabled={remove.isPending} className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50" title="Delete">
                       <Trash2 size={14} />
                     </button>
                   </td>
@@ -690,49 +470,49 @@ function PeriodEditorDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <h3 className="font-semibold text-gray-900">{draft.id ? 'Edit period' : 'New period'}</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><X size={20} /></button>
         </div>
         <div className="p-5 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-xs font-medium text-gray-600">Period number (1–8)</span>
+              <span className="text-xs font-medium text-slate-600">Period number (1–8)</span>
               <input type="number" min={1} max={8} value={draft.kind === 'lesson' ? draft.order : ''}
                 disabled={draft.kind !== 'lesson'}
                 placeholder={draft.kind !== 'lesson' ? 'not a period' : undefined}
                 onChange={e => onChange({ ...draft, order: Math.min(8, Math.max(1, Number(e.target.value) || 1)) })}
-                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
             </label>
             <label className="block">
-              <span className="text-xs font-medium text-gray-600">Name</span>
+              <span className="text-xs font-medium text-slate-600">Name</span>
               <input value={draft.name}
                 onChange={e => onChange({ ...draft, name: e.target.value })}
-                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
             </label>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-xs font-medium text-gray-600">Start</span>
+              <span className="text-xs font-medium text-slate-600">Start</span>
               <input type="time" min="07:20" max="13:00" value={draft.startTime}
                 onChange={e => onChange({ ...draft, startTime: e.target.value })}
-                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
             </label>
             <label className="block">
-              <span className="text-xs font-medium text-gray-600">End</span>
+              <span className="text-xs font-medium text-slate-600">End</span>
               <input type="time" min="07:20" max="13:00" value={draft.endTime}
                 onChange={e => onChange({ ...draft, endTime: e.target.value })}
-                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
             </label>
           </div>
           <label className="block">
-            <span className="text-xs font-medium text-gray-600">Kind</span>
+            <span className="text-xs font-medium text-slate-600">Kind</span>
             <select value={draft.kind}
               onChange={e => {
                 const kind = e.target.value as PeriodDraft['kind'];
                 onChange({ ...draft, kind, order: kind === 'lesson' ? (draft.order || 1) : 0 });
               }}
-              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+              className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
               <option value="lesson">Lesson</option>
               <option value="break">Break</option>
               <option value="assembly">Assembly</option>
@@ -742,14 +522,14 @@ function PeriodEditorDialog({
           <label className="flex items-center gap-2 pt-1">
             <input type="checkbox" checked={draft.isActive}
               onChange={e => onChange({ ...draft, isActive: e.target.checked })}
-              className="rounded border-gray-300 text-blue-600" />
-            <span className="text-sm text-gray-700">Active</span>
+              className="rounded border-slate-200 text-blue-600" />
+            <span className="text-sm text-slate-700">Active</span>
           </label>
         </div>
-        <div className="px-5 py-3 border-t border-gray-100 flex justify-end gap-2">
-          <button onClick={onClose} className="px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg">Cancel</button>
+        <div className="px-5 py-3 border-t border-slate-100 flex justify-end gap-2">
+          <button onClick={onClose} className="px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg">Cancel</button>
           <button onClick={onSave} disabled={saving}
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-50 flex items-center gap-1.5">
+            className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl disabled:opacity-50 flex items-center gap-1.5">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
             Save
           </button>
@@ -824,17 +604,17 @@ export function HolidaysTab() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-semibold text-gray-900">School Holidays — {year}</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Public + school holidays block lessons and attendance on the affected dates.
           </p>
         </div>
         <div className="flex gap-2">
           <button onClick={runSeed} disabled={seed.isPending}
-            className="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 flex items-center gap-1.5">
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-50 flex items-center gap-1.5">
             {seed.isPending ? <Loader2 size={14} className="animate-spin" /> : <Calendar size={14} />}
-            Seed Zambian holidays
+            Add Zambian holidays
           </button>
-          <button onClick={startNew} className="px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-1.5">
+          <button onClick={startNew} className="px-3 py-2 text-sm bg-blue-600 text-white rounded-xl hover:bg-blue-700 flex items-center gap-1.5">
             <Plus size={14} /> Add holiday
           </button>
         </div>
@@ -856,40 +636,40 @@ export function HolidaysTab() {
           <Loader2 className="animate-spin text-blue-600" size={24} />
         </div>
       ) : holidays.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
-          <Info className="text-gray-400 mx-auto mb-2" size={28} />
-          <p className="text-sm text-gray-600">
-            No holidays for {year}. Use <span className="font-medium">Seed Zambian holidays</span> to add the standard national holidays, then add school-specific ones manually.
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+          <Info className="text-slate-400 mx-auto mb-2" size={28} />
+          <p className="text-sm text-slate-600">
+            No holidays for {year}. Use <span className="font-medium">Add Zambian holidays</span> to add the standard national holidays, then add school-specific ones manually.
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
           <table className="w-full min-w-[520px]">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 {['Name', 'From', 'To', 'Kind', ''].map(h => (
-                  <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-600 uppercase">{h}</th>
+                  <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-slate-600">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {holidays.map(h => (
-                <tr key={h.id} className="hover:bg-gray-50/50">
+                <tr key={h.id} className="hover:bg-slate-50/50">
                   <td className="px-4 py-2 text-sm font-medium text-gray-900">{h.name}</td>
                   <td className="px-4 py-2 text-sm tabular-nums">{h.startDate}</td>
                   <td className="px-4 py-2 text-sm tabular-nums">{h.endDate}</td>
                   <td className="px-4 py-2 text-xs capitalize">
                     <span className={`px-2 py-0.5 rounded-full ${
                       h.kind === 'public' ? 'bg-blue-50 text-blue-700'
-                      : h.kind === 'school' ? 'bg-purple-50 text-purple-700'
+                      : h.kind === 'school' ? 'bg-blue-50 text-blue-700'
                       : 'bg-amber-50 text-amber-700'
                     }`}>{h.kind}</span>
                   </td>
                   <td className="px-4 py-2 text-right">
-                    <button onClick={() => setEditing({ ...h, id: h.id })} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
+                    <button onClick={() => setEditing({ ...h, id: h.id })} className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
                       <Edit3 size={14} />
                     </button>
-                    <button onClick={() => del(h.id)} disabled={remove.isPending} className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50" title="Delete">
+                    <button onClick={() => del(h.id)} disabled={remove.isPending} className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50" title="Delete">
                       <Trash2 size={14} />
                     </button>
                   </td>
@@ -925,48 +705,48 @@ function HolidayEditorDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <h3 className="font-semibold text-gray-900">{draft.id ? 'Edit holiday' : 'New holiday'}</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><X size={20} /></button>
         </div>
         <div className="p-5 space-y-3">
           <label className="block">
-            <span className="text-xs font-medium text-gray-600">Name</span>
+            <span className="text-xs font-medium text-slate-600">Name</span>
             <input value={draft.name}
               onChange={e => onChange({ ...draft, name: e.target.value })}
               placeholder="e.g. School Founders' Day"
-              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+              className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-xs font-medium text-gray-600">From</span>
+              <span className="text-xs font-medium text-slate-600">From</span>
               <input type="date" value={draft.startDate}
                 onChange={e => onChange({ ...draft, startDate: e.target.value })}
-                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
             </label>
             <label className="block">
-              <span className="text-xs font-medium text-gray-600">To</span>
+              <span className="text-xs font-medium text-slate-600">To</span>
               <input type="date" value={draft.endDate}
                 onChange={e => onChange({ ...draft, endDate: e.target.value })}
-                className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
             </label>
           </div>
           <label className="block">
-            <span className="text-xs font-medium text-gray-600">Kind</span>
+            <span className="text-xs font-medium text-slate-600">Kind</span>
             <select value={draft.kind}
               onChange={e => onChange({ ...draft, kind: e.target.value as HolidayDraft['kind'] })}
-              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+              className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
               <option value="public">Public holiday</option>
               <option value="school">School holiday</option>
               <option value="exam-week">Exam week</option>
             </select>
           </label>
         </div>
-        <div className="px-5 py-3 border-t border-gray-100 flex justify-end gap-2">
-          <button onClick={onClose} className="px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg">Cancel</button>
+        <div className="px-5 py-3 border-t border-slate-100 flex justify-end gap-2">
+          <button onClick={onClose} className="px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg">Cancel</button>
           <button onClick={onSave}
             disabled={saving || !draft.name.trim() || !draft.startDate || !draft.endDate}
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-50 flex items-center gap-1.5">
+            className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl disabled:opacity-50 flex items-center gap-1.5">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
             Save
           </button>
@@ -996,8 +776,6 @@ export default function AttendanceOverview() {
   }));
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters>({
     showWeekdaysOnly: true,
   });
@@ -1176,269 +954,90 @@ export default function AttendanceOverview() {
   const isLoading = rollupsQuery.isLoading;
   const isError = rollupsQuery.isError;
 
+  const dateLabel = new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const share = (n: number) => `${summary.total > 0 ? Math.round((n / summary.total) * 100) : 0}% of ${summary.total.toLocaleString()}`;
+  const dateInput = 'h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base font-medium text-slate-800 sm:w-auto sm:text-sm';
+
   return (
     <DashboardLayout activeTab="attendance">
-      <div className={embedded ? 'bg-gray-50' : 'min-h-screen bg-gray-50'}>
-        <div className={embedded ? 'px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6' : 'bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-6'}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              {!embedded && (
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
-                  Attendance Overview
-                </h1>
-              )}
-              <p className={embedded ? 'text-sm text-gray-600' : 'text-sm sm:text-base text-gray-600 mt-1'}>
-                {embedded
-                  ? 'Registers taken by teachers: daily and lesson attendance, late arrivals and missed lessons.'
-                  : 'Monitor attendance and manage the school timetable'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button onClick={handleRefresh} disabled={isLoading}
-                className="p-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 flex-shrink-0">
-                <RefreshCw size={18} className={isLoading ? 'animate-spin' : ''} />
-              </button>
-              <div className="relative group">
-                <button className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700">
-                  <Download size={18} />
-                  <span className="hidden sm:inline">Export</span>
-                </button>
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-200 hidden group-hover:block z-10">
-                  <button onClick={() => handleExport('all')} className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm">All Records</button>
-                  <button onClick={() => handleExport('late')} className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm">Late Arrivals</button>
-                  <button onClick={() => handleExport('truancy')} className="w-full text-left px-4 py-2 hover:bg-gray-50 text-sm">Subject Truancy</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <Page>
+        <PageHead title="Attendance Overview" about="Registers taken by teachers: daily and lesson attendance, late arrivals and missed lessons.">
+          <Btn className="h-11 w-11 px-0" aria-label="Refresh" title="Refresh" onClick={handleRefresh} disabled={isLoading}><RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} /></Btn>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700"><Download size={16} /> Export <ChevronDown size={15} /></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52 rounded-xl">
+              <DropdownMenuItem className="py-2.5" onSelect={() => handleExport('all')}>All registers</DropdownMenuItem>
+              <DropdownMenuItem className="py-2.5" onSelect={() => handleExport('late')}>Late arrivals</DropdownMenuItem>
+              <DropdownMenuItem className="py-2.5" onSelect={() => handleExport('truancy')}>Missing lessons</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </PageHead>
 
-        <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        {/* On its own (outside the Attendance & Timetable tabs) the page has these too */}
+        {!embedded && <Segmented<TopTab> label="Section" value={topTab} onChange={setTopTab} options={[{ value: 'attendance', label: 'Attendance' }, { value: 'periods', label: 'Periods' }, { value: 'holidays', label: 'Holidays' }]} />}
+        {topTab === 'periods' && <PeriodsTab />}
+        {topTab === 'holidays' && <HolidaysTab />}
 
-          {/* ── Top-level tab strip (standalone page only) ─────── */}
-          {!embedded && (
-          <div className="bg-white rounded-xl border border-gray-200 p-1 inline-flex w-full sm:w-auto overflow-x-auto">
-            <div className="flex gap-1 min-w-max">
-              <button
-                onClick={() => setTopTab('attendance')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                  topTab === 'attendance' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                <BookOpen size={14} /> Attendance
-              </button>
-              <button
-                onClick={() => setTopTab('periods')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                  topTab === 'periods' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                <SettingsIcon size={14} /> Periods
-              </button>
-              <button
-                onClick={() => setTopTab('holidays')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                  topTab === 'holidays' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                <Calendar size={14} /> Holidays
-              </button>
-              <Link
-                to="/dashboard/admin/timetable-live"
-                className="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-1.5 text-gray-600 hover:bg-gray-100"
-              >
-                <Clock size={14} /> Live timetable
-              </Link>
-              <Link
-                to="/dashboard/admin/timetable-data-check"
-                className="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-1.5 text-gray-600 hover:bg-gray-100"
-              >
-                <Search size={14} /> Data check
-              </Link>
-            </div>
-          </div>
-          )}
-
-          {/* ── Periods tab ─────────────────────────────────────── */}
-          {topTab === 'periods' && <PeriodsTab />}
-
-          {/* ── Holidays tab ────────────────────────────────────── */}
-          {topTab === 'holidays' && <HolidaysTab />}
-
-          {/* ── Attendance tab (original + coverage cards) ─────── */}
-          {topTab === 'attendance' && (
-            <>
-              <div className="bg-white rounded-xl border border-gray-200 p-1 inline-flex w-full sm:w-auto overflow-x-auto">
-                <div className="flex gap-1 min-w-max">
-                  {(['daily', 'weekly', 'monthly', 'class'] as ViewMode[]).map((mode) => (
-                    <button key={mode} onClick={() => setViewMode(mode)}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all whitespace-nowrap ${
-                        viewMode === mode ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
-                      }`}>
-                      {mode}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                <button onClick={() => setShowMobileFilters(!showMobileFilters)}
-                  className="w-full flex items-center justify-between p-4 sm:hidden">
-                  <div className="flex items-center gap-2">
-                    <Filter size={18} className="text-gray-400" />
-                    <span className="font-medium text-gray-700">Filters</span>
-                  </div>
-                  <ChevronDown size={18} className={`transition-transform ${showMobileFilters ? 'rotate-180' : ''}`} />
-                </button>
-                <div className={`p-4 ${showMobileFilters ? 'block' : 'hidden sm:block'}`}>
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    {isDaily ? (
-                      <input type="date" value={selectedDate}
-                        onChange={(e) => setSelectedDate(e.target.value)}
-                        className="w-full sm:w-auto px-4 py-2.5 border border-gray-300 rounded-xl text-sm" />
-                    ) : (
-                      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                        <input type="date" value={dateRange.start}
-                          onChange={(e) => setDateRange((prev) => ({ ...prev, start: e.target.value }))}
-                          className="px-4 py-2.5 border border-gray-300 rounded-xl text-sm" />
-                        <input type="date" value={dateRange.end}
-                          onChange={(e) => setDateRange((prev) => ({ ...prev, end: e.target.value }))}
-                          className="px-4 py-2.5 border border-gray-300 rounded-xl text-sm" />
-                      </div>
-                    )}
-                    <select value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)}
-                      className="w-full sm:w-auto px-4 py-2.5 border border-gray-300 rounded-xl text-sm bg-white">
-                      <option value="all">All Classes</option>
-                      {classOptions.map((cls) => (<option key={cls.id} value={cls.id}>{cls.name}</option>))}
-                    </select>
-                    <div className="relative flex-1">
-                      <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                      <input type="text" placeholder="Search classes..."
-                        value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-xl text-sm" />
-                    </div>
-                    <button onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                      className="px-4 py-2.5 border border-gray-300 rounded-xl text-sm flex items-center gap-2 hover:bg-gray-50">
-                      <Filter size={16} />
-                      <span className="hidden sm:inline">Advanced</span>
-                    </button>
-                  </div>
-                  {showAdvancedFilters && (
-                    <div className="mt-4">
-                      <AdvancedFilters filters={advancedFilters} onChange={setAdvancedFilters}
-                        onClose={() => setShowAdvancedFilters(false)} />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {isError && (
-                <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-                  <p className="text-sm text-red-700">Failed to load attendance data. Try refreshing.</p>
+        {topTab === 'attendance' && (
+          <>
+            <Filters>
+              <Segmented<ViewMode> label="Period" value={viewMode} onChange={setViewMode} options={[{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }, { value: 'class', label: 'Class' }]} />
+              {isDaily ? (
+                <input type="date" aria-label="Date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className={dateInput} />
+              ) : (
+                <div className="flex items-center gap-2 text-sm text-slate-500">
+                  <input type="date" aria-label="From" value={dateRange.start} onChange={(e) => setDateRange((prev) => ({ ...prev, start: e.target.value }))} className={dateInput} />
+                  to
+                  <input type="date" aria-label="To" value={dateRange.end} onChange={(e) => setDateRange((prev) => ({ ...prev, end: e.target.value }))} className={dateInput} />
                 </div>
               )}
+              <PickList label="Class" className="sm:w-44" value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)}>
+                <option value="all">All classes</option>
+                {classOptions.map((cls) => <option key={cls.id} value={cls.id}>{cls.name}</option>)}
+              </PickList>
+              <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Find a class" className="sm:w-52" />
+              <label className="flex h-11 cursor-pointer items-center gap-2.5 text-sm text-slate-700"><input type="checkbox" checked={advancedFilters.showWeekdaysOnly} onChange={(e) => setAdvancedFilters({ showWeekdaysOnly: e.target.checked })} className="h-4 w-4 rounded accent-blue-600" /> Monday to Friday only</label>
+            </Filters>
 
-              <CompactStats
-                present={summary.present} absent={summary.absent}
-                late={summary.late} excused={summary.excused} total={summary.total}
-              />
+            {isError && <p role="alert" className="rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-800">The attendance could not be loaded. Press Refresh to try again.</p>}
 
-              {/* ── NEW: Timetable coverage card (daily only) ─── */}
-              {isDaily && noDailyRegister.length > 0 && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                  <span className="font-semibold">Daily register not taken ({noDailyRegister.length}):</span>{' '}
-                  {noDailyRegister.map(c => c.className).join(', ')}
-                </div>
-              )}
-              {isDaily && (
-                <CoverageCard
-                  rows={coverageQ.data ?? []}
-                  dateLabel={new Date(selectedDate + 'T00:00:00').toLocaleDateString(undefined, {
-                    weekday: 'long', day: '2-digit', month: 'short', year: 'numeric',
-                  })}
-                  loading={coverageQ.isLoading}
-                />
-              )}
+            <StatRow className="sm:grid-cols-4">
+              <StatCard label="Present" value={summary.present.toLocaleString()} hint={share(summary.present)} tone="green" icon={<CheckCircle2 size={18} />} />
+              <StatCard label="Absent" value={summary.absent.toLocaleString()} hint={share(summary.absent)} tone="red" icon={<XCircle size={18} />} />
+              <StatCard label="Late" value={summary.late.toLocaleString()} hint={share(summary.late)} tone="amber" icon={<Clock size={18} />} />
+              <StatCard label="Excused" value={summary.excused.toLocaleString()} hint={share(summary.excused)} tone="gray" icon={<Info size={18} />} />
+            </StatRow>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-1">
-                  <RiskOverview
-                    classId={selectedClass === 'all' ? undefined : selectedClass}
-                    className={selectedClassName}
-                  />
-                </div>
-                <div className="lg:col-span-2 space-y-4">
-                  {lateArrivals.length > 0 && (
-                    <div className="bg-white rounded-xl border border-yellow-200 p-4">
-                      <h3 className="font-semibold text-yellow-800 mb-3 flex items-center gap-2">
-                        <Clock size={18} /> Late Arrivals (selected period)
-                      </h3>
-                      <div className="space-y-2 max-h-[200px] overflow-y-auto">
-                        {lateArrivals.slice(0, 10).map((late, i) => (
-                          <div key={`${late.studentId}-${late.date}-${i}`}
-                            className="flex items-center justify-between text-sm p-2 bg-yellow-50 rounded gap-2">
-                            <div className="min-w-0">
-                              <span className="font-medium truncate">{late.studentName}</span>
-                              <span className="text-xs text-gray-500 ml-2">{late.className}</span>
-                            </div>
-                            <span className="text-xs text-gray-500 flex-shrink-0 tabular-nums">{late.date}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {subjectAlerts.length > 0 && (
-                    <div className="bg-white rounded-xl border border-orange-200 p-4">
-                      <h3 className="font-semibold text-orange-800 mb-3 flex items-center gap-2">
-                        <BookOpen size={18} /> Subject Truancy Alerts
-                      </h3>
-                      <div className="space-y-2 max-h-[200px] overflow-y-auto">
-                        {subjectAlerts.slice(0, 10).map((alert, i) => (
-                          <div key={`${alert.studentId}-${alert.subject}-${i}`}
-                            className="flex items-center justify-between text-sm p-2 bg-orange-50 rounded gap-2">
-                            <div className="min-w-0">
-                              <span className="font-medium truncate">{alert.studentName}</span>
-                              <span className="text-xs text-gray-500 ml-2">{alert.subject}</span>
-                            </div>
-                            <span className={`text-xs font-medium flex-shrink-0 tabular-nums ${alert.rate < 60 ? 'text-red-600' : 'text-orange-600'}`}>
-                              {alert.rate.toFixed(0)}% attendance
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+            {isDaily && noDailyRegister.length > 0 && (
+              <div className="rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-900">
+                <p className="font-semibold">{noDailyRegister.length === 1 ? '1 class has' : `${noDailyRegister.length} classes have`} not taken the daily register</p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">{noDailyRegister.map(c => <span key={c.classId ?? c.className} className="rounded-full bg-white px-3 py-1 text-[13px]">{c.className}</span>)}</div>
               </div>
+            )}
 
-              <div className="space-y-4 sm:space-y-6">
-                {isDaily && trendData.length > 0 && <AttendanceChart data={trendData} />}
-                {Object.keys(summary.classBreakdown).length > 0 && (
-                  <ClassBreakdownTable data={summary.classBreakdown} />
-                )}
+            {Object.keys(summary.classBreakdown).length > 0
+              ? <ClassBreakdownTable data={summary.classBreakdown} />
+              : !isLoading && !isDaily && <Card><Empty icon={<Calendar size={22} />} title="No daily registers in these dates" /></Card>}
 
-                {/* ── NEW: Per-teacher coverage (daily only) ─── */}
-                {isDaily && (teacherCoverageQ.data?.length ?? 0) > 0 && (
-                  <UncoveredPeriodsTable
-                    rows={teacherCoverageQ.data ?? []}
-                    loading={teacherCoverageQ.isLoading}
-                  />
-                )}
+            {isDaily && (
+              <div className="grid gap-5 sm:gap-6 lg:grid-cols-2">
+                {trendData.length > 0 && <AttendanceChart data={trendData} />}
+                <div className={trendData.length > 0 ? undefined : 'lg:col-span-2'}><CoverageCard rows={coverageQ.data ?? []} dateLabel={dateLabel} loading={coverageQ.isLoading} /></div>
+              </div>
+            )}
 
+            <RiskOverview classId={selectedClass === 'all' ? undefined : selectedClass} className={selectedClassName} />
+            {(lateArrivals.length > 0 || subjectAlerts.length > 0) && (
+              <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-2">
                 {lateArrivals.length > 0 && <LateArrivalsView lateArrivals={lateArrivals} />}
                 {subjectAlerts.length > 0 && <SubjectTruancyView truancy={subjectAlerts} />}
               </div>
-
-              <div className="pt-4 border-t border-gray-200">
-                <p className="text-xs sm:text-sm text-gray-500">
-                  Last updated: {new Date().toLocaleString()} · {filteredRollups.length}{' '}
-                  class{filteredRollups.length === 1 ? '' : 'es'}
-                </p>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+            )}
+            {isDaily && (teacherCoverageQ.data?.length ?? 0) > 0 && <UncoveredPeriodsTable rows={teacherCoverageQ.data ?? []} loading={teacherCoverageQ.isLoading} />}
+            {selectedClass === 'all' && <p className="text-[13px] text-slate-500">Choose a class to see which of its learners are at risk.</p>}
+          </>
+        )}
+      </Page>
     </DashboardLayout>
   );
 }

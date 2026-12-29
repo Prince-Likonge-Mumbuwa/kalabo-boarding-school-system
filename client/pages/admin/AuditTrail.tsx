@@ -4,7 +4,7 @@
 // can't be changed or deleted (Firestore rules).
 import { Fragment, useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ChevronDown, Download, History, Loader2, RefreshCw, Search } from 'lucide-react';
+import { ChevronDown, Download, History, Loader2, RefreshCw, Search } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { areaOf, auditCsv, contextLine, loadAuditTrail, type AuditRow } from '@/services/auditService';
 
@@ -64,45 +64,45 @@ export default function AuditTrail() {
   let lastDay = '';
   return (
     <DashboardLayout activeTab="audit-trail">
-      <div className="mx-auto max-w-6xl space-y-4">
+      <div className="mx-auto w-full max-w-[1360px] space-y-5 sm:space-y-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 sm:text-2xl"><History size={22} /> Audit trail</h1>
-            <p className="text-sm text-gray-600">Every change made in the system — who, what, which record and when. Entries can't be changed or deleted.</p>
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-gray-900 sm:text-[28px]">Audit trail</h1>
+            <p className="mt-1 text-sm text-slate-600 sm:text-[15px]">Every change made in the system: who, what, which record and when. Entries can't be changed or deleted.</p>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => q.refetch()} disabled={q.isFetching} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50">
+            <button type="button" onClick={() => q.refetch()} disabled={q.isFetching} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">
               <RefreshCw size={14} className={q.isFetching ? 'animate-spin' : ''} /> Refresh
             </button>
-            <button type="button" onClick={exportCsv} disabled={!rows.length} className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50">
+            <button type="button" onClick={exportCsv} disabled={!rows.length} className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
               <Download size={14} /> Export CSV
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-gray-200 bg-white p-3 sm:grid-cols-3 lg:grid-cols-5">
-          <label className="text-xs text-gray-600">From
-            <input type="date" value={from} max={to} onChange={e => e.target.value && setFrom(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-900" />
+        <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-3 lg:grid-cols-5">
+          <label className="text-xs text-slate-600">From
+            <input type="date" value={from} max={to} onChange={e => e.target.value && setFrom(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-2 py-1.5 text-sm text-gray-900" />
           </label>
-          <label className="text-xs text-gray-600">To
-            <input type="date" value={to} min={from} max={iso(today)} onChange={e => e.target.value && setTo(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-900" />
+          <label className="text-xs text-slate-600">To
+            <input type="date" value={to} min={from} max={iso(today)} onChange={e => e.target.value && setTo(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-2 py-1.5 text-sm text-gray-900" />
           </label>
-          <label className="text-xs text-gray-600">Person
-            <select value={person} onChange={e => setPerson(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900">
+          <label className="text-xs text-slate-600">Person
+            <select value={person} onChange={e => setPerson(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-sm text-gray-900">
               <option value="">Everyone</option>
               {people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>
-          <label className="text-xs text-gray-600">Area
-            <select value={area} onChange={e => setArea(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900">
+          <label className="text-xs text-slate-600">Area
+            <select value={area} onChange={e => setArea(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-sm text-gray-900">
               <option value="">All areas</option>
               {areas.map(a => <option key={a} value={a}>{a}</option>)}
             </select>
           </label>
-          <label className="col-span-2 text-xs text-gray-600 sm:col-span-2 lg:col-span-1">Search
+          <label className="col-span-2 text-xs text-slate-600 sm:col-span-2 lg:col-span-1">Search
             <span className="relative mt-1 block">
-              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input value={text} onChange={e => setText(e.target.value)} placeholder="Name, student ID, field…" className="w-full rounded-lg border border-gray-300 py-1.5 pl-8 pr-2 text-sm text-gray-900" />
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input value={text} onChange={e => setText(e.target.value)} placeholder="Name, student ID, field…" className="w-full rounded-xl border border-slate-200 py-1.5 pl-8 pr-2 text-sm text-gray-900" />
             </span>
           </label>
         </div>
@@ -110,16 +110,16 @@ export default function AuditTrail() {
         {badRange ? (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">The "From" date is after the "To" date.</p>
         ) : q.isLoading ? (
-          <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 size={16} className="animate-spin" /> Loading…</p>
+          <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading…</p>
         ) : q.isError ? (
           <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Could not load the audit trail: {(q.error as Error)?.message}</p>
         ) : (
-          <div className="rounded-xl border border-gray-200 bg-white">
-            <p className="border-b border-gray-100 px-4 py-2 text-xs text-gray-600">
+          <div className="rounded-2xl border border-slate-200 bg-white">
+            <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
               {rows.length} entr{rows.length === 1 ? 'y' : 'ies'}{rows.length !== all.length ? ` of ${all.length} loaded` : ''}
               {q.hasNextPage ? ' · older entries in this range not loaded yet' : ''}
             </p>
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-slate-100">
               {rows.map(r => {
                 const day = r.at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
                 const header = day !== lastDay;
@@ -127,41 +127,41 @@ export default function AuditTrail() {
                 const expanded = open === r.id;
                 return (
                   <Fragment key={r.id}>
-                    {header && <li className="bg-gray-50 px-4 py-1.5 text-xs font-semibold text-gray-600">{day}</li>}
+                    {header && <li className="bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-600">{day}</li>}
                     <li>
                       <button type="button" onClick={() => setOpen(expanded ? null : r.id)} aria-expanded={expanded} className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-blue-50/50">
-                        <span className="w-16 shrink-0 pt-0.5 font-mono text-xs text-gray-500">{r.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                        <span className="w-16 shrink-0 pt-0.5 font-mono text-xs text-slate-500">{r.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm text-gray-900">{r.summary}</span>
-                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500">
-                            <span className="font-medium text-gray-700">{r.actorName || r.actorId || 'Unknown'}</span>
-                            {r.actorRole && <span className="rounded bg-gray-100 px-1.5">{ROLE[r.actorRole] ?? r.actorRole}</span>}
+                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                            <span className="font-medium text-slate-700">{r.actorName || r.actorId || 'Unknown'}</span>
+                            {r.actorRole && <span className="rounded bg-slate-100 px-1.5">{ROLE[r.actorRole] ?? r.actorRole}</span>}
                             {r.areas.map(a => <span key={a} className="rounded bg-blue-50 px-1.5 text-blue-800">{a}</span>)}
                           </span>
                         </span>
-                        <ChevronDown size={16} className={`mt-1 shrink-0 text-gray-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                        <ChevronDown size={16} className={`mt-1 shrink-0 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                       </button>
                       {expanded && (
-                        <div className="space-y-1.5 bg-gray-50/60 px-4 pb-3 pt-1 text-xs">
-                          <p className="text-gray-500">
+                        <div className="space-y-1.5 bg-slate-50/60 px-4 pb-3 pt-1 text-xs">
+                          <p className="text-slate-500">
                             {r.at.toLocaleString('en-GB')}{r.page ? ` · page ${r.page}` : ''}{r.source === 'face' ? ' · recorded by the face recognition server' : ''}
                           </p>
                           <ul className="space-y-1">
                             {r.ops.map((o, i) => (
-                              <li key={i} className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5">
-                                <span className="font-medium text-gray-800">{o.op === 'event' ? o.action : `${VERB[o.op] ?? o.op} · ${areaOf(o.collection)}`}</span>
-                                {o.path && <span className="ml-2 break-all font-mono text-gray-500">{o.path}</span>}
-                                {o.label && <span className="ml-2 text-gray-700">“{o.label}”</span>}
+                              <li key={i} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+                                <span className="font-medium text-slate-800">{o.op === 'event' ? o.action : `${VERB[o.op] ?? o.op} · ${areaOf(o.collection)}`}</span>
+                                {o.path && <span className="ml-2 break-all font-mono text-slate-500">{o.path}</span>}
+                                {o.label && <span className="ml-2 text-slate-700">“{o.label}”</span>}
                                 {o.op !== 'event' && contextLine(o) && (
-                                  <span className="mt-0.5 block text-gray-700">{contextLine(o)}</span>
+                                  <span className="mt-0.5 block text-slate-700">{contextLine(o)}</span>
                                 )}
                                 {o.values && Object.keys(o.values).length > 0 && (
-                                  <span className="mt-0.5 block break-words text-gray-600">
+                                  <span className="mt-0.5 block break-words text-slate-600">
                                     {Object.entries(o.values).map(([k, v]) => `${k}: ${v === null ? '—' : String(v)}`).join(' · ')}
                                   </span>
                                 )}
                                 {o.fields && o.fields.some(f => !(o.values && f in o.values)) && (
-                                  <span className="mt-0.5 block text-gray-500">Also changed: {o.fields.filter(f => !(o.values && f in o.values)).join(', ')}</span>
+                                  <span className="mt-0.5 block text-slate-500">Also changed: {o.fields.filter(f => !(o.values && f in o.values)).join(', ')}</span>
                                 )}
                               </li>
                             ))}
@@ -172,11 +172,11 @@ export default function AuditTrail() {
                   </Fragment>
                 );
               })}
-              {rows.length === 0 && <li className="p-6 text-center text-sm text-gray-500">Nothing recorded {all.length ? 'matches these filters' : 'in these dates'}.</li>}
+              {rows.length === 0 && <li className="p-6 text-center text-sm text-slate-500">Nothing recorded {all.length ? 'matches these filters' : 'in these dates'}.</li>}
             </ul>
             {q.hasNextPage && (
-              <div className="border-t border-gray-100 p-3 text-center">
-                <button type="button" onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50">
+              <div className="border-t border-slate-100 p-3 text-center">
+                <button type="button" onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">
                   {q.isFetchingNextPage && <Loader2 size={14} className="animate-spin" />} Load older entries
                 </button>
               </div>

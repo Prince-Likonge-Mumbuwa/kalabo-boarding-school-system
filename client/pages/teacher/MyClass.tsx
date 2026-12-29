@@ -37,7 +37,7 @@ import {
   ScanFace,
   BedDouble,
   ClipboardList,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useDebounce } from '@/hooks/useDebounce';
 
 // Import modal components
@@ -857,7 +857,7 @@ export default function MyClass() {
           <div className="mb-6 sm:mb-8">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
+                <h1 className="page-title">
                   My Class
                 </h1>
                 <p className="text-sm sm:text-base text-gray-600 mt-1 sm:mt-2 flex items-center gap-2 flex-wrap">

@@ -28,14 +28,14 @@ export function SponsorSelect({
         aria-label="Sponsor"
         value={current}
         onChange={e => onChange(e.target.value)}
-        className={cn('w-full rounded-lg border px-3 py-2 text-sm bg-white', invalid ? 'border-red-300' : 'border-gray-300', className)}
+        className={cn('w-full rounded-lg border px-3 py-2 text-sm bg-white', invalid ? 'border-red-300' : 'border-slate-200', className)}
       >
         <option value={SELF_SPONSORED}>{SELF_SPONSORED}</option>
         {list.names.map(n => (
           <option key={n} value={n}>{n}</option>
         ))}
       </select>
-      <p className="mt-1 text-xs text-gray-500">
+      <p className="mt-1 text-xs text-slate-500">
         Sponsor not listed? The guidance teacher adds sponsors in Guidance &amp; Counselling.
         {value && value !== current && <span className="block text-amber-700">Was typed as “{value}” — counts as {current}.</span>}
       </p>

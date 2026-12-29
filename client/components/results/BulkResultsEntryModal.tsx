@@ -18,7 +18,7 @@ import {
   AlertCircle,
   CheckCircle,
   FileSpreadsheet,
-} from 'lucide-react';
+} from '@/components/icons';
 
 // ==================== TYPES ====================
 
@@ -323,8 +323,8 @@ const displayMark = (v: string | null | undefined) =>
 const STATUS_STYLE: Record<RowStatus, { label: string; cls: string }> = {
   new:       { label: 'New',       cls: 'bg-green-100 text-green-700' },
   changed:   { label: 'Changed',   cls: 'bg-amber-100 text-amber-700' },
-  unchanged: { label: 'Same',      cls: 'bg-gray-100 text-gray-600' },
-  blank:     { label: 'Blank',     cls: 'bg-gray-100 text-gray-500' },
+  unchanged: { label: 'Same',      cls: 'bg-slate-100 text-slate-600' },
+  blank:     { label: 'Blank',     cls: 'bg-slate-100 text-slate-500' },
   invalid:   { label: 'Invalid',   cls: 'bg-red-100 text-red-700' },
   unmatched: { label: 'Not found', cls: 'bg-red-100 text-red-700' },
   ambiguous: { label: 'Unclear',   cls: 'bg-red-100 text-red-700' },
@@ -440,12 +440,12 @@ export const BulkResultsEntryModal = ({
   const summary = [
     { label: 'New', value: counts.new, cls: 'bg-green-50 text-green-700' },
     { label: 'Changed', value: counts.changed, cls: 'bg-amber-50 text-amber-700' },
-    { label: 'Same', value: counts.unchanged, cls: 'bg-gray-50 text-gray-700' },
-    { label: 'Blank', value: counts.blank, cls: 'bg-gray-50 text-gray-600' },
+    { label: 'Same', value: counts.unchanged, cls: 'bg-slate-50 text-slate-700' },
+    { label: 'Blank', value: counts.blank, cls: 'bg-slate-50 text-slate-600' },
     {
       label: 'Problems',
       value: counts.problems,
-      cls: counts.problems ? 'bg-red-50 text-red-700' : 'bg-gray-50 text-gray-600',
+      cls: counts.problems ? 'bg-red-50 text-red-700' : 'bg-slate-50 text-slate-600',
     },
   ];
 
@@ -456,19 +456,19 @@ export const BulkResultsEntryModal = ({
         <div className="relative bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl">
 
           {/* Header */}
-          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200 flex items-start justify-between gap-3">
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-lg sm:text-xl font-bold text-gray-900">Bulk results entry</h2>
-              <p className="text-xs sm:text-sm text-gray-600 truncate">
+              <p className="text-xs sm:text-sm text-slate-600 truncate">
                 {classLabel}, {subject}, {examLabel} (out of {totalMarks})
               </p>
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
               aria-label="Close"
             >
-              <X size={18} className="text-gray-500" />
+              <X size={18} className="text-slate-500" />
             </button>
           </div>
 
@@ -477,13 +477,13 @@ export const BulkResultsEntryModal = ({
 
             {/* Source switch + template */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex bg-gray-100 rounded-lg p-1">
+              <div className="inline-flex bg-slate-100 rounded-lg p-1">
                 {(['paste', 'upload'] as const).map(s => (
                   <button
                     key={s}
                     onClick={() => setSource(s)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                      source === s ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                      source === s ? 'bg-white text-gray-900 shadow-sm' : 'text-slate-600 hover:text-gray-900'
                     }`}
                   >
                     {s === 'paste' ? <ClipboardPaste size={14} /> : <Upload size={14} />}
@@ -511,9 +511,9 @@ export const BulkResultsEntryModal = ({
                     'Copy the columns in Excel and paste them here, for example:\n\n' +
                     'Student ID\tName\tMarks\nG12A_001\tBanda Mary\t67\nG12A_002\tPhiri John\tX'
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
-                <p className="mt-1 text-[11px] sm:text-xs text-gray-500">
+                <p className="mt-1 text-xs sm:text-xs text-slate-500">
                   Student ID, Name and Marks can be in any order. Type X or ABS for absent.
                   A single column of marks is matched to the class list in order.
                 </p>
@@ -526,10 +526,10 @@ export const BulkResultsEntryModal = ({
                   const f = e.dataTransfer.files?.[0];
                   if (f) handleFile(f);
                 }}
-                className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center"
+                className="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center"
               >
-                <FileSpreadsheet className="mx-auto mb-2 text-gray-400" size={36} />
-                <p className="text-sm text-gray-600 mb-3">{fileName || 'Drag a CSV file here, or browse'}</p>
+                <FileSpreadsheet className="mx-auto mb-2 text-slate-400" size={36} />
+                <p className="text-sm text-slate-600 mb-3">{fileName || 'Drag a CSV file here, or browse'}</p>
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 text-sm font-medium"
@@ -572,16 +572,16 @@ export const BulkResultsEntryModal = ({
                   {summary.map(s => (
                     <div key={s.label} className={`rounded-lg px-3 py-2 ${s.cls}`}>
                       <div className="text-lg font-bold leading-tight">{s.value}</div>
-                      <div className="text-[11px] sm:text-xs">{s.label}</div>
+                      <div className="text-xs sm:text-xs">{s.label}</div>
                     </div>
                   ))}
                 </div>
 
                 {notInFile.length > 0 && (
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-slate-600">
                     {notInFile.length} learner{notInFile.length === 1 ? ' is' : 's are'} not in the file
                     and will be left as they are:{' '}
-                    <span className="text-gray-800">
+                    <span className="text-slate-800">
                       {notInFile.slice(0, 5).map(s => s.name).join(', ')}
                       {notInFile.length > 5 ? ` and ${notInFile.length - 5} more` : ''}
                     </span>
@@ -589,21 +589,21 @@ export const BulkResultsEntryModal = ({
                 )}
 
                 {counts.problems > 0 && (
-                  <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-gray-700">
+                  <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700">
                     <input
                       type="checkbox"
                       checked={problemsOnly}
                       onChange={e => setProblemsOnly(e.target.checked)}
-                      className="rounded border-gray-300"
+                      className="rounded border-slate-200"
                     />
                     Show problem rows only ({counts.problems} will be ignored)
                   </label>
                 )}
 
                 {/* Preview table */}
-                <div className="overflow-x-auto border border-gray-200 rounded-lg">
+                <div className="overflow-x-auto border border-slate-200 rounded-lg">
                   <table className="min-w-[640px] text-xs sm:text-sm">
-                    <thead className="bg-gray-50 text-gray-600">
+                    <thead className="bg-slate-50 text-slate-600">
                       <tr>
                         <th className="px-3 py-2 text-left font-medium">Row</th>
                         <th className="px-3 py-2 text-left font-medium">In file</th>
@@ -613,45 +613,45 @@ export const BulkResultsEntryModal = ({
                         <th className="px-3 py-2 text-left font-medium">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-slate-100">
                       {visibleRows.map(r => {
                         const skippedByMode = mode === 'fillEmpty' && r.status === 'changed';
                         const style = STATUS_STYLE[r.status];
                         const note = skippedByMode ? 'Box already has a mark, kept' : r.note;
                         return (
                           <tr key={r.line} className={PROBLEM_STATUSES.includes(r.status) ? 'bg-red-50/40' : ''}>
-                            <td className="px-3 py-2 text-gray-400 font-mono">{r.line}</td>
+                            <td className="px-3 py-2 text-slate-400 font-mono">{r.line}</td>
                             <td className="px-3 py-2">
-                              <div className="text-gray-800 truncate max-w-[160px]">
+                              <div className="text-slate-800 truncate max-w-[160px]">
                                 {r.rawName || r.rawId || (preview.orderMode ? `Mark ${r.rawMarks || '(blank)'}` : '—')}
                               </div>
                               {r.rawName && r.rawId && (
-                                <div className="text-[11px] text-gray-400 font-mono">{r.rawId}</div>
+                                <div className="text-xs text-slate-400 font-mono">{r.rawId}</div>
                               )}
                             </td>
                             <td className="px-3 py-2">
                               {r.learner ? (
                                 <>
                                   <div className="text-gray-900 truncate max-w-[180px]">{r.learner.name}</div>
-                                  <div className="text-[11px] text-gray-400">
+                                  <div className="text-xs text-slate-400">
                                     {r.learner.studentId}
                                     {r.matchedBy === 'name' && ' (by name)'}
                                     {r.matchedBy === 'order' && ' (by order)'}
                                   </div>
                                 </>
                               ) : (
-                                <span className="text-gray-300">—</span>
+                                <span className="text-slate-300">—</span>
                               )}
                             </td>
-                            <td className="px-3 py-2 text-center text-gray-500">{displayMark(r.learner?.marks)}</td>
+                            <td className="px-3 py-2 text-center text-slate-500">{displayMark(r.learner?.marks)}</td>
                             <td className="px-3 py-2 text-center font-medium text-gray-900">
                               {r.newMarks !== null ? displayMark(r.newMarks) : r.rawMarks || '—'}
                             </td>
                             <td className="px-3 py-2">
-                              <span className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-medium ${skippedByMode ? 'bg-gray-100 text-gray-500' : style.cls}`}>
+                              <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-medium ${skippedByMode ? 'bg-slate-100 text-slate-500' : style.cls}`}>
                                 {skippedByMode ? 'Kept' : style.label}
                               </span>
-                              {note && <div className="text-[11px] text-gray-500 mt-0.5">{note}</div>}
+                              {note && <div className="text-xs text-slate-500 mt-0.5">{note}</div>}
                             </td>
                           </tr>
                         );
@@ -664,8 +664,8 @@ export const BulkResultsEntryModal = ({
           </div>
 
           {/* Footer */}
-          <div className="px-4 sm:px-6 py-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex flex-col gap-1 text-xs sm:text-sm text-gray-700">
+          <div className="px-4 sm:px-6 py-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex flex-col gap-1 text-xs sm:text-sm text-slate-700">
               <label className="inline-flex items-center gap-2">
                 <input type="radio" checked={mode === 'overwrite'} onChange={() => setMode('overwrite')} />
                 Replace marks already in the table
@@ -678,14 +678,14 @@ export const BulkResultsEntryModal = ({
             <div className="flex gap-2">
               <button
                 onClick={onClose}
-                className="flex-1 sm:flex-none px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50"
+                className="flex-1 sm:flex-none px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 onClick={() => onApply(updates)}
                 disabled={applyCount === 0}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <CheckCircle size={16} />
                 Apply {applyCount} mark{applyCount === 1 ? '' : 's'}

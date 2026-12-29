@@ -139,6 +139,11 @@
     overflow-x: clip;
   }
 
+  /* Drop-downs are white everywhere (some browsers draw them grey). */
+  :where(select) {
+    background-color: #fff;
+  }
+
   /* A clear focus ring for keyboard users. :where() has no weight, so any
      component that styles its own focus (e.g. inputs with a ring) keeps it. */
   :where(a, button, summary, [role="button"], input[type="checkbox"], input[type="radio"]):focus-visible {
@@ -379,4 +384,37 @@
   .hero-notch, .fab, .fab::before, .bubble { animation: none !important; }
   .ring-arc, .hero-icon { transition: none !important; }
   .fab:hover { transform: none; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Inner pages in Catalyst AI's style (29 Dec 2026), in Kalabo's colours.
+   - .page-title    a page's heading: 24-28px, bold, tight; its small blue label
+                    (data-eyebrow="Administration") sits above it, as Catalyst's
+                    "MY EFILE" above "Teacher's File".
+   - Inside pages (.page-enter, the frame keys every page with it), on screen only
+     so printed mark schedules and report cards stay as they are:
+       white panels: rounder corners and a soft shadow
+       text boxes and lists: rounded, a blue ring when in use
+       blue buttons: a soft shadow, they press in when tapped
+       table headings: small capitals on a light grey band (not in pop-ups)
+   ─────────────────────────────────────────────────────────────────────────── */
+.page-title { font-size: 1.5rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.022em; color: #111827; }
+@media (min-width: 640px) { .page-title { font-size: 1.75rem; } }
+.page-title[data-eyebrow]::before {
+  content: attr(data-eyebrow); display: block; margin-bottom: .5rem;
+  font-size: .6875rem; line-height: 1; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #2563eb;
+}
+@media screen {
+  .page-enter .bg-white:is(.rounded-lg, .rounded-xl) { border-radius: 1rem; }
+  .page-enter .bg-white:is(.shadow, .shadow-sm, .shadow-md) { box-shadow: 0 1px 2px rgba(17,24,39,.04), 0 10px 26px -20px rgba(17,24,39,.3); }
+  .page-enter .bg-white.border-gray-100 { border-color: #e5e7eb; }
+  .page-enter :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea):is(.rounded, .rounded-md, .rounded-lg) { border-radius: .75rem; }
+  .page-enter :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { transition: border-color .15s, box-shadow .15s; }
+  .page-enter :is(input:not([type=checkbox]):not([type=radio]), select, textarea):focus-visible { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  .page-enter :is(button, a).bg-blue-600 { box-shadow: 0 1px 2px rgba(37,99,235,.25), 0 6px 14px -8px rgba(37,99,235,.55); transition: background-color .15s, box-shadow .15s, transform .15s; }
+  .page-enter :is(button, a).bg-blue-600:active:not(:disabled) { transform: scale(.98); }
+  .page-enter :is(button, a):is(.rounded, .rounded-md):is(.bg-blue-600, .bg-white, .bg-gray-100, .border) { border-radius: .625rem; }
+  /* Not inside pop-ups (.fixed): those hold the mark schedules and report cards, kept as they print. */
+  .page-enter thead:not(.fixed *) th { font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; }
+  .page-enter thead:not([class*="bg-"]):not(.fixed *) tr:not([class*="bg-"]) { background: #f8fafc; }
 }

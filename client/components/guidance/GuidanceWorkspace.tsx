@@ -21,7 +21,7 @@ import {
   RefreshCw,
   Search,
   Users,
-} from 'lucide-react';
+} from '@/components/icons';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { learnerService } from '@/services/schoolService';
 import {
@@ -78,31 +78,31 @@ export function GuidanceWorkspace({ user }: { user: Actor }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-gray-900 flex items-center gap-2">
-            <HeartHandshake size={20} className="text-rose-600" /> Guidance &amp; Counselling
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-gray-900 sm:text-[28px]">
+            Guidance &amp; Counselling
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Results of sponsored learners, and one-time codes that let each sponsor download their learners' report cards from the Parent Portal.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={term} onChange={e => setTerm(e.target.value as TermName)} className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+          <select value={term} onChange={e => setTerm(e.target.value as TermName)} className="px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
             {TERMS.map(t => <option key={t} value={t}>{t}</option>)}
           </select>
-          <select value={year} onChange={e => setYear(Number(e.target.value))} className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+          <select value={year} onChange={e => setYear(Number(e.target.value))} className="px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
             {years.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
       </div>
 
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-lg w-fit">
+      <div className="flex gap-1 bg-slate-100 p-1 rounded-lg w-fit">
         {(['sponsors', 'list', 'codes', 'referrals'] as const).map(t => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-4 py-1.5 text-sm rounded-md font-medium ${tab === t ? 'bg-white shadow text-gray-900' : 'text-gray-600 hover:text-gray-900'}`}
+            className={`px-4 py-1.5 text-sm rounded-md font-medium ${tab === t ? 'bg-white shadow text-gray-900' : 'text-slate-600 hover:text-gray-900'}`}
           >
             {t === 'sponsors' ? 'Sponsors' : t === 'list' ? 'Sponsor list' : t === 'codes' ? 'Sponsor codes' : 'Hostel referrals'}
           </button>
@@ -111,7 +111,7 @@ export function GuidanceWorkspace({ user }: { user: Actor }) {
 
       {tab === 'sponsors' ? (
         learnersQ.isLoading ? (
-          <div className="flex items-center gap-2 text-sm text-gray-600 p-4"><Loader2 size={16} className="animate-spin" /> Loading learners…</div>
+          <div className="flex items-center gap-2 text-sm text-slate-600 p-4"><Loader2 size={16} className="animate-spin" /> Loading learners…</div>
         ) : learnersQ.isError ? (
           <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">Could not load learners. Please refresh.</div>
         ) : (
@@ -119,7 +119,7 @@ export function GuidanceWorkspace({ user }: { user: Actor }) {
         )
       ) : tab === 'list' ? (
         learnersQ.isLoading ? (
-          <div className="flex items-center gap-2 text-sm text-gray-600 p-4"><Loader2 size={16} className="animate-spin" /> Loading learners…</div>
+          <div className="flex items-center gap-2 text-sm text-slate-600 p-4"><Loader2 size={16} className="animate-spin" /> Loading learners…</div>
         ) : (
           <SponsorListTab
             list={sponsorList}
@@ -153,17 +153,17 @@ function SponsorsTab(props: { groups: SponsorGroup[]; learners: Learner[]; term:
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
-      <div className="bg-white border border-gray-200 rounded-xl p-3 h-fit">
+      <div className="bg-white border border-slate-200 rounded-2xl p-3 h-fit">
         <div className="relative mb-3">
-          <Search size={16} className="absolute left-3 top-2.5 text-gray-400" />
+          <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search sponsors…"
-            className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm"
+            className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm"
           />
         </div>
-        <p className="text-xs text-gray-500 px-1 mb-2">
+        <p className="text-xs text-slate-500 px-1 mb-2">
           {groups.length} sponsor{groups.length === 1 ? '' : 's'} · {totalSponsored} sponsored learner{totalSponsored === 1 ? '' : 's'} · {selfCount} self-sponsored
           {unlistedCount > 0 && (
             <>
@@ -172,7 +172,7 @@ function SponsorsTab(props: { groups: SponsorGroup[]; learners: Learner[]; term:
           )}
         </p>
         {groups.length === 0 ? (
-          <p className="text-sm text-gray-600 p-2">No learner has a sponsor recorded yet. Sponsors are entered on the learner's details.</p>
+          <p className="text-sm text-slate-600 p-2">No learner has a sponsor recorded yet. Sponsors are entered on the learner's details.</p>
         ) : (
           <div className="space-y-1 max-h-[60vh] overflow-y-auto">
             {visible.map(g => (
@@ -180,14 +180,14 @@ function SponsorsTab(props: { groups: SponsorGroup[]; learners: Learner[]; term:
                 key={g.key}
                 onClick={() => setSelectedKey(g.key)}
                 className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between gap-2 text-sm ${
-                  g.key === selectedKey ? 'bg-blue-50 border border-blue-200 text-blue-900' : 'hover:bg-gray-50 border border-transparent'
+                  g.key === selectedKey ? 'bg-blue-50 border border-blue-200 text-blue-900' : 'hover:bg-slate-50 border border-transparent'
                 }`}
               >
                 <span className="truncate">
                   {g.name}
-                  {g.spellings.length > 1 && <span className="block text-[11px] text-gray-500 truncate">also: {g.spellings.slice(1).join(', ')}</span>}
+                  {g.spellings.length > 1 && <span className="block text-xs text-slate-500 truncate">also: {g.spellings.slice(1).join(', ')}</span>}
                 </span>
-                <span className="text-xs font-semibold bg-gray-100 text-gray-700 rounded-full px-2 py-0.5 shrink-0">{g.count}</span>
+                <span className="text-xs font-semibold bg-slate-100 text-slate-700 rounded-full px-2 py-0.5 shrink-0">{g.count}</span>
               </button>
             ))}
           </div>
@@ -197,8 +197,8 @@ function SponsorsTab(props: { groups: SponsorGroup[]; learners: Learner[]; term:
       {selected ? (
         <SponsorDetail key={`${selected.key}|${term}|${year}`} group={selected} groups={groups} learners={learners} term={term} year={year} user={user} />
       ) : (
-        <div className="bg-white border border-dashed border-gray-300 rounded-xl p-8 text-center text-sm text-gray-600">
-          <Users className="mx-auto text-gray-300 mb-2" size={36} />
+        <div className="bg-white border border-dashed border-slate-200 rounded-xl p-8 text-center text-sm text-slate-600">
+          <Users className="mx-auto text-slate-300 mb-2" size={36} />
           Choose a sponsor to see their learners' results, download all their report cards, or give them a code.
         </div>
       )}
@@ -265,21 +265,21 @@ function SponsorDetail(props: { group: SponsorGroup; groups: SponsorGroup[]; lea
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 space-y-4 min-w-0">
+    <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-base sm:text-lg font-semibold text-gray-900 truncate">{group.name}</h2>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-slate-600">
             {group.count} learner{group.count === 1 ? '' : 's'} · {term} {year}
             {reports && ` · ${reports.cards.length} with results`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={loadResults} disabled={loading} className="px-3 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-50 flex items-center gap-1.5 disabled:opacity-50">
+          <button onClick={loadResults} disabled={loading} className="px-3 py-2 text-sm rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5 disabled:opacity-50">
             {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
             {loading ? `Loading ${progress[0]}/${progress[1]}` : reports ? 'Reload results' : 'Show results'}
           </button>
-          <button onClick={downloadAll} disabled={downloading || loading} className="px-3 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 flex items-center gap-1.5 disabled:opacity-50">
+          <button onClick={downloadAll} disabled={downloading || loading} className="px-3 py-2 text-sm rounded-xl bg-blue-600 text-white hover:bg-blue-700 flex items-center gap-1.5 disabled:opacity-50">
             {downloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
             Download all (PDF)
           </button>
@@ -298,7 +298,7 @@ function SponsorDetail(props: { group: SponsorGroup; groups: SponsorGroup[]; lea
       <div className="overflow-x-auto -mx-4 sm:mx-0">
         <table className="w-full min-w-[620px] text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase text-gray-500 border-b border-gray-200">
+            <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
               <th className="py-2 px-2">Learner</th>
               <th className="py-2 px-2">Student ID</th>
               <th className="py-2 px-2">Class</th>
@@ -315,7 +315,7 @@ function SponsorDetail(props: { group: SponsorGroup; groups: SponsorGroup[]; lea
           </tbody>
         </table>
       </div>
-      {!reports && <p className="text-xs text-gray-500">Press <strong>Show results</strong> to see each learner's {term} {year} results.</p>}
+      {!reports && <p className="text-xs text-slate-500">Press <strong>Show results</strong> to see each learner's {term} {year} results.</p>}
 
       <CodeDialog open={codeOpen} onClose={() => setCodeOpen(false)} group={group} groups={groups} term={term} year={year} user={user} />
     </div>
@@ -325,26 +325,26 @@ function SponsorDetail(props: { group: SponsorGroup; groups: SponsorGroup[]; lea
 function SectionRows(props: { heading: string; rows: Learner[]; cardById: Map<string, any>; loaded: boolean }) {
   return (
     <>
-      <tr className="bg-gray-50">
-        <td colSpan={7} className="py-1.5 px-2 text-xs font-semibold text-gray-700 uppercase tracking-wide">{props.heading} · {props.rows.length}</td>
+      <tr className="bg-slate-50">
+        <td colSpan={7} className="py-1.5 px-2 text-xs font-semibold text-slate-700">{props.heading} · {props.rows.length}</td>
       </tr>
       {props.rows.map(l => {
         const c = props.cardById.get(l.id);
         return (
-          <tr key={l.id} className="border-b border-gray-100">
+          <tr key={l.id} className="border-b border-slate-100">
             <td className="py-2 px-2 font-medium text-gray-900">{l.fullName}</td>
-            <td className="py-2 px-2 text-gray-600">{l.studentId || '—'}</td>
-            <td className="py-2 px-2 text-gray-600">{l.className || '—'}</td>
+            <td className="py-2 px-2 text-slate-600">{l.studentId || '—'}</td>
+            <td className="py-2 px-2 text-slate-600">{l.className || '—'}</td>
             <td className="py-2 px-2 text-center">{c ? `${c.percentage}%` : '—'}</td>
             <td className="py-2 px-2 text-center font-semibold">{c && c.overallGrade > 0 ? c.overallGrade : '—'}</td>
             <td className="py-2 px-2 text-center">{c?.position || '—'}</td>
             <td className="py-2 px-2 text-center">
-              {!props.loaded ? <span className="text-gray-400">—</span>
-                : !c ? <span className="text-xs text-gray-500">No results</span>
+              {!props.loaded ? <span className="text-slate-400">—</span>
+                : !c ? <span className="text-xs text-slate-500">No results</span>
                 : c.status === 'pass' ? <span className="text-xs font-semibold text-green-700">Pass</span>
                 : c.status === 'fail' ? <span className="text-xs font-semibold text-red-700">Fail</span>
                 : <span className="text-xs text-amber-700">Pending</span>}
-              {c?.isProvisional && <span className="block text-[10px] text-amber-700">provisional</span>}
+              {c?.isProvisional && <span className="block text-xs text-amber-700">provisional</span>}
             </td>
           </tr>
         );
@@ -416,25 +416,25 @@ function CodeDialog(props: { open: boolean; onClose: () => void; group: SponsorG
         {created ? (
           <div className="space-y-4">
             <div className="text-center bg-rose-50 border border-rose-200 rounded-xl p-5">
-              <p className="text-xs uppercase tracking-wide text-rose-700 font-semibold">Code for {created.sponsorName}</p>
+              <p className="text-xs text-rose-700 font-semibold">Code for {created.sponsorName}</p>
               <p className="text-3xl font-mono font-bold tracking-widest text-gray-900 mt-2 select-all">{created.code}</p>
-              <p className="text-xs text-gray-600 mt-2">
+              <p className="text-xs text-slate-600 mt-2">
                 {created.learnerCount} learner{created.learnerCount === 1 ? '' : 's'} · {created.term} {created.year} · valid until {fmtDate(created.expiresAt)} · one use
               </p>
             </div>
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-sm text-gray-700">{message}</div>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm text-slate-700">{message}</div>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => copy('code')} className="px-3 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-50 flex items-center gap-1.5">
+              <button onClick={() => copy('code')} className="px-3 py-2 text-sm rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5">
                 {copied === 'code' ? <Check size={14} className="text-green-600" /> : <Copy size={14} />} Copy code
               </button>
-              <button onClick={() => copy('msg')} className="px-3 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-50 flex items-center gap-1.5">
+              <button onClick={() => copy('msg')} className="px-3 py-2 text-sm rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5">
                 {copied === 'msg' ? <Check size={14} className="text-green-600" /> : <Copy size={14} />} Copy message
               </button>
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(message)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-2 text-sm rounded-lg bg-green-600 text-white hover:bg-green-700 flex items-center gap-1.5"
+                className="px-3 py-2 text-sm rounded-xl bg-blue-600 text-white hover:bg-blue-700 flex items-center gap-1.5"
               >
                 <MessageCircle size={14} /> Send on WhatsApp
               </a>
@@ -446,17 +446,17 @@ function CodeDialog(props: { open: boolean; onClose: () => void; group: SponsorG
         ) : (
           <div className="space-y-4">
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">Sponsor name (shown to the sponsor)</span>
-              <input value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+              <span className="text-sm font-medium text-slate-700">Sponsor name (shown to the sponsor)</span>
+              <input value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
             </label>
 
             {others.some(g => g.count > 0) && (
               <div>
-                <p className="text-sm font-medium text-gray-700">Include another sponsor's learners too?</p>
-                <p className="text-xs text-gray-500 mb-2">Only if this sponsor also receives those learners' report cards (spellings of the same sponsor are already included).</p>
-                <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+                <p className="text-sm font-medium text-slate-700">Include another sponsor's learners too?</p>
+                <p className="text-xs text-slate-500 mb-2">Only if this sponsor also receives those learners' report cards (spellings of the same sponsor are already included).</p>
+                <div className="max-h-40 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
                   {others.filter(g => g.count > 0).map(g => (
-                    <label key={g.key} className="flex items-center gap-2 px-3 py-1.5 text-sm cursor-pointer hover:bg-gray-50">
+                    <label key={g.key} className="flex items-center gap-2 px-3 py-1.5 text-sm cursor-pointer hover:bg-slate-50">
                       <input
                         type="checkbox"
                         checked={extra.has(g.key)}
@@ -467,7 +467,7 @@ function CodeDialog(props: { open: boolean; onClose: () => void; group: SponsorG
                         }}
                       />
                       <span className="flex-1 truncate">{g.name}</span>
-                      <span className="text-xs text-gray-500">{g.count}</span>
+                      <span className="text-xs text-slate-500">{g.count}</span>
                     </label>
                   ))}
                 </div>
@@ -475,8 +475,8 @@ function CodeDialog(props: { open: boolean; onClose: () => void; group: SponsorG
             )}
 
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">If not used, the code stops working after</span>
-              <select value={validDays} onChange={e => setValidDays(Number(e.target.value))} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+              <span className="text-sm font-medium text-slate-700">If not used, the code stops working after</span>
+              <select value={validDays} onChange={e => setValidDays(Number(e.target.value))} className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
                 {VALID_DAYS.map(d => <option key={d} value={d}>{d} days</option>)}
               </select>
             </label>
@@ -489,7 +489,7 @@ function CodeDialog(props: { open: boolean; onClose: () => void; group: SponsorG
             {error && <p className="text-sm text-red-600">{error}</p>}
 
             <div className="flex justify-end gap-2">
-              <button onClick={close} className="px-4 py-2 text-sm rounded-lg border border-gray-300">Cancel</button>
+              <button onClick={close} className="px-4 py-2 text-sm rounded-xl border border-slate-200">Cancel</button>
               <button onClick={create} disabled={busy || !name.trim()} className="px-4 py-2 text-sm rounded-lg bg-rose-600 text-white hover:bg-rose-700 flex items-center gap-1.5 disabled:opacity-50">
                 {busy && <Loader2 size={14} className="animate-spin" />} Generate code
               </button>
@@ -505,7 +505,7 @@ function CodeDialog(props: { open: boolean; onClose: () => void; group: SponsorG
 
 const STATUS_STYLE: Record<string, string> = {
   active: 'bg-green-50 text-green-700 border-green-200',
-  used: 'bg-gray-100 text-gray-700 border-gray-200',
+  used: 'bg-slate-100 text-slate-700 border-slate-200',
   expired: 'bg-amber-50 text-amber-700 border-amber-200',
   revoked: 'bg-red-50 text-red-700 border-red-200',
 };
@@ -533,34 +533,34 @@ function CodesTab({ user }: { user: Actor }) {
   };
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+    <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-gray-600">Each code works once. A used, expired or cancelled code cannot be used again — generate a new one.</p>
+        <p className="text-sm text-slate-600">Each code works once. A used, expired or cancelled code cannot be used again — generate a new one.</p>
         <div className="flex items-center gap-2">
-          <select value={filter} onChange={e => setFilter(e.target.value as any)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white">
+          <select value={filter} onChange={e => setFilter(e.target.value as any)} className="px-3 py-1.5 border border-slate-200 rounded-xl text-sm bg-white">
             <option value="all">All</option>
             <option value="active">Active</option>
             <option value="used">Used</option>
             <option value="expired">Expired</option>
             <option value="revoked">Cancelled</option>
           </select>
-          <button onClick={() => q.refetch()} className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50" title="Refresh">
+          <button onClick={() => q.refetch()} className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50" title="Refresh">
             <RefreshCw size={14} className={q.isFetching ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       {q.isLoading ? (
-        <div className="flex items-center gap-2 text-sm text-gray-600"><Loader2 size={16} className="animate-spin" /> Loading codes…</div>
+        <div className="flex items-center gap-2 text-sm text-slate-600"><Loader2 size={16} className="animate-spin" /> Loading codes…</div>
       ) : q.isError ? (
         <p className="text-sm text-red-600">Could not load the codes.</p>
       ) : codes.length === 0 ? (
-        <p className="text-sm text-gray-600 py-4 text-center">No codes{filter !== 'all' ? ' with this status' : ' yet'}.</p>
+        <p className="text-sm text-slate-600 py-4 text-center">No codes{filter !== 'all' ? ' with this status' : ' yet'}.</p>
       ) : (
         <div className="overflow-x-auto -mx-4 sm:mx-0">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase text-gray-500 border-b border-gray-200">
+              <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
                 <th className="py-2 px-2">Code</th>
                 <th className="py-2 px-2">Sponsor</th>
                 <th className="py-2 px-2">Reports</th>
@@ -574,17 +574,17 @@ function CodesTab({ user }: { user: Actor }) {
               {codes.map(c => {
                 const st = displayStatus(c);
                 return (
-                  <tr key={c.code} className="border-b border-gray-100">
+                  <tr key={c.code} className="border-b border-slate-100">
                     <td className="py-2 px-2 font-mono font-semibold text-gray-900 whitespace-nowrap">{c.code}</td>
-                    <td className="py-2 px-2 text-gray-800">{c.sponsorName}</td>
-                    <td className="py-2 px-2 text-gray-600 whitespace-nowrap">{c.term} {c.year}</td>
+                    <td className="py-2 px-2 text-slate-800">{c.sponsorName}</td>
+                    <td className="py-2 px-2 text-slate-600 whitespace-nowrap">{c.term} {c.year}</td>
                     <td className="py-2 px-2 text-center">{c.learnerCount}</td>
-                    <td className="py-2 px-2 text-gray-600 text-xs">{fmtDate(c.createdAt)}<span className="block">{c.createdByName}</span></td>
+                    <td className="py-2 px-2 text-slate-600 text-xs">{fmtDate(c.createdAt)}<span className="block">{c.createdByName}</span></td>
                     <td className="py-2 px-2">
                       <span className={`text-xs border rounded-full px-2 py-0.5 ${STATUS_STYLE[st]}`}>
                         {st === 'revoked' ? 'cancelled' : st}
                       </span>
-                      <span className="block text-[11px] text-gray-500 mt-0.5">
+                      <span className="block text-xs text-slate-500 mt-0.5">
                         {st === 'used' ? `used ${fmtDate(c.usedAt)}` : st === 'revoked' ? `by ${c.revokedByName || '—'}` : st === 'active' ? `until ${fmtDate(c.expiresAt)}` : `on ${fmtDate(c.expiresAt)}`}
                       </span>
                     </td>

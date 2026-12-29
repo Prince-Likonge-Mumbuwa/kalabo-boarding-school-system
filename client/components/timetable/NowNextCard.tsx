@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
-import { ArrowRight, CalendarOff, CheckCircle2, Clock, Coffee, MapPin, AlertCircle } from 'lucide-react';
+import { ArrowRight, CalendarOff, CheckCircle2, Clock, Coffee, MapPin, AlertCircle } from '@/components/icons';
 import { usePeriods, useTodayTimetable, useHolidayCovering } from '@/hooks/useTimetable';
 import { attendanceService } from '@/services/attendanceService';
 import { sessionMatchesRow, formatLocalYMD } from '@/services/timetableService';
@@ -61,15 +61,15 @@ export function NowNextCard() {
   const weekend = now.getDay() === 0 || now.getDay() === 6;
 
   if (todayQ.isLoading || periodsQ.isLoading) {
-    return <div className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-500">Loading today’s lessons…</div>;
+    return <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Loading today’s lessons…</div>;
   }
   if (todayQ.error) {
     return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Could not load today’s timetable.</div>;
   }
   if (holidayQ.data || weekend || blocks.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-white p-4 flex items-center gap-3 text-sm text-gray-700">
-        <CalendarOff size={18} className="text-gray-400" />
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 flex items-center gap-3 text-sm text-slate-700">
+        <CalendarOff size={18} className="text-slate-400" />
         {holidayQ.data ? `No lessons today — ${holidayQ.data.name}.` : weekend ? 'No lessons today.' : 'You have no lessons on your timetable today.'}
       </div>
     );
@@ -85,18 +85,18 @@ export function NowNextCard() {
 
   return (
     <div className="rounded-xl border border-blue-200 bg-white overflow-hidden">
-      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
+      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
         <div className="p-4">
-          <div className="text-[11px] uppercase tracking-wide font-semibold text-blue-700 mb-1">Now</div>
+          <div className="text-xs font-semibold text-blue-700 mb-1">Now</div>
           {nn.current ? (
             <>
               <div className="text-lg font-bold text-gray-900">{nn.current.className} · {nn.current.subject}</div>
-              <div className="text-sm text-gray-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="text-sm text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span>{nn.current.label}{nn.current.size > 1 ? ` (${blockSizeName(nn.current.size)})` : ''}</span>
                 <span>ends {nn.current.endTime} · {nn.minutesLeft} min left</span>
                 {venue(nn.current) && <span className="inline-flex items-center gap-1"><MapPin size={12} />{venue(nn.current)}</span>}
               </div>
-              {cover(nn.current) && <div className="text-xs text-purple-700 mt-1">{cover(nn.current)}</div>}
+              {cover(nn.current) && <div className="text-xs text-blue-700 mt-1">{cover(nn.current)}</div>}
               <div className="mt-2">
                 {taken(nn.current) ? (
                   <span className="inline-flex items-center gap-1 text-sm text-green-700"><CheckCircle2 size={16} /> Register taken</span>
@@ -108,31 +108,31 @@ export function NowNextCard() {
               </div>
             </>
           ) : (
-            <div className="text-sm text-gray-700 flex items-center gap-2">
-              <Coffee size={16} className="text-gray-400" />
+            <div className="text-sm text-slate-700 flex items-center gap-2">
+              <Coffee size={16} className="text-slate-400" />
               {nn.dayOver ? 'Your lessons are over for today.' : 'Free period.'}
             </div>
           )}
         </div>
         <div className="p-4">
-          <div className="text-[11px] uppercase tracking-wide font-semibold text-gray-500 mb-1">Next</div>
+          <div className="text-xs font-semibold text-slate-500 mb-1">Next</div>
           {nn.next ? (
             <>
               <div className="text-lg font-bold text-gray-900">{nn.next.className} · {nn.next.subject}</div>
-              <div className="text-sm text-gray-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="text-sm text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="inline-flex items-center gap-1"><Clock size={12} /> {nn.next.startTime} (in {nn.minutesToNext} min)</span>
                 <span>{nn.next.label}</span>
                 {venue(nn.next) && <span className="inline-flex items-center gap-1"><MapPin size={12} />{venue(nn.next)}</span>}
               </div>
-              {cover(nn.next) && <div className="text-xs text-purple-700 mt-1">{cover(nn.next)}</div>}
+              {cover(nn.next) && <div className="text-xs text-blue-700 mt-1">{cover(nn.next)}</div>}
             </>
           ) : (
-            <div className="text-sm text-gray-500">No more lessons today.</div>
+            <div className="text-sm text-slate-500">No more lessons today.</div>
           )}
         </div>
       </div>
 
-      <ul className="border-t border-gray-100 divide-y divide-gray-50">
+      <ul className="border-t border-slate-100 divide-y divide-slate-50">
         {blocks.map(b => {
           const done = taken(b);
           const ended = b.endTime ? nowMin >= hhmmToMinutes(b.endTime) : false;
@@ -141,8 +141,8 @@ export function NowNextCard() {
             <li key={b.key} className={`px-4 py-2 flex items-center justify-between gap-2 text-sm ${isNow ? 'bg-blue-50/60' : ''}`}>
               <span className="min-w-0">
                 <span className="font-medium text-gray-900">{b.startTime}</span>{' '}
-                <span className="text-gray-700">{b.className} · {b.subject}</span>{' '}
-                <span className="text-xs text-gray-500">{b.label}</span>
+                <span className="text-slate-700">{b.className} · {b.subject}</span>{' '}
+                <span className="text-xs text-slate-500">{b.label}</span>
               </span>
               {done ? (
                 <span className="text-green-700 inline-flex items-center gap-1 text-xs whitespace-nowrap"><CheckCircle2 size={14} /> Taken</span>
@@ -151,7 +151,7 @@ export function NowNextCard() {
                   <AlertCircle size={14} /> Missed — take now
                 </Link>
               ) : (
-                <span className="text-xs text-gray-400 whitespace-nowrap">{isNow ? 'Now' : 'Later'}</span>
+                <span className="text-xs text-slate-400 whitespace-nowrap">{isNow ? 'Now' : 'Later'}</span>
               )}
             </li>
           );

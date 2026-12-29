@@ -2,7 +2,7 @@
 // Teacher Management) adds or removes teachers; teachers cannot add
 // themselves. The rules let a HoD change membership of THEIR department only.
 import { useMemo, useState } from 'react';
-import { Award, Loader2, UserMinus, UserPlus } from 'lucide-react';
+import { Award, Loader2, UserMinus, UserPlus } from '@/components/icons';
 import { useInvalidateDepartments } from '@/hooks/useDepartments';
 import { hasDepartment, setMembership } from '@/services/departmentService';
 import type { HodMember } from './types';

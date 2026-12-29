@@ -12,7 +12,7 @@
 // ai-server/src/services/generation/prompts.ts); nothing is saved until Save.
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, ClipboardCheck, Loader2, Sparkles } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ClipboardCheck, Loader2, Sparkles } from '@/components/icons';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ChipGroup, TextArea, BOTTOM_SHEET } from '@/components/ai/ui';

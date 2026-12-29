@@ -8,7 +8,7 @@
 //                                may add or edit hostels and their tutors).
 // Who has which duty: hooks/useBoardingAccess.ts.
 import { useEffect, useState } from 'react';
-import { BedDouble, Loader2 } from 'lucide-react';
+import { BedDouble, Loader2 } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { useBoardingAccess } from '@/hooks/useBoardingAccess';
@@ -38,7 +38,7 @@ export default function MyHostel() {
     <DashboardLayout activeTab="my-hostel">
       <div className="p-3 sm:p-6 lg:p-8 max-w-6xl space-y-5">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900"><BedDouble className="text-sky-600" /> {all ? 'Boarding' : 'My Hostel'}</h1>
+          <h1 className="page-title flex items-center gap-2"><BedDouble className="text-sky-600" /> {all ? 'Boarding' : 'My Hostel'}</h1>
           <p className="text-sm text-gray-600">{roleTitle(access) || 'Boarding'} · boarders' wellbeing, bed checks, sick bay and exeats.</p>
         </div>
 

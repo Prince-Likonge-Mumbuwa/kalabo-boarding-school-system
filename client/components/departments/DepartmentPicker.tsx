@@ -1,7 +1,7 @@
 // Pick the department(s) a teacher belongs to. Used by admins in Teacher
 // Management and by teachers themselves in Settings, so both work alike.
 import React, { useState } from 'react';
-import { Check, Lock, Loader2, Plus } from 'lucide-react';
+import { Check, Lock, Loader2, Plus } from '@/components/icons';
 import { hasDepartment } from '@/services/departmentService';
 
 export interface DepartmentPickerProps {
@@ -70,12 +70,12 @@ export function DepartmentPicker({ options, value, onChange, locked = [], locked
               className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors disabled:opacity-60 ${
                 on
                   ? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
-                  : 'border-gray-300 bg-white text-gray-700 hover:border-blue-400 hover:bg-blue-50'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50'
               } ${isLocked ? 'cursor-default' : ''}`}
             >
-              {isLocked ? <Lock size={13} /> : on ? <Check size={14} /> : <Plus size={14} className="text-gray-400" />}
+              {isLocked ? <Lock size={13} /> : on ? <Check size={14} /> : <Plus size={14} className="text-slate-400" />}
               <span>{d}</span>
-              {isHod && <span className={`rounded px-1 text-[10px] font-bold ${on ? 'bg-white/25' : 'bg-amber-100 text-amber-800'}`}>HoD</span>}
+              {isHod && <span className={`rounded px-1 text-xs font-bold ${on ? 'bg-white/25' : 'bg-amber-100 text-amber-800'}`}>HoD</span>}
             </button>
           );
         })}
@@ -84,7 +84,7 @@ export function DepartmentPicker({ options, value, onChange, locked = [], locked
             type="button"
             onClick={() => setAdding(true)}
             disabled={disabled}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-dashed border-gray-400 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-60"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-dashed border-slate-400 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-60"
           >
             <Plus size={14} /> New department
           </button>
@@ -100,18 +100,18 @@ export function DepartmentPicker({ options, value, onChange, locked = [], locked
             placeholder="Department name"
             maxLength={60}
             aria-label="New department name"
-            className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-blue-500"
+            className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-blue-500"
           />
           <div className="flex gap-2">
             <button
               type="button"
               onClick={add}
               disabled={busy || !name.trim()}
-              className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50 sm:flex-none"
+              className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50 sm:flex-none"
             >
               {busy && <Loader2 size={14} className="animate-spin" />} Add
             </button>
-            <button type="button" onClick={() => { setAdding(false); setError(''); }} className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50 sm:flex-none">
+            <button type="button" onClick={() => { setAdding(false); setError(''); }} className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 sm:flex-none">
               Cancel
             </button>
           </div>

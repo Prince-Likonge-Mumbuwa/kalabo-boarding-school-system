@@ -9,7 +9,7 @@
 // Withdrawing consent deletes every saved face for the learner.
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Camera, Check, ImageUp, Loader2, RefreshCw, ScanFace, ShieldCheck, ShieldOff, Trash2, X } from 'lucide-react';
+import { Camera, Check, ImageUp, Loader2, RefreshCw, ScanFace, ShieldCheck, ShieldOff, Trash2, X } from '@/components/icons';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { faceApi } from '@/lib/face/faceApi';
 import { MODEL_VERSION } from '@/lib/face/core';

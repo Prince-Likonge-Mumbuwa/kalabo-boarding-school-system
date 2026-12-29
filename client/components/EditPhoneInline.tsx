@@ -11,7 +11,7 @@
 // useSchoolLearners().updateLearner. This keeps the editor presentational.
 
 import { useState } from 'react';
-import { Check, X, Loader2, Phone, AlertCircle } from 'lucide-react';
+import { Check, X, Loader2, Phone, AlertCircle } from '@/components/icons';
 
 export interface EditPhoneInlineProps {
   /** Prefill. Pass null when the number is unknown (e.g. bulk-send rows). */
@@ -97,7 +97,7 @@ export const EditPhoneInline = ({
         <div className="relative flex-1">
           <Phone
             size={12}
-            className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400"
+            className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400"
           />
           <input
             type="tel"
@@ -108,15 +108,15 @@ export const EditPhoneInline = ({
             placeholder="971234567"
             autoFocus
             disabled={isSaving}
-            className={`w-full pl-7 pr-2 py-1.5 border rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-50 ${
-              error ? 'border-red-300' : 'border-gray-300'
+            className={`w-full pl-7 pr-2 py-1.5 border rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-slate-50 ${
+              error ? 'border-red-300' : 'border-slate-200'
             }`}
           />
         </div>
         <button
           onClick={handleSave}
           disabled={isSaving || !value.trim()}
-          className="p-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50"
+          className="p-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
           title="Save"
         >
           {isSaving ? (
@@ -128,7 +128,7 @@ export const EditPhoneInline = ({
         <button
           onClick={onCancel}
           disabled={isSaving}
-          className="p-1.5 bg-gray-100 text-gray-600 rounded-md hover:bg-gray-200 disabled:opacity-50"
+          className="p-1.5 bg-slate-100 text-slate-600 rounded-md hover:bg-slate-200 disabled:opacity-50"
           title="Cancel"
         >
           <X size={12} />
@@ -136,7 +136,7 @@ export const EditPhoneInline = ({
       </div>
 
       {error && (
-        <p className="text-[10px] text-red-600 pl-1 flex items-center gap-1">
+        <p className="text-xs text-red-600 pl-1 flex items-center gap-1">
           <AlertCircle size={10} />
           {error}
         </p>

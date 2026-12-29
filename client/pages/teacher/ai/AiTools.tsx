@@ -3,7 +3,7 @@
 import { SCHOOL_NAME as SCHOOL_NAME_TITLE } from '@/lib/school';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Check, FileText, FolderOpen, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, FileText, FolderOpen, Sparkles } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { AiGate } from '@/components/ai/AiGate';
 import { GENERATORS, featureByKey } from '@/components/ai/aiFeatures';

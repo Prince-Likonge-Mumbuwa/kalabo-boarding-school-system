@@ -29,7 +29,7 @@ import {
   Shield,
   Key,
   FileText
-} from 'lucide-react';
+} from '@/components/icons';
 
 // ==================== TYPES ====================
 interface Toast {
@@ -68,13 +68,13 @@ const Toast = ({ toast, onClose }: { toast: Toast; onClose: () => void }) => {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-gray-900">{toast.title}</p>
-          <p className="text-xs text-gray-600 mt-1">{toast.message}</p>
+          <p className="text-xs text-slate-600 mt-1">{toast.message}</p>
         </div>
         <button
           onClick={onClose}
           className="flex-shrink-0 ml-2 p-1 hover:bg-white/50 rounded-lg transition-colors"
         >
-          <X size={16} className="text-gray-400 hover:text-gray-600" />
+          <X size={16} className="text-slate-400 hover:text-slate-600" />
         </button>
       </div>
     </div>
@@ -119,11 +119,11 @@ const ConfirmModal = ({
               )}
             </div>
             <h3 className="text-xl font-bold text-gray-900 mb-2">{title}</h3>
-            <p className="text-sm text-gray-600 mb-6">{message}</p>
+            <p className="text-sm text-slate-600 mb-6">{message}</p>
             <div className="flex gap-3">
               <button
                 onClick={onCancel}
-                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+                className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors"
               >
                 {cancelText}
               </button>
@@ -236,30 +236,30 @@ const PasswordModal = ({ isOpen, onClose, onSuccess, onError }: PasswordModalPro
           
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-gray-900">Update Password</h2>
-            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-              <X size={18} className="text-gray-500" />
+            <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-lg">
+              <X size={18} className="text-slate-500" />
             </button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Current Password */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
                 Current Password
               </label>
               <div className="relative">
-                <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type={showCurrent ? 'text' : 'password'}
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowCurrent(!showCurrent)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
                   {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -268,23 +268,23 @@ const PasswordModal = ({ isOpen, onClose, onSuccess, onError }: PasswordModalPro
 
             {/* New Password */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
                 New Password
               </label>
               <div className="relative">
-                <Key size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Key size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type={showNew ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
                   minLength={8}
                 />
                 <button
                   type="button"
                   onClick={() => setShowNew(!showNew)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
                   {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -294,7 +294,7 @@ const PasswordModal = ({ isOpen, onClose, onSuccess, onError }: PasswordModalPro
               {newPassword && (
                 <div className="mt-2">
                   <div className="flex items-center gap-2 mb-1">
-                    <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                       <div 
                         className={`h-full transition-all duration-300 ${
                           passwordStrength.score <= 2 ? 'bg-red-500' :
@@ -320,24 +320,24 @@ const PasswordModal = ({ isOpen, onClose, onSuccess, onError }: PasswordModalPro
 
             {/* Confirm Password */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
                 Confirm New Password
               </label>
               <div className="relative">
-                <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type={showConfirm ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className={`w-full pl-10 pr-10 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                    confirmPassword && newPassword !== confirmPassword ? 'border-red-300' : 'border-gray-300'
+                    confirmPassword && newPassword !== confirmPassword ? 'border-red-300' : 'border-slate-200'
                   }`}
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
                   {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -352,14 +352,14 @@ const PasswordModal = ({ isOpen, onClose, onSuccess, onError }: PasswordModalPro
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                className="flex-1 px-4 py-2 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading || !currentPassword || !newPassword || !confirmPassword || newPassword !== confirmPassword || passwordStrength.score < 3}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <Loader2 size={16} className="animate-spin" />
@@ -559,7 +559,7 @@ export default function Settings() {
 
   return (
     <DashboardLayout activeTab="settings">
-      <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto w-full max-w-[1360px]">
         
         {/* Toasts */}
         <div className="fixed top-4 right-4 z-50 space-y-2 max-w-[90vw] sm:max-w-md">
@@ -613,10 +613,10 @@ export default function Settings() {
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
+              <h1 className="text-2xl font-bold tracking-[-0.02em] text-gray-900 sm:text-[28px]">
                 Settings
               </h1>
-              <p className="text-sm sm:text-base text-gray-600 mt-1">
+              <p className="text-sm sm:text-base text-slate-600 mt-1">
                 Manage your account preferences and information
               </p>
             </div>
@@ -642,43 +642,43 @@ export default function Settings() {
         <div className="max-w-4xl space-y-6">
           
           {/* 1. Profile Information */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-200">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200">
               <div className="flex items-center gap-2">
                 <User size={18} className="text-blue-600" />
                 <h2 className="text-lg font-semibold text-gray-900">Profile Information</h2>
               </div>
-              <p className="text-sm text-gray-600 mt-1">Update your name and email address</p>
+              <p className="text-sm text-slate-600 mt-1">Update your name and email address</p>
             </div>
             
             <div className="p-6 space-y-4">
               {/* Full Name */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
                   Full Name
                 </label>
                 <input
                   type="text"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full max-w-md px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Your full name"
                 />
               </div>
 
               {/* Email */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
                   Email Address
                 </label>
                 <input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full max-w-md px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="your@email.com"
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-slate-500 mt-1">
                   Changing your email will require verification
                 </p>
               </div>
@@ -686,13 +686,13 @@ export default function Settings() {
           </div>
 
           {/* 2. Subjects They Teach */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-200">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200">
               <div className="flex items-center gap-2">
                 <BookOpen size={18} className="text-green-600" />
                 <h2 className="text-lg font-semibold text-gray-900">Subjects You Teach</h2>
               </div>
-              <p className="text-sm text-gray-600 mt-1">Add or remove subjects from your profile</p>
+              <p className="text-sm text-slate-600 mt-1">Add or remove subjects from your profile</p>
             </div>
             
             <div className="p-6 space-y-4">
@@ -723,13 +723,13 @@ export default function Settings() {
                   value={formData.newSubject}
                   onChange={(e) => setFormData({ ...formData, newSubject: e.target.value })}
                   placeholder="Enter a subject"
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="flex-1 px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   onKeyPress={(e) => e.key === 'Enter' && handleAddSubject()}
                 />
                 <button
                   onClick={handleAddSubject}
                   disabled={!formData.newSubject.trim()}
-                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
                 >
                   <Plus size={16} />
                   Add
@@ -742,13 +742,13 @@ export default function Settings() {
           {user?.userType === 'teacher' && <MyDepartmentsCard />}
 
           {/* 3. Qualifications (Simplified - String Array) */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-200">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200">
               <div className="flex items-center gap-2">
-                <GraduationCap size={18} className="text-purple-600" />
+                <GraduationCap size={18} className="text-blue-700" />
                 <h2 className="text-lg font-semibold text-gray-900">Qualifications & Credentials</h2>
               </div>
-              <p className="text-sm text-gray-600 mt-1">Add your qualifications (e.g., Bachelor of Education, Diploma in Teaching)</p>
+              <p className="text-sm text-slate-600 mt-1">Add your qualifications (e.g., Bachelor of Education, Diploma in Teaching)</p>
             </div>
             
             <div className="p-6 space-y-4">
@@ -758,12 +758,12 @@ export default function Settings() {
                   {formData.qualifications.map((qual, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-purple-100 text-purple-800 rounded-lg text-sm"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-sm"
                     >
                       {qual}
                       <button
                         onClick={() => handleRemoveQualification(qual)}
-                        className="hover:bg-purple-200 rounded p-0.5"
+                        className="hover:bg-blue-200 rounded p-0.5"
                       >
                         <X size={14} />
                       </button>
@@ -779,13 +779,13 @@ export default function Settings() {
                   value={formData.newQualification}
                   onChange={(e) => setFormData({ ...formData, newQualification: e.target.value })}
                   placeholder="Enter a qualification"
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="flex-1 px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   onKeyPress={(e) => e.key === 'Enter' && handleAddQualification()}
                 />
                 <button
                   onClick={handleAddQualification}
                   disabled={!formData.newQualification.trim()}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
                 >
                   <Plus size={16} />
                   Add
@@ -795,19 +795,19 @@ export default function Settings() {
           </div>
 
           {/* 4. Password Update */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 bg-gradient-to-r from-gray-50 to-white border-b border-gray-200">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200">
               <div className="flex items-center gap-2">
                 <Lock size={18} className="text-amber-600" />
                 <h2 className="text-lg font-semibold text-gray-900">Security</h2>
               </div>
-              <p className="text-sm text-gray-600 mt-1">Update your password</p>
+              <p className="text-sm text-slate-600 mt-1">Update your password</p>
             </div>
             
             <div className="p-6">
               <button
                 onClick={() => setShowPasswordModal(true)}
-                className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 flex items-center gap-2"
+                className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 flex items-center gap-2"
               >
                 <Key size={16} />
                 Change Password
@@ -832,11 +832,11 @@ export default function Settings() {
                 <Trash2 size={18} className="text-red-600" />
                 <h2 className="text-lg font-semibold text-gray-900">Danger Zone</h2>
               </div>
-              <p className="text-sm text-gray-600 mt-1">Permanently delete your account</p>
+              <p className="text-sm text-slate-600 mt-1">Permanently delete your account</p>
             </div>
             
             <div className="p-6">
-              <p className="text-sm text-gray-600 mb-4">
+              <p className="text-sm text-slate-600 mb-4">
                 Once you delete your account, there is no going back. All your data will be permanently removed.
               </p>
               <button

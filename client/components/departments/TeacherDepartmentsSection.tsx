@@ -1,7 +1,7 @@
 // Teacher Management → a teacher's page: the departments they belong to and
 // the Head of Department role. Admins edit; others only see.
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, Building2, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { DepartmentPicker } from './DepartmentPicker';
 import { useDepartmentList, useHods, useInvalidateDepartments } from '@/hooks/useDepartments';
 import {
@@ -79,15 +79,12 @@ export function TeacherDepartmentsSection({ teacher, isAdmin, actor }: {
 
   return (
     <div>
-      <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-        <Building2 size={16} className="text-gray-400" />
-        Departments
-      </h3>
+      <h3 className="mb-4 text-[15px] font-semibold text-slate-900">Departments</h3>
 
-      <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
+      <div className="space-y-5">
         {isAdmin ? (
           listQ.isLoading ? (
-            <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 size={14} className="animate-spin" /> Loading departments…</p>
+            <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Loading departments…</p>
           ) : (
             <DepartmentPicker
               options={options}
@@ -104,7 +101,7 @@ export function TeacherDepartmentsSection({ teacher, isAdmin, actor }: {
             {saved.map(d => <span key={d} className="rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-800">{d}</span>)}
           </div>
         ) : (
-          <p className="text-sm italic text-gray-500">Not in a department yet.</p>
+          <p className="text-sm italic text-slate-500">Not in a department yet.</p>
         )}
 
         {isAdmin && dirty && (
@@ -113,24 +110,24 @@ export function TeacherDepartmentsSection({ teacher, isAdmin, actor }: {
               type="button"
               onClick={save}
               disabled={!!busy}
-              className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="flex items-center gap-1.5 h-10 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {busy === 'save' && <Loader2 size={14} className="animate-spin" />} Save departments
             </button>
-            <button type="button" onClick={() => setDraft(saved)} disabled={!!busy} className="rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50">
+            <button type="button" onClick={() => setDraft(saved)} disabled={!!busy} className="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold hover:bg-slate-50">
               Undo
             </button>
           </div>
         )}
 
         {/* Head of Department */}
-        <div className="border-t border-gray-100 pt-4">
+        <div className="rounded-xl bg-slate-50 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-900">
-                <Award size={15} className="text-amber-500" /> Head of Department
+                Head of Department
               </p>
-              <p className="mt-0.5 text-xs text-gray-600">
+              <p className="mt-0.5 text-[13px] text-slate-500">
                 {hodsQ.isLoading
                   ? 'Checking…'
                   : myRole
@@ -143,7 +140,7 @@ export function TeacherDepartmentsSection({ teacher, isAdmin, actor }: {
                 type="button"
                 onClick={stepDown}
                 disabled={!!busy}
-                className="flex items-center justify-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
+                className="flex items-center justify-center gap-1.5 h-9 rounded-xl bg-red-50 px-3 text-[13px] font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
               >
                 {busy === 'end' && <Loader2 size={12} className="animate-spin" />} End HoD role
               </button>
@@ -152,7 +149,7 @@ export function TeacherDepartmentsSection({ teacher, isAdmin, actor }: {
 
           {isAdmin && !hodsQ.isLoading && (
             hodChoices.length === 0 ? (
-              !myRole && <p className="mt-2 text-xs text-gray-500">Add {teacher.name.split(' ')[0]} to a department (and save) to make them its head.</p>
+              !myRole && <p className="mt-2 text-[13px] text-slate-500">Add {teacher.name.split(' ')[0]} to a department (and save) to make them its head.</p>
             ) : (
               <div className="mt-3 space-y-2">
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -161,7 +158,7 @@ export function TeacherDepartmentsSection({ teacher, isAdmin, actor }: {
                     onChange={e => setHodDept(e.target.value)}
                     disabled={!!busy}
                     aria-label="Department to head"
-                    className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-sm"
                   >
                     {hodChoices.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
@@ -169,27 +166,27 @@ export function TeacherDepartmentsSection({ teacher, isAdmin, actor }: {
                     type="button"
                     onClick={makeHod}
                     disabled={!!busy || !hodDept}
-                    className="flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-sm font-medium text-white hover:bg-amber-600 disabled:opacity-50"
+                    className="flex items-center justify-center gap-1.5 h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
                   >
                     {busy === 'hod' && <Loader2 size={14} className="animate-spin" />}
                     {myRole ? `Move to Head of ${hodDept}` : plan?.replaces ? 'Replace as HoD' : 'Make Head of Department'}
                   </button>
                 </div>
                 {plan?.replaces && (
-                  <p className="text-xs text-amber-700">
+                  <p className="text-[13px] text-amber-800">
                     {plan.replaces.teacherName} is Head of {plan.replaces.department} now and will step down.
                   </p>
                 )}
                 {myRole && (
-                  <p className="text-xs text-gray-500">A teacher heads one department; moving ends the {myRole.department} role.</p>
+                  <p className="text-[13px] text-slate-500">A teacher heads one department; moving ends the {myRole.department} role.</p>
                 )}
               </div>
             )
           )}
         </div>
 
-        {note && <p className="text-xs text-green-700" role="status">{note}</p>}
-        {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
+        {note && <p className="text-[13px] text-emerald-700" role="status">{note}</p>}
+        {error && <p className="text-[13px] text-red-600" role="alert">{error}</p>}
       </div>
     </div>
   );

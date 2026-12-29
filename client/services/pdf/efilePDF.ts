@@ -26,6 +26,8 @@ import { fenceBareFigures } from '@/components/ai/figures/spec';
 export interface PdfKit {
   fonts: { regular: Uint8Array; bold: Uint8Array; italic: Uint8Array; boldItalic: Uint8Array };
   logo: { bytes: Uint8Array; kind: 'png' | 'jpg' } | null;
+  /** The coat of arms, for documents on the Ministry's letterhead. */
+  coat?: { bytes: Uint8Array; kind: 'png' } | null;
   /** A ```figure block's JSON -> its SVG (null if it cannot be drawn). */
   figureSvg(json: string): Promise<{ svg: string; size: 'small' | 'medium' | 'large'; title?: string } | null>;
   /** TeX -> SVG (MathJax). */
@@ -35,6 +37,8 @@ export interface PdfKit {
 }
 
 export interface PdfLetterhead {
+  /** The Ministry's letterhead (coat of arms, Ministry of Education, school) instead of the school's. */
+  ministry?: boolean;
   school: string;
   motto: string;
   /** "Lesson Plan", "Scheme of Work", "CPD Records"… printed at the top right. */
@@ -68,6 +72,8 @@ export interface PdfSection {
 }
 
 export interface PdfFileInfo {
+  /** The cover carries the coat of arms instead of the school's logo. */
+  ministryCover?: boolean;
   ministry: string;
   school: string;
   motto: string;
@@ -496,7 +502,38 @@ class Writer {
 
   // ── Letterhead, cover, contents, dividers ──
 
-  async letterhead(h: PdfLetterhead) {
+  private coatImage: Promise<PDFImage | null> | null = null;
+  /** The coat of arms, put into the PDF once and only when a page needs it. */
+  coat(): Promise<PDFImage | null> {
+    this.coatImage ??= this.kit.coat ? this.pdf.embedPng(this.kit.coat.bytes).catch(() => null) : Promise.resolve(null);
+    return this.coatImage;
+  }
+
+  /** One line in the middle of the page, made smaller if it is too long. */
+  private middle(text: string, y: number, size: number, font: PDFFont, color: RGB) {
+    const s = this.safe(text, font);
+    let at = size;
+    while (at > 7 && this.width_(s, font, at) > this.contentWidth) at -= 0.5;
+    this.page.drawText(s, { x: (this.width - this.width_(s, font, at)) / 2, y, size: at, font, color });
+  }
+
+  /** Coat of arms, Ministry of Education, the school's name, what the document is; then a rule. */
+  private async ministryHead(h: PdfLetterhead) {
+    const coat = await this.coat();
+    if (coat) {
+      const height = 66, width = (coat.width / coat.height) * height;
+      this.page.drawImage(coat, { x: (this.width - width) / 2, y: this.y - height + 6, width, height });
+      this.y -= height + 8;
+    } else this.y -= 12;
+    this.middle('MINISTRY OF EDUCATION', this.y, 12, this.fonts.bold, INK);
+    this.middle(h.school.toUpperCase(), this.y - 18, 14, this.fonts.bold, NAVY);
+    this.middle(h.kind, this.y - 34, 10.5, this.fonts.regular, MUTED);
+    this.y -= 44;
+    this.page.drawLine({ start: { x: this.left, y: this.y }, end: { x: this.right, y: this.y }, thickness: 1.8, color: NAVY });
+    this.y -= 12;
+  }
+
+  private schoolHead(h: PdfLetterhead) {
     const top = this.y;
     if (this.logo) this.page.drawImage(this.logo, { x: this.left, y: top - 46, width: 46, height: 46 });
     const tx = this.left + (this.logo ? 56 : 0);
@@ -510,6 +547,11 @@ class Writer {
     this.page.drawLine({ start: { x: this.left, y: this.y }, end: { x: this.right, y: this.y }, thickness: 1.8, color: NAVY });
     this.page.drawLine({ start: { x: this.left, y: this.y - 3 }, end: { x: this.right, y: this.y - 3 }, thickness: 0.7, color: SKY });
     this.y -= 14;
+  }
+
+  async letterhead(h: PdfLetterhead) {
+    if (h.ministry) await this.ministryHead(h);
+    else this.schoolHead(h);
     await this.paragraph(parseInline(h.title), { size: 14, bold: true, color: NAVY, after: 4 });
     // Details strip: three columns, two rows.
     const colW = this.contentWidth / 3, rowH = 26;
@@ -607,10 +649,16 @@ export async function teacherFilePdf(kit: PdfKit, file: PdfFileInfo): Promise<Ui
     w.page.drawText(w.safe(s, font), { x: cx - w.width_(s, font, size) / 2, y, size, font, color });
   w.page.drawRectangle({ x: 0, y: w.height - 16, width: w.width, height: 16, color: NAVY });
   w.page.drawRectangle({ x: 0, y: w.height - 20, width: w.width, height: 4, color: SKY });
-  centred(file.ministry.toUpperCase(), w.height - 70, 14, w.fonts.bold, NAVY);
-  if (w.logo) w.page.drawImage(w.logo, { x: cx - 60, y: w.height - 220, width: 120, height: 120 });
-  centred(file.school.toUpperCase(), w.height - 255, 18, w.fonts.bold, NAVY);
-  centred(file.motto, w.height - 276, 11, w.fonts.italic, MUTED);
+  const coat = file.ministryCover ? await w.coat() : null;
+  if (coat) {
+    const h = 128, cw = (coat.width / coat.height) * h;
+    w.page.drawImage(coat, { x: cx - cw / 2, y: w.height - 184, width: cw, height: h });
+  }
+  // On the Ministry's cover the coat of arms comes first, then the Ministry, then the school.
+  centred(file.ministry.toUpperCase(), coat ? w.height - 216 : w.height - 70, coat ? 16 : 14, w.fonts.bold, coat ? INK : NAVY);
+  if (w.logo && !coat) w.page.drawImage(w.logo, { x: cx - 60, y: w.height - 220, width: 120, height: 120 });
+  centred(file.school.toUpperCase(), coat ? w.height - 242 : w.height - 255, 18, w.fonts.bold, NAVY);
+  centred(file.motto, coat ? w.height - 262 : w.height - 276, 11, w.fonts.italic, MUTED);
   centred("TEACHER'S FILE", w.height - 370, 34, w.fonts.bold, NAVY);
   w.page.drawLine({ start: { x: cx - 120, y: w.height - 388 }, end: { x: cx + 120, y: w.height - 388 }, thickness: 1.2, color: SKY });
   centred(file.teacher || '________________________', w.height - 430, 17, w.fonts.bold);

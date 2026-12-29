@@ -2,7 +2,7 @@
 // paper "Stores Ledger Sheet" reads, with print and Excel (CSV) export.
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Download, Loader2, Printer } from 'lucide-react';
+import { AlertTriangle, Download, Loader2, Printer } from '@/components/icons';
 import { listMovements } from '@/services/storesService';
 import { buildLedger, ledgerDate, ledgerMismatch } from '@/services/storesPlan';
 import { downloadLedgerCsv, printLedger } from '@/services/storesExport';
@@ -39,16 +39,16 @@ export function LedgerTab({ items }: { items: StoreItem[] }) {
       </div>
       <ErrorLine message={note} />
 
-      {!item && <p className="text-sm text-gray-600">Choose an item to see its ledger sheet.</p>}
+      {!item && <p className="text-sm text-slate-600">Choose an item to see its ledger sheet.</p>}
 
       {item && (
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-200 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap gap-x-6 gap-y-1 text-sm">
             <span className="font-semibold text-gray-900">{item.name}</span>
-            <span className="text-gray-700">Unit: {item.unit}</span>
-            <span className="text-gray-700">{item.department}</span>
-            <span className="text-gray-700">On hand: <b>{item.onHand}</b></span>
-            <span className="text-gray-700">Value: {fmtK(item.onHand * item.lastPrice)}</span>
+            <span className="text-slate-700">Unit: {item.unit}</span>
+            <span className="text-slate-700">{item.department}</span>
+            <span className="text-slate-700">On hand: <b>{item.onHand}</b></span>
+            <span className="text-slate-700">Value: {fmtK(item.onHand * item.lastPrice)}</span>
           </div>
           {mismatch && (
             <p role="alert" className="px-4 py-2 text-xs text-amber-900 bg-amber-50 border-b border-amber-200 flex items-center gap-1.5">
@@ -56,8 +56,8 @@ export function LedgerTab({ items }: { items: StoreItem[] }) {
             </p>
           )}
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-xs text-gray-600">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="bg-slate-50 text-xs text-slate-600">
                 <tr>
                   <th className="text-left px-3 py-2">Date</th>
                   <th className="text-left px-3 py-2">GRV / Requisition</th>
@@ -71,11 +71,11 @@ export function LedgerTab({ items }: { items: StoreItem[] }) {
                 </tr>
               </thead>
               <tbody>
-                {q.isLoading && <tr><td colSpan={9} className="px-3 py-6 text-center text-gray-600"><Loader2 size={16} className="animate-spin inline mr-2" />Loading…</td></tr>}
+                {q.isLoading && <tr><td colSpan={9} className="px-3 py-6 text-center text-slate-600"><Loader2 size={16} className="animate-spin inline mr-2" />Loading…</td></tr>}
                 {q.isError && <tr><td colSpan={9} className="px-3 py-6 text-center text-red-700">Could not load this ledger.</td></tr>}
-                {q.isSuccess && ledger.rows.length === 0 && <tr><td colSpan={9} className="px-3 py-6 text-center text-gray-600">No entries yet. Record goods received on the Stock tab.</td></tr>}
+                {q.isSuccess && ledger.rows.length === 0 && <tr><td colSpan={9} className="px-3 py-6 text-center text-slate-600">No entries yet. Record goods received on the Stock tab.</td></tr>}
                 {ledger.rows.map(r => (
-                  <tr key={r.id} className="border-t border-gray-100">
+                  <tr key={r.id} className="border-t border-slate-100">
                     <td className="px-3 py-1.5 whitespace-nowrap">{ledgerDate(r.date)}</td>
                     <td className="px-3 py-1.5">{r.grv}</td>
                     <td className="px-3 py-1.5">{r.lpo}</td>
@@ -84,13 +84,13 @@ export function LedgerTab({ items }: { items: StoreItem[] }) {
                     <td className="px-3 py-1.5 text-right tabular-nums font-medium">{r.balance}</td>
                     <td className="px-3 py-1.5 text-right tabular-nums">{r.price || ''}</td>
                     <td className="px-3 py-1.5 text-right tabular-nums">{r.value ?? ''}</td>
-                    <td className="px-3 py-1.5 text-gray-700">{r.note}</td>
+                    <td className="px-3 py-1.5 text-slate-700">{r.note}</td>
                   </tr>
                 ))}
               </tbody>
               {ledger.rows.length > 0 && (
-                <tfoot className="bg-gray-50 font-medium text-sm">
-                  <tr className="border-t border-gray-300">
+                <tfoot className="bg-slate-50 font-medium text-sm">
+                  <tr className="border-t border-slate-200">
                     <td className="px-3 py-2" colSpan={3}>Totals</td>
                     <td className="px-3 py-2 text-right tabular-nums">{ledger.totalReceipts}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{ledger.totalIssues}</td>

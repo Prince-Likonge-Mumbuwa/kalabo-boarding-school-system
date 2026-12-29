@@ -27,7 +27,7 @@ import {
   Settings as SettingsIcon,
   UserPlus,
   XCircle,
-} from 'lucide-react';
+} from '@/components/icons';
 import type { AdmissionInput, AdmissionRecord, IntakeClass, IntakeLevel, IntakeSettings } from '@/types/admissions';
 import {
   chooseClass,
@@ -149,26 +149,26 @@ export function AdmissionsWorkspace({ user }: { user: WorkspaceUser }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           {!embedded && <h1 className="text-2xl font-bold text-gray-900">Admissions</h1>}
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-slate-600">
             Enrol learners after the physical admission process. Each learner is placed in the class with the most room and gets a student id and a slip.
           </p>
         </div>
         <div className="flex items-center gap-2">
           {user.isAdmin ? (
-            <label className="text-sm text-gray-700 flex items-center gap-2">
+            <label className="text-sm text-slate-700 flex items-center gap-2">
               Intake
               <input
                 type="number"
                 value={year ?? ''}
                 onChange={e => setYear(parseInt(e.target.value) || year)}
-                className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm w-24"
+                className="border border-slate-200 rounded-xl px-2 py-1.5 text-sm w-24"
               />
             </label>
           ) : (
-            year && <span className="text-sm text-gray-700 bg-white border border-gray-200 rounded-lg px-3 py-1.5">Intake {year}</span>
+            year && <span className="text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-3 py-1.5">Intake {year}</span>
           )}
           {settings && (
-            <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${settings.isOpen ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-700'}`}>
+            <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${settings.isOpen ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'}`}>
               {settings.exists ? (settings.isOpen ? 'Open' : 'Closed') : 'Not set up'}
             </span>
           )}
@@ -178,7 +178,7 @@ export function AdmissionsWorkspace({ user }: { user: WorkspaceUser }) {
       {/* Sections of Admissions (a segmented control, so it reads as a
           second level under the workspace's own tabs). */}
       <div className="overflow-x-auto">
-        <div role="tablist" aria-label="Admissions sections" className="inline-flex gap-1 rounded-xl bg-gray-100 p-1 min-w-max">
+        <div role="tablist" aria-label="Admissions sections" className="inline-flex gap-1 rounded-xl bg-slate-100 p-1 min-w-max">
           {tabs.map(([id, label, Icon], i) => (
             <button
               key={id}
@@ -197,7 +197,7 @@ export function AdmissionsWorkspace({ user }: { user: WorkspaceUser }) {
               }}
               className={`inline-flex items-center gap-2 min-h-[40px] px-3 sm:px-4 rounded-lg text-sm font-medium whitespace-nowrap
                 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                tab === id ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                tab === id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-gray-900'
               }`}
             >
               <Icon size={15} aria-hidden="true" /> {label}
@@ -290,7 +290,7 @@ function AdmitForm(props: {
   if (!settings.exists) {
     return (
       <Card title="Admissions are not set up">
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-slate-700">
           {user.isAdmin
             ? `Set up the ${year} intake first: choose the levels and places per class.`
             : `The admin has not set up admissions for ${year} yet.`}
@@ -302,7 +302,7 @@ function AdmitForm(props: {
   if (!settings.isOpen && !user.isAdmin) {
     return (
       <Card title="Admissions are closed">
-        <p className="text-sm text-gray-700 flex items-center gap-2"><Lock size={15} /> The admin has closed admissions for {year}.</p>
+        <p className="text-sm text-slate-700 flex items-center gap-2"><Lock size={15} /> The admin has closed admissions for {year}.</p>
       </Card>
     );
   }
@@ -321,7 +321,7 @@ function AdmitForm(props: {
                 ? <>Boarder · Hostel: <b>{r.hostelName || 'not allocated yet'}</b></>
                 : <>Day scholar</>}
             </p>
-            <p className="text-gray-600">{done.reason}</p>
+            <p className="text-slate-600">{done.reason}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-3 mt-5">
@@ -332,7 +332,7 @@ function AdmitForm(props: {
           {r.admissionType === 'transfer_in' && r.classType === 'form' && (
             <button
               onClick={() => setSbaOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium"
             >
               <ClipboardList size={15} /> Record SBA from previous school
             </button>
@@ -345,7 +345,7 @@ function AdmitForm(props: {
               setForm(emptyForm(form.level, year));
               setAllergiesText('');
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm"
           >
             <UserPlus size={15} /> Admit next learner
           </button>
@@ -355,7 +355,7 @@ function AdmitForm(props: {
           onClose={() => setFaceOpen(false)}
         />
         {r.admissionType === 'transfer_in' && r.classType === 'form' && (
-          <p className="text-xs text-gray-600 mt-3">
+          <p className="text-xs text-slate-600 mt-3">
             A learner transferring in must present their SBA marks for continuity. Record them now, or later from the
             learner's SBA button in the class list.
           </p>
@@ -411,7 +411,7 @@ function AdmitForm(props: {
         value={(form[k] as any) ?? ''}
         placeholder={opts.placeholder}
         onChange={e => set(k, e.target.value as any)}
-        className={`w-full border rounded-lg px-3 py-2 text-sm ${errors[k as string] ? 'border-red-400' : 'border-gray-300'}`}
+        className={`w-full border rounded-lg px-3 py-2 text-sm ${errors[k as string] ? 'border-red-400' : 'border-slate-200'}`}
       />
     </Field>
   );
@@ -432,7 +432,7 @@ function AdmitForm(props: {
                     key={g}
                     type="button"
                     onClick={() => set('gender', g)}
-                    className={`flex-1 px-3 py-2 rounded-lg border text-sm ${form.gender === g ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 bg-white'}`}
+                    className={`flex-1 px-3 py-2 rounded-lg border text-sm ${form.gender === g ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-200 bg-white'}`}
                   >
                     {g === 'male' ? 'Male' : 'Female'}
                   </button>
@@ -440,7 +440,7 @@ function AdmitForm(props: {
               </div>
             </Field>
             <div>
-              <span className="block text-xs font-medium text-gray-600 mb-1">Date of birth<span className="text-red-500"> *</span></span>
+              <span className="block text-xs font-medium text-slate-600 mb-1">Date of birth<span className="text-red-500"> *</span></span>
               <DateOfBirthSelect
                 value={form.dateOfBirth}
                 minYear={new Date().getFullYear() - 30}
@@ -475,7 +475,7 @@ function AdmitForm(props: {
           <div className="grid sm:grid-cols-2 gap-4">
             {input('medicalNotes', 'Medical notes')}
             <Field label="Allergies (comma separated)">
-              <input value={allergiesText} onChange={e => setAllergiesText(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+              <input value={allergiesText} onChange={e => setAllergiesText(e.target.value)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
             </Field>
           </div>
         </Card>
@@ -488,13 +488,13 @@ function AdmitForm(props: {
               <select
                 value={levelKey(form.level)}
                 onChange={e => set('level', settings.levels.find(l => levelKey(l) === e.target.value)!)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
               >
                 {settings.levels.map(l => <option key={levelKey(l)} value={levelKey(l)}>{levelLabel(l)}</option>)}
               </select>
             </Field>
             <Field label="Admission type">
-              <select value={form.admissionType} onChange={e => set('admissionType', e.target.value as any)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+              <select value={form.admissionType} onChange={e => set('admissionType', e.target.value as any)} className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
                 <option value="new_intake">New intake</option>
                 <option value="transfer_in">Transfer from another school</option>
               </select>
@@ -502,14 +502,14 @@ function AdmitForm(props: {
             {input('dateOfFirstEntry', 'First day at school', { type: 'date', required: true })}
 
             <div role="group" aria-labelledby="admission-boarding-label">
-              <span id="admission-boarding-label" className="block text-xs font-medium text-gray-600 mb-1">Boarding<span className="text-red-500"> *</span></span>
+              <span id="admission-boarding-label" className="block text-xs font-medium text-slate-600 mb-1">Boarding<span className="text-red-500"> *</span></span>
               <div className="flex gap-2">
                 {([['boarder', 'Boarder'], ['day', 'Day scholar']] as const).map(([v, label]) => (
                   <button
                     key={v}
                     type="button"
                     onClick={() => { set('boarding', v); if (v === 'day') set('hostelIdOverride', undefined); }}
-                    className={`flex-1 px-3 py-2 rounded-lg border text-sm ${form.boarding === v ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 bg-white'}`}
+                    className={`flex-1 px-3 py-2 rounded-lg border text-sm ${form.boarding === v ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-200 bg-white'}`}
                   >
                     {label}
                   </button>
@@ -521,22 +521,22 @@ function AdmitForm(props: {
             {form.boarding === 'boarder' && (
               <Field label="Hostel">
                 {hostelQ.isLoading ? (
-                  <span className="flex items-center gap-2 text-sm text-gray-600"><Loader2 size={14} className="animate-spin" /> Checking hostels…</span>
+                  <span className="flex items-center gap-2 text-sm text-slate-600"><Loader2 size={14} className="animate-spin" /> Checking hostels…</span>
                 ) : !form.gender ? (
-                  <span className="text-sm text-gray-600">Choose the gender to see the hostel.</span>
+                  <span className="text-sm text-slate-600">Choose the gender to see the hostel.</span>
                 ) : (
                   <>
                     <select
                       value={form.hostelIdOverride ?? ''}
                       onChange={e => set('hostelIdOverride', e.target.value || undefined)}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
                     >
                       <option value="">{hostelPreview ? `Automatic: ${hostelPreview.hostel.name}` : 'Automatic'}</option>
                       {hostelChoices.map(h => (
                         <option key={h.id} value={h.id}>{h.name} — {hostelQ.data!.use.get(h.id)!.free} of {h.beds} beds free</option>
                       ))}
                     </select>
-                    <span className="block text-xs text-gray-600 mt-1">
+                    <span className="block text-xs text-slate-600 mt-1">
                       {hostelPreview
                         ? hostelPreview.reason
                         : `No ${GENDER_LABEL[form.gender as 'male' | 'female'].toLowerCase()}' hostel has a free bed. The learner will be admitted without a hostel${user.isAdmin ? ' — add beds or a hostel in Boarding.' : '; tell the admin.'}`}
@@ -551,7 +551,7 @@ function AdmitForm(props: {
                 <select
                   value={form.classIdOverride ?? ''}
                   onChange={e => set('classIdOverride', e.target.value || undefined)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
                 >
                   <option value="">Automatic (most room)</option>
                   {levelClasses.map(c => (
@@ -587,7 +587,7 @@ function AdmitForm(props: {
             <p className="text-sm text-amber-900 flex gap-2"><AlertTriangle size={16} className="shrink-0 mt-0.5" /> These learners look similar:</p>
             <ul className="text-sm mt-2 space-y-1">
               {dupes.map(d => (
-                <li key={d.id} className="text-gray-800">
+                <li key={d.id} className="text-slate-800">
                   <b>{d.fullName}</b> · {d.className || 'no class'} · <span className="font-mono">{d.studentId || '—'}</span>
                   {d.dateOfBirth ? ` · born ${d.dateOfBirth}` : ''}{d.status && d.status !== 'active' ? ` · ${d.status}` : ''}
                 </li>
@@ -595,7 +595,7 @@ function AdmitForm(props: {
             </ul>
             <div className="flex gap-2 mt-3">
               <button onClick={() => save(true)} disabled={saving} className="px-3 py-1.5 bg-amber-600 text-white rounded-lg text-sm">It's a different learner — admit</button>
-              <button onClick={() => setDupes(null)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm">Go back</button>
+              <button onClick={() => setDupes(null)} className="px-3 py-1.5 border border-slate-200 rounded-xl text-sm">Go back</button>
             </div>
           </Card>
         )}
@@ -637,7 +637,7 @@ function Progress({ settings, classes, loading, admissions }: { settings: Intake
       {levels.map(lp => (
         <Card key={levelKey(lp.level)} title={`${lp.label}: ${lp.total} of ${lp.capacity} places`} subtitle={`${lp.male} boys · ${lp.female} girls · difference between fullest and emptiest class: ${lp.spread}`}>
           {lp.classes.length === 0 ? (
-            <p className="text-sm text-gray-600">No active {lp.label} classes.</p>
+            <p className="text-sm text-slate-600">No active {lp.label} classes.</p>
           ) : (
             <div className="space-y-3">
               {lp.classes.map(c => {
@@ -649,19 +649,19 @@ function Progress({ settings, classes, loading, admissions }: { settings: Intake
                     <div className="flex justify-between text-sm mb-1">
                       <span className="font-medium text-gray-900">
                         {c.name}
-                        {c.excluded && <span className="ml-2 text-xs text-gray-500">(not used for placement)</span>}
+                        {c.excluded && <span className="ml-2 text-xs text-slate-500">(not used for placement)</span>}
                         {isFull(c) && !c.excluded && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-red-100 text-red-700">full</span>}
                       </span>
-                      <span className="text-gray-700">{c.total}/{c.capacity} · {pct}% · {c.male}B {c.female}G</span>
+                      <span className="text-slate-700">{c.total}/{c.capacity} · {pct}% · {c.male}B {c.female}G</span>
                     </div>
-                    <div className="h-3 bg-gray-100 rounded-full overflow-hidden flex" title={`${c.male} boys, ${c.female} girls`}>
+                    <div className="h-3 bg-slate-100 rounded-full overflow-hidden flex" title={`${c.male} boys, ${c.female} girls`}>
                       <div className="h-full bg-blue-500" style={{ width: `${boys}%` }} />
                       <div className="h-full bg-pink-400" style={{ width: `${girls}%` }} />
                     </div>
                   </div>
                 );
               })}
-              <div className="flex gap-4 text-xs text-gray-600 pt-1">
+              <div className="flex gap-4 text-xs text-slate-600 pt-1">
                 <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-blue-500 inline-block" /> Boys</span>
                 <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-pink-400 inline-block" /> Girls</span>
               </div>
@@ -679,7 +679,7 @@ function Progress({ settings, classes, loading, admissions }: { settings: Intake
           </ul>
         </Card>
       )}
-      <p className="text-xs text-gray-500">Updates every 20 seconds.</p>
+      <p className="text-xs text-slate-500">Updates every 20 seconds.</p>
     </div>
   );
 }
@@ -726,23 +726,23 @@ function AdmittedList({ user, records, loading, onChanged }: { user: WorkspaceUs
     <Card title={`Admitted (${records.filter(r => r.status === 'admitted').length})`}>
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-72 max-w-full">
-          <Search size={14} className="absolute left-2.5 top-2.5 text-gray-400" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, student id, admission no., class" className="pl-8 pr-3 py-2 border border-gray-300 rounded-lg text-sm w-full" />
+          <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, student id, admission no., class" className="pl-8 pr-3 py-2 border border-slate-200 rounded-xl text-sm w-full" />
         </div>
         {faces && admitted.length > 0 && (
-          <button onClick={() => setAllFaces(true)} className="inline-flex items-center justify-center gap-2 self-start rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 sm:self-auto">
+          <button onClick={() => setAllFaces(true)} className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:self-auto">
             <ScanFace size={15} /> Faces{faceQ.data ? ` (${missing} without)` : ''}
           </button>
         )}
       </div>
       {error && <Banner tone="error">{error}</Banner>}
       {loading ? <Loading text="Loading…" /> : shown.length === 0 ? (
-        <p className="text-sm text-gray-600">No admissions{s ? ' match' : ' yet'}.</p>
+        <p className="text-sm text-slate-600">No admissions{s ? ' match' : ' yet'}.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
-              <tr className="text-left text-gray-500 border-b">
+              <tr className="text-left text-slate-500 border-b">
                 <th className="py-2 pr-3">Adm. No.</th>
                 <th className="py-2 pr-3">Learner</th>
                 <th className="py-2 pr-3">Student ID</th>
@@ -754,7 +754,7 @@ function AdmittedList({ user, records, loading, onChanged }: { user: WorkspaceUs
             </thead>
             <tbody>
               {shown.map(r => (
-                <tr key={r.id} className={`border-b last:border-0 ${r.status === 'cancelled' ? 'text-gray-400' : ''}`}>
+                <tr key={r.id} className={`border-b last:border-0 ${r.status === 'cancelled' ? 'text-slate-400' : ''}`}>
                   <td className="py-1.5 pr-3 font-mono text-xs">{r.admissionNumber}</td>
                   <td className="py-1.5 pr-3">
                     {r.fullName}
@@ -768,7 +768,7 @@ function AdmittedList({ user, records, loading, onChanged }: { user: WorkspaceUs
                     {faces && r.status === 'admitted' && r.learnerId && (
                       <button
                         onClick={() => setFaceFor({ id: r.learnerId, studentId: r.studentId, fullName: r.fullName, className: r.className })}
-                        className="mr-3 inline-flex items-center gap-1 text-xs text-indigo-700"
+                        className="mr-3 inline-flex items-center gap-1 text-xs text-blue-700"
                         aria-label={`Face for ${r.fullName}`}
                       >
                         {faceQ.data ? <FaceBadgeChip badge={faceBadge(faceQ.data.get(r.learnerId))} compact /> : <ScanFace size={13} />} Face
@@ -799,12 +799,12 @@ function AdmittedList({ user, records, loading, onChanged }: { user: WorkspaceUs
         <div className="mt-4 border border-red-200 bg-red-50 rounded-lg p-3 text-sm space-y-2">
           <p className="font-medium text-red-900">Cancel the admission of {cancelling.fullName} ({cancelling.studentId})?</p>
           <p className="text-red-900">The learner is archived, the place in {cancelling.className} is freed, and the admission number is not used again.</p>
-          <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Reason (e.g. entered twice)" className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Reason (e.g. entered twice)" className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white" />
           <div className="flex gap-2">
             <button onClick={doCancel} disabled={busy} className="inline-flex items-center gap-2 px-3 py-1.5 bg-red-600 text-white rounded-lg text-sm disabled:opacity-50">
               {busy && <Loader2 size={14} className="animate-spin" />} Cancel admission
             </button>
-            <button onClick={() => setCancelling(null)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white">Keep</button>
+            <button onClick={() => setCancelling(null)} className="px-3 py-1.5 border border-slate-200 rounded-xl text-sm bg-white">Keep</button>
           </div>
         </div>
       )}
@@ -860,10 +860,10 @@ function IntakeSettingsPanel({ user, settings, classes, onSaved }: { user: Works
             <span><b>Admissions open</b> — officers can admit learners</span>
           </label>
           <div>
-            <p className="text-xs font-medium text-gray-600 mb-1">Levels officers admit into</p>
+            <p className="text-xs font-medium text-slate-600 mb-1">Levels officers admit into</p>
             <div className="flex flex-wrap gap-2">
               {allLevels.map(l => (
-                <label key={levelKey(l)} className={`text-sm px-3 py-1.5 border rounded-lg cursor-pointer ${hasLevel(l) ? 'bg-blue-50 border-blue-300 text-blue-800' : 'border-gray-300'}`}>
+                <label key={levelKey(l)} className={`text-sm px-3 py-1.5 border rounded-lg cursor-pointer ${hasLevel(l) ? 'bg-blue-50 border-blue-300 text-blue-800' : 'border-slate-200'}`}>
                   <input
                     type="checkbox"
                     className="mr-1.5"
@@ -884,7 +884,7 @@ function IntakeSettingsPanel({ user, settings, classes, onSaved }: { user: Works
               min={1}
               value={draft.defaultCapacity}
               onChange={e => setDraft(d => ({ ...d, defaultCapacity: parseInt(e.target.value) || 0 }))}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm w-28"
+              className="border border-slate-200 rounded-xl px-3 py-2 text-sm w-28"
             />
           </Field>
         </div>
@@ -892,11 +892,11 @@ function IntakeSettingsPanel({ user, settings, classes, onSaved }: { user: Works
 
       <Card title="Classes" subtitle="Change the places of a class, or leave a class out of automatic placement.">
         {shownClasses.length === 0 ? (
-          <p className="text-sm text-gray-600">No active classes at these levels. Save the levels, or create classes in Class Management.</p>
+          <p className="text-sm text-slate-600">No active classes at these levels. Save the levels, or create classes in Class Management.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-500 border-b">
+              <tr className="text-left text-slate-500 border-b">
                 <th className="py-2 pr-3">Class</th>
                 <th className="py-2 pr-3">Learners</th>
                 <th className="py-2 pr-3">Places</th>
@@ -923,7 +923,7 @@ function IntakeSettingsPanel({ user, settings, classes, onSaved }: { user: Works
                           return { ...d, capacities: caps };
                         });
                       }}
-                      className="border border-gray-300 rounded px-2 py-1 text-sm w-20"
+                      className="border border-slate-200 rounded px-2 py-1 text-sm w-20"
                     />
                   </td>
                   <td className="py-1.5 pr-3">
@@ -943,7 +943,7 @@ function IntakeSettingsPanel({ user, settings, classes, onSaved }: { user: Works
         )}
         <button
           onClick={async () => { await recountClasses(shownClasses.map(c => c.id)); onSaved(); setMsg('Class counts refreshed.'); }}
-          className="mt-3 inline-flex items-center gap-2 text-sm text-gray-600 underline"
+          className="mt-3 inline-flex items-center gap-2 text-sm text-slate-600 underline"
         >
           <RefreshCw size={13} /> Refresh stored class counts
         </button>
@@ -991,13 +991,13 @@ export function OfficersPanel({ user }: { user: WorkspaceUser }) {
   return (
     <Card title="Admissions officers" subtitle="Teachers who may enrol learners. They see Admissions in their menu.">
       {error && <Banner tone="error">{error}</Banner>}
-      {active.length === 0 ? <p className="text-sm text-gray-600">No admissions officers yet.</p> : (
-        <ul className="divide-y divide-gray-100 text-sm">
+      {active.length === 0 ? <p className="text-sm text-slate-600">No admissions officers yet.</p> : (
+        <ul className="divide-y divide-slate-100 text-sm">
           {active.map(o => (
             <li key={o.id} className="flex items-center justify-between py-2">
               <span>
                 <b>{o.teacherName}</b>
-                <span className="text-gray-500"> · since {o.startDate ? o.startDate.toLocaleDateString('en-GB') : '—'}</span>
+                <span className="text-slate-500"> · since {o.startDate ? o.startDate.toLocaleDateString('en-GB') : '—'}</span>
               </span>
               <button
                 disabled={busy}
@@ -1011,7 +1011,7 @@ export function OfficersPanel({ user }: { user: WorkspaceUser }) {
         </ul>
       )}
       <div className="flex flex-wrap gap-2 mt-4">
-        <select value={pick} onChange={e => setPick(e.target.value)} className="border border-gray-300 rounded-lg px-3 py-2 text-sm min-w-[14rem]">
+        <select value={pick} onChange={e => setPick(e.target.value)} className="border border-slate-200 rounded-xl px-3 py-2 text-sm min-w-[14rem]">
           <option value="">Choose a teacher…</option>
           {candidates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
@@ -1037,9 +1037,9 @@ export function OfficersPanel({ user }: { user: WorkspaceUser }) {
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <section className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5">
+    <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
       <h2 className="text-base font-semibold text-gray-900">{title}</h2>
-      {subtitle && <p className="text-sm text-gray-600 mt-0.5">{subtitle}</p>}
+      {subtitle && <p className="text-sm text-slate-600 mt-0.5">{subtitle}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -1048,7 +1048,7 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
 function Field({ label, required, error, children }: { label: string; required?: boolean; error?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-xs font-medium text-gray-600 mb-1">{label}{required && <span className="text-red-500"> *</span>}</span>
+      <span className="block text-xs font-medium text-slate-600 mb-1">{label}{required && <span className="text-red-500"> *</span>}</span>
       {children}
       {error && <span className="block text-xs text-red-600 mt-1">{error}</span>}
     </label>
@@ -1057,8 +1057,8 @@ function Field({ label, required, error, children }: { label: string; required?:
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-white border border-gray-200 rounded-lg px-3 py-2">
-      <div className="text-xs text-gray-600">{label}</div>
+    <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
+      <div className="text-xs text-slate-600">{label}</div>
       <div className="text-xl font-semibold text-gray-900">{value}</div>
     </div>
   );
@@ -1072,5 +1072,5 @@ function Banner({ tone, children }: { tone: 'ok' | 'warn' | 'error'; children: R
 }
 
 function Loading({ text }: { text: string }) {
-  return <div className="flex items-center gap-2 text-gray-600 text-sm"><Loader2 size={16} className="animate-spin" /> {text}</div>;
+  return <div className="flex items-center gap-2 text-slate-600 text-sm"><Loader2 size={16} className="animate-spin" /> {text}</div>;
 }

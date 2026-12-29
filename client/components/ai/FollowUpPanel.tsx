@@ -13,7 +13,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, LifeBuoy, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, LifeBuoy, Loader2, RotateCcw, Sparkles } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Field, TextInput } from '@/components/ai/ui';
 import { useAuth } from '@/hooks/useAuth';

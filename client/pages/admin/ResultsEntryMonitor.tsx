@@ -1,20 +1,16 @@
 // @/pages/admin/ResultsEntryMonitor.tsx
 import { DashboardLayout } from '@/components/DashboardLayout';
-import { useEmbedded } from '@/components/workspace/embedded';
-import { useState, useMemo } from 'react';
+import { Btn, Card, CardHead, Empty, Initials, Meter, Page, PageHead, PageSkeleton, PickList, plural, SearchBox, Segmented, StatCard, StatRow, Tag, type Tone } from '@/components/admin/kit';
+import React, { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Activity,
-  ChevronDown,
-  ChevronUp,
   AlertCircle,
-  Calendar,
   CheckCircle,
+  ChevronDown,
   Clock,
-  Loader2,
+  PieChart,
   RefreshCw,
-  Search,
-  X,
+  TrendingUp,
 } from 'lucide-react';
 import { useResultsEntryMonitor } from '@/hooks/useResultsEntryMonitor';
 import type { ExamType, TeacherProgress } from '@/hooks/useResultsEntryMonitor';
@@ -35,10 +31,6 @@ const EXAM_LABELS: Record<ExamType, string> = {
 const TERM_OPTIONS: TermName[] = ['Term 1', 'Term 2', 'Term 3'];
 
 export default function ResultsEntryMonitor() {
-  // As a tab of "Results & SBA" the workspace shows the page title.
-  const embedded = useEmbedded();
-  // The workspace owns the page's h1; inside it this is a section heading.
-  const TitleTag = embedded ? 'h2' : 'h1';
   // Year is auto-detected from the current academic calendar.
   const autoTerm = getCurrentAcademicTerm();
 
@@ -113,526 +105,178 @@ export default function ResultsEntryMonitor() {
 
   // ── Header (shared across loading/error/empty/loaded states) ────────────
   const header = (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <TitleTag className={embedded ? 'text-base font-semibold text-gray-900 flex items-center gap-2' : 'text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-2'}>
-          {!embedded && <Activity className="text-blue-600" size={28} />}
-          {embedded ? termLabel : 'Results Entry Monitor'}
-          {isTermCurrent && (
-            <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
-              Live
-            </span>
-          )}
-        </TitleTag>
-        <p className="text-sm text-gray-600 mt-1">
-          {embedded ? 'Who has entered which marks, by teacher, class and subject.' : <>Who has entered what, for {termLabel}</>}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {/* Term selector */}
-        <div className="relative">
-          <Calendar
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            size={16}
-          />
-          <select
-            value={selectedTerm}
-            onChange={e => {
-              setSelectedTerm(e.target.value as TermName);
-              // Collapse the currently-expanded teacher when the term changes,
-              // so we don't show stale entries under a fresh header.
-              setExpandedTeacherId(null);
-            }}
-            className="
-              pl-9 pr-8 py-2 border border-gray-300 rounded-lg
-              focus:ring-2 focus:ring-blue-500 focus:border-transparent
-              appearance-none bg-white cursor-pointer text-sm
-              hover:border-gray-400 transition-colors
-            "
-          >
-            {TERM_OPTIONS.map(t => (
-              <option key={t} value={t}>
-                {formatTermLabel(t, autoTerm.year)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            size={14}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-          />
-        </div>
-
-        <Link
-          to="/dashboard/admin/results-data-check"
-          className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium whitespace-nowrap"
-        >
-          Data check
-        </Link>
-
-        <button
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="
-            inline-flex items-center gap-2 px-3 sm:px-4 py-2
-            border border-gray-300 rounded-lg hover:bg-gray-50
-            text-sm font-medium disabled:opacity-50 whitespace-nowrap
-          "
-        >
-          <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
-          Refresh
-        </button>
-      </div>
-    </div>
-  );
-
-  // ── Loading state ───────────────────────────────────────────────────────
-  if (isLoading) {
-    return (
-      <DashboardLayout activeTab="results-monitor">
-        <div className="p-3 sm:p-6 lg:p-8 space-y-6">
-          {header}
-          <div className="flex items-center justify-center min-h-[40vh]">
-            <div className="text-center">
-              <Loader2
-                className="animate-spin text-blue-600 mx-auto mb-3"
-                size={32}
-              />
-              <p className="text-sm text-gray-600">
-                Loading results monitor…
-              </p>
-            </div>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  // ── Error state ─────────────────────────────────────────────────────────
-  if (isError) {
-    return (
-      <DashboardLayout activeTab="results-monitor">
-        <div className="p-3 sm:p-6 lg:p-8 space-y-6">
-          {header}
-          <div className="max-w-xl mx-auto bg-white rounded-2xl border border-red-200 p-8 text-center shadow">
-            <AlertCircle className="text-red-600 mx-auto mb-3" size={40} />
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">
-              Failed to load monitor
-            </h3>
-            <p className="text-sm text-gray-600 mb-4">
-              {error?.message || 'Unexpected error'}
-            </p>
-            <button
-              onClick={() => refetch()}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-            >
-              Try again
-            </button>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  // ── No exams configured for this term ───────────────────────────────────
-  if (activeExamTypes.length === 0) {
-    return (
-      <DashboardLayout activeTab="results-monitor">
-        <div className="p-3 sm:p-6 lg:p-8 space-y-6">
-          {header}
-          <div className="max-w-xl mx-auto bg-white rounded-2xl border border-amber-200 p-8 text-center shadow">
-            <AlertCircle className="text-amber-600 mx-auto mb-3" size={40} />
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">
-              No exams configured for {termLabel}
-            </h3>
-            <p className="text-sm text-gray-600">
-              Set up an exam configuration for this term before using the
-              monitor.
-            </p>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  // ── Loaded state ────────────────────────────────────────────────────────
-  return (
-    <DashboardLayout activeTab="results-monitor">
-      <div className="p-3 sm:p-6 lg:p-8 space-y-6">
-        {header}
-
-        {/* Summary strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <SummaryCard label="Teachers" value={summary.totalTeachers} tone="neutral" />
-          <SummaryCard
-            label="Overall"
-            value={`${summary.overallCompletion}%`}
-            tone="blue"
-          />
-          <SummaryCard label="Complete" value={summary.teachersComplete} tone="green" />
-          <SummaryCard label="On track" value={summary.teachersOnTrack} tone="cyan" />
-          <SummaryCard label="Behind" value={summary.teachersBehind} tone="amber" />
-          <SummaryCard
-            label="Critical"
-            value={summary.teachersCritical}
-            tone="red"
-          />
-        </div>
-
-        {/* Results deadlines (set per term in Exam Management) */}
-        <section aria-label="Results deadlines" className="bg-white rounded-xl border border-gray-200 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-1.5">
-              <Clock size={15} className="text-gray-500" /> Results deadlines
-            </h3>
-            <Link to="/dashboard/admin/exams" className="text-xs text-blue-700 hover:underline">
-              Set deadlines in Exam Management
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {deadlines.map(d => (
-              <div key={d.examType} className="rounded-lg border border-gray-200 px-3 py-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-gray-900">{EXAM_LABELS[d.examType]}</span>
-                  <span className={`text-[11px] px-2 py-0.5 rounded-full border ${DEADLINE_BADGE[d.status.tone]}`}>
-                    {d.status.label}
-                  </span>
-                </div>
-                <div className="text-xs text-gray-600 mt-1">
-                  {d.deadline ? `Due by ${formatDay(d.deadline, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}` : 'No deadline set'}
-                  {' • '}
-                  {d.done}/{d.total} entered
-                </div>
-                {d.teachersOverdue > 0 && (
-                  <div className="text-xs text-red-700 mt-0.5">
-                    {d.teachersOverdue} teacher{d.teachersOverdue === 1 ? '' : 's'} overdue
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Classes that failed to load — never shown as 0% or 100% */}
-        {failedClasses.length > 0 && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-800">
-            <div className="font-medium flex items-center gap-2">
-              <AlertCircle size={16} /> Some classes could not be loaded, so their teachers' numbers are incomplete:
-            </div>
-            <ul className="mt-1 ml-6 list-disc text-xs">
-              {failedClasses.map(f => (
-                <li key={f.classId}>{f.className}: {f.error}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* Subjects with marks but no teacher assigned */}
-        {vacantSubjects.length > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-900">
-            <div className="font-medium">Subjects with marks but no teacher assigned</div>
-            <p className="text-xs mt-0.5">
-              These still appear on report cards. Assign a teacher in Teacher Management so the missing marks can be entered.
-            </p>
-            <ul className="mt-1 ml-5 list-disc text-xs">
-              {vacantSubjects.map(v => (
-                <li key={`${v.classId}-${v.subjectId}`}>
-                  {v.className} • {v.subjectName} — {v.progress.completionPercentage}% entered
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* Filters */}
-        <div className="bg-white rounded-xl border border-gray-200 p-3 flex flex-wrap items-center gap-3">
-          <div className="relative w-full sm:w-72">
-            <Search
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search teacher, class or subject"
-              aria-label="Search the monitor by teacher, class or subject"
-              className="w-full pl-9 pr-8 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch('')}
-                aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-gray-600">Exam:</span>
-            <FilterButton
-              active={examFilter === 'all'}
-              onClick={() => setExamFilter('all')}
-            >
-              All
-            </FilterButton>
-            {activeExamTypes.map(t => (
-              <FilterButton
-                key={t}
-                active={examFilter === t}
-                onClick={() => setExamFilter(t)}
-              >
-                {EXAM_LABELS[t]}
-              </FilterButton>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 ml-auto">
-            <span className="text-xs font-medium text-gray-600">Status:</span>
-            {(['all', 'complete', 'on-track', 'behind', 'critical', 'overdue'] as const).map(
-              s => (
-                <FilterButton
-                  key={s}
-                  active={statusFilter === s}
-                  onClick={() => setStatusFilter(s)}
-                >
-                  {s === 'all' ? 'All' : s}
-                </FilterButton>
-              )
-            )}
-          </div>
-        </div>
-
-        {/* Teacher list */}
-        {filtered.length === 0 ? (
-          <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-            <CheckCircle className="text-green-500 mx-auto mb-3" size={40} />
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">
-              No teachers match the current filters
-            </h3>
-            <p className="text-sm text-gray-600">
-              Try clearing the search, exam or status filter.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filtered.map(t => (
-              <TeacherRow
-                key={t.teacherId}
-                teacher={t}
-                expanded={expandedTeacherId === t.teacherId}
-                onToggle={() =>
-                  setExpandedTeacherId(prev =>
-                    prev === t.teacherId ? null : t.teacherId
-                  )
-                }
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </DashboardLayout>
-  );
-}
-
-// ── Sub-components ──────────────────────────────────────────────────────────
-
-function SummaryCard({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number | string;
-  tone: 'neutral' | 'blue' | 'green' | 'cyan' | 'amber' | 'red';
-}) {
-  const toneClasses = {
-    neutral: 'bg-gray-50 border-gray-200 text-gray-900',
-    blue: 'bg-blue-50 border-blue-200 text-blue-900',
-    green: 'bg-green-50 border-green-200 text-green-900',
-    cyan: 'bg-cyan-50 border-cyan-200 text-cyan-900',
-    amber: 'bg-amber-50 border-amber-200 text-amber-900',
-    red: 'bg-red-50 border-red-200 text-red-900',
-  }[tone];
-  return (
-    <div className={`rounded-xl border p-3 ${toneClasses}`}>
-      <div className="text-[11px] font-medium opacity-70">{label}</div>
-      <div className="text-xl font-bold">{value}</div>
-    </div>
-  );
-}
-
-function FilterButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-        active
-          ? 'bg-blue-600 text-white'
-          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function TeacherRow({
-  teacher,
-  expanded,
-  onToggle,
-}: {
-  teacher: TeacherProgress;
-  expanded: boolean;
-  onToggle: () => void;
-}) {
-  const statusClasses: Record<TeacherProgress['status'], string> = {
-    complete: 'bg-green-100 text-green-700',
-    'on-track': 'bg-cyan-100 text-cyan-700',
-    behind: 'bg-amber-100 text-amber-700',
-    critical: 'bg-red-100 text-red-700',
-  };
-
-  return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-      <button
-        onClick={onToggle}
-        className="w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition-colors"
+    <PageHead title="Results Entry Monitor" about={<span className="inline-flex flex-wrap items-center gap-2"><strong className="font-semibold text-slate-900">{termLabel}</strong>{isTermCurrent && <Tag tone="green">This term</Tag>} Who has entered which marks, by teacher, class and subject.</span>}>
+      <PickList
+        label="Term"
+        className="w-40"
+        value={selectedTerm}
+        onChange={e => {
+          setSelectedTerm(e.target.value as TermName);
+          // Close the open teacher, so old entries never sit under a new heading.
+          setExpandedTeacherId(null);
+        }}
       >
-        <div className="flex-1 min-w-0 text-left">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium text-gray-900 truncate">
-              {teacher.teacherName}
-            </span>
-            <span
-              className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                statusClasses[teacher.status]
-              }`}
-            >
-              {teacher.status}
-            </span>
-            {(teacher.overdueCount ?? 0) > 0 && (
-              <span className="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-medium">
-                {teacher.overdueCount} overdue
-              </span>
-            )}
-            {teacher.teachingAssignments.some(a => a.isDelegate) && (
-              <span className="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">
-                covering
-              </span>
-            )}
-            {teacher.teachingAssignments.length === 0 &&
-              teacher.formTeacherClasses.length > 0 && (
-                <span className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
-                  form teacher only
-                </span>
-              )}
-          </div>
-          <div className="text-xs text-gray-500 mt-0.5">
-            {teacher.completedCount}/{teacher.totalRequired} entries
-            {teacher.missingCount > 0 &&
-              ` • ${teacher.missingCount} missing`}
-          </div>
-        </div>
+        {TERM_OPTIONS.map(t => <option key={t} value={t}>{formatTermLabel(t, autoTerm.year)}</option>)}
+      </PickList>
+      <Link to="/dashboard/admin/results-data-check" className="inline-flex h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">Data check</Link>
+      <Btn className="h-11" onClick={() => refetch()} disabled={isFetching}><RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} /> Refresh</Btn>
+    </PageHead>
+  );
+  const frame = (content: React.ReactNode) => <DashboardLayout activeTab="results-monitor"><Page>{header}{content}</Page></DashboardLayout>;
 
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <div className="w-24 h-2 bg-gray-100 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full ${
-                teacher.status === 'complete'
-                  ? 'bg-green-500'
-                  : teacher.completionPercentage >= 75
-                  ? 'bg-cyan-500'
-                  : teacher.completionPercentage >= 50
-                  ? 'bg-amber-500'
-                  : 'bg-red-500'
-              }`}
-              style={{ width: `${teacher.completionPercentage}%` }}
-            />
+  if (isLoading) return frame(<PageSkeleton />);
+  if (isError)
+    return frame(
+      <Card>
+        <Empty icon={<AlertCircle size={22} />} title="The monitor could not be loaded" action={<Btn tone="primary" onClick={() => refetch()}>Try again</Btn>}>{error?.message || 'Unexpected error'}</Empty>
+      </Card>
+    );
+  if (activeExamTypes.length === 0)
+    return frame(
+      <Card>
+        <Empty icon={<Clock size={22} />} title={`No exams configured for ${termLabel}`} action={<Link to="/dashboard/admin/exams" className="inline-flex h-10 items-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">Open Exam Management</Link>}>Set up this term's tests first.</Empty>
+      </Card>
+    );
+
+  const toggleStatus = (s: (typeof STATUSES)[number]) => setStatusFilter(statusFilter === s ? 'all' : s);
+  return frame(
+    <>
+      {/* The numbers; tap one to see only those teachers */}
+      <StatRow className="lg:grid-cols-5 xl:grid-cols-none">
+        <StatCard label="Marks entered" value={`${summary.overallCompletion}%`} hint={plural(summary.totalTeachers, 'teacher')} active={statusFilter === 'all'} onClick={() => setStatusFilter('all')} icon={<PieChart size={18} />} />
+        <StatCard label="Complete" value={summary.teachersComplete} tone="green" active={statusFilter === 'complete'} onClick={() => toggleStatus('complete')} icon={<CheckCircle size={18} />} />
+        <StatCard label="On track" value={summary.teachersOnTrack} active={statusFilter === 'on-track'} onClick={() => toggleStatus('on-track')} icon={<TrendingUp size={18} />} />
+        <StatCard label="Behind" value={summary.teachersBehind} tone="amber" active={statusFilter === 'behind'} onClick={() => toggleStatus('behind')} icon={<Clock size={18} />} />
+        <StatCard label="Critical" value={summary.teachersCritical} tone="red" active={statusFilter === 'critical'} onClick={() => toggleStatus('critical')} icon={<AlertCircle size={18} />} />
+      </StatRow>
+
+      {/* Each test of the term: how much is in, and when it is due (set in Exam Management) */}
+      <section aria-label="Results deadlines">
+        <Card className="overflow-hidden">
+          <CardHead title="Results deadlines" right={<Link to="/dashboard/admin/exams" className="text-[13px] font-semibold text-blue-700 hover:underline">Change deadlines</Link>} />
+          <div className="grid divide-y divide-slate-100 border-t border-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            {deadlines.map(d => {
+              const pct = d.total ? Math.round((d.done / d.total) * 100) : 0;
+              return (
+                <div key={d.examType} className="px-4 py-4 sm:px-6">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-slate-900">{EXAM_LABELS[d.examType]}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${DEADLINE_BADGE[d.status.tone]}`}>{d.status.label}</span>
+                  </div>
+                  <Meter value={pct} tone={pct === 100 ? 'green' : 'blue'} className="mt-3" />
+                  <p className="mt-2 text-[13px] text-slate-500">{d.done.toLocaleString()} of {d.total.toLocaleString()} entered · {d.deadline ? `due ${formatDay(d.deadline, { weekday: 'short', day: 'numeric', month: 'short' })}` : 'no deadline'}</p>
+                  {d.teachersOverdue > 0 && <button type="button" onClick={() => { setStatusFilter('overdue'); setExamFilter(d.examType); }} className="mt-1 text-[13px] font-semibold text-red-700 hover:underline">{plural(d.teachersOverdue, 'teacher')} overdue</button>}
+                </div>
+              );
+            })}
           </div>
-          <span className="text-sm font-medium text-gray-700 w-12 text-right">
-            {teacher.completionPercentage}%
-          </span>
-          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </Card>
+      </section>
+
+      {/* Classes that failed to load — never shown as 0% or 100% */}
+      {failedClasses.length > 0 && (
+        <div className="rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-800">
+          <p className="flex items-center gap-2 font-semibold"><AlertCircle size={17} /> Some classes could not be loaded, so their teachers' numbers are incomplete</p>
+          <ul className="mt-2 list-disc space-y-0.5 pl-7 text-[13px]">{failedClasses.map(f => <li key={f.classId}>{f.className}: {f.error}</li>)}</ul>
         </div>
+      )}
+
+      {/* Subjects with marks but no teacher assigned */}
+      {vacantSubjects.length > 0 && (
+        <div className="rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-900">
+          <p className="font-semibold">Subjects with marks but no teacher</p>
+          <p className="mt-0.5 text-[13px]">They still appear on report cards. Assign a teacher in Teacher Management so the missing marks can be entered.</p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">{vacantSubjects.map(v => <span key={`${v.classId}-${v.subjectId}`} className="rounded-full bg-white px-3 py-1 text-[13px]">{v.className} · {v.subjectName} · {v.progress.completionPercentage}% entered</span>)}</div>
+        </div>
+      )}
+
+      <Card className="overflow-hidden">
+        <div className="flex flex-col gap-3 p-4 sm:px-6 lg:flex-row lg:items-center">
+          <SearchBox value={search} onChange={setSearch} placeholder="Teacher, class or subject" className="lg:w-72" />
+          <Segmented<ExamType | 'all'> label="Missing marks for" value={examFilter} onChange={setExamFilter} options={[{ value: 'all', label: 'All tests' }, ...activeExamTypes.map(t => ({ value: t, label: EXAM_LABELS[t] }))]} />
+          <PickList label="Status" className="lg:ml-auto lg:w-44" value={statusFilter} onChange={e => setStatusFilter(e.target.value as (typeof STATUSES)[number])}>
+            <option value="all">Any status</option>
+            <option value="complete">Complete</option>
+            <option value="on-track">On track</option>
+            <option value="behind">Behind</option>
+            <option value="critical">Critical</option>
+            <option value="overdue">Overdue</option>
+          </PickList>
+        </div>
+        {filtered.length === 0 ? (
+          <div className="border-t border-slate-100"><Empty icon={<CheckCircle size={22} />} title="No teacher matches" action={<Btn onClick={() => { setSearch(''); setExamFilter('all'); setStatusFilter('all'); }}>Show all teachers</Btn>} /></div>
+        ) : (
+          <ul className="divide-y divide-slate-100 border-t border-slate-100">
+            {filtered.map(t => <TeacherRow key={t.teacherId} teacher={t} expanded={expandedTeacherId === t.teacherId} onToggle={() => setExpandedTeacherId(prev => (prev === t.teacherId ? null : t.teacherId))} />)}
+          </ul>
+        )}
+      </Card>
+    </>
+  );
+}
+
+// ── One teacher: a line that opens to what is missing ───────────────────────
+
+const STATUS: Record<TeacherProgress['status'], { label: string; tag: 'green' | 'gray' | 'amber' | 'red'; bar: Tone }> = {
+  complete: { label: 'Complete', tag: 'green', bar: 'green' },
+  'on-track': { label: 'On track', tag: 'gray', bar: 'blue' },
+  behind: { label: 'Behind', tag: 'amber', bar: 'amber' },
+  critical: { label: 'Critical', tag: 'red', bar: 'red' },
+};
+
+function TeacherRow({ teacher, expanded, onToggle }: { teacher: TeacherProgress; expanded: boolean; onToggle: () => void }) {
+  const state = STATUS[teacher.status];
+  return (
+    <li>
+      <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:bg-slate-50 sm:px-6">
+        <Initials name={teacher.teacherName || '?'} />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-sm font-semibold text-slate-900">{teacher.teacherName}</span>
+            <Tag tone={state.tag}>{state.label}</Tag>
+            {(teacher.overdueCount ?? 0) > 0 && <Tag tone="red">{teacher.overdueCount} overdue</Tag>}
+            {teacher.teachingAssignments.some(a => a.isDelegate) && <Tag>Covering</Tag>}
+            {teacher.teachingAssignments.length === 0 && teacher.formTeacherClasses.length > 0 && <Tag>Form teacher only</Tag>}
+          </span>
+          <span className="mt-0.5 block text-[13px] text-slate-500">{teacher.completedCount} of {teacher.totalRequired} marks{teacher.missingCount > 0 && `, ${teacher.missingCount} missing`}</span>
+          <Meter value={teacher.completionPercentage} tone={state.bar} className="mt-2 sm:hidden" />
+        </span>
+        <Meter value={teacher.completionPercentage} tone={state.bar} className="hidden w-40 shrink-0 sm:block" />
+        <span className="w-11 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-900">{teacher.completionPercentage}%</span>
+        <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
       </button>
 
       {expanded && (
-        <div className="border-t border-gray-200 bg-gray-50/40 p-4 space-y-4">
+        <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-4 sm:px-6 sm:pl-[80px]">
           {teacher.missingEntries.length > 0 ? (
-            <div>
-              <h4 className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-2">
-                Missing entries
-              </h4>
-              <div className="space-y-1.5">
-                {teacher.missingEntries.map((m, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between gap-3 bg-white rounded-lg border border-gray-200 px-3 py-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-gray-900 truncate">
-                        {m.className} • {m.subjectName}
+            <>
+              <h4 className="mb-2.5 text-[13px] font-semibold text-slate-900">Missing marks</h4>
+              <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                {teacher.missingEntries.map((m, i) => {
+                  const due = m.deadline ? deadlineStatus(m.deadline) : null;
+                  return (
+                    <li key={i} className="flex items-start justify-between gap-4 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-900">{m.className} · {m.subjectName}</p>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-500">
+                          {m.examName}{m.totalMarks != null && `, ${m.totalMarks} marks`}
+                          {m.deadline ? `, due ${formatDay(m.deadline, { day: 'numeric', month: 'short', year: 'numeric' })}` : m.configuredDate ? `, test on ${new Date(m.configuredDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
+                          {due && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${DEADLINE_BADGE[due.tone]}`}>{due.label}</span>}
+                        </p>
+                        {m.missingStudentNames?.length > 0 && <p className="mt-1 text-[13px] leading-snug text-slate-500">{m.missingStudentNames.slice(0, 8).join(', ')}{m.missingStudentNames.length > 8 && ` and ${m.missingStudentNames.length - 8} more`}</p>}
                       </div>
-                      <div className="text-xs text-gray-500">
-                        {m.examName}
-                        {m.totalMarks != null && ` • ${m.totalMarks} marks`}
-                        {m.deadline
-                          ? ` • results due ${formatDay(m.deadline, { day: 'numeric', month: 'short', year: 'numeric' })}`
-                          : m.configuredDate
-                          ? ` • test on ${new Date(m.configuredDate).toLocaleDateString()}`
-                          : ''}
-                        {m.deadline && (() => {
-                          const st = deadlineStatus(m.deadline);
-                          return (
-                            <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded-full border ${DEADLINE_BADGE[st.tone]}`}>
-                              {st.label}
-                            </span>
-                          );
-                        })()}
-                      </div>
-                      {m.missingStudentNames?.length > 0 && (
-                        <div className="text-[11px] text-gray-500 mt-0.5">
-                          Missing: {m.missingStudentNames.slice(0, 8).join(', ')}
-                          {m.missingStudentNames.length > 8 && ` and ${m.missingStudentNames.length - 8} more`}
-                        </div>
-                      )}
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <div className="text-sm font-semibold text-amber-600">
-                        {m.missingStudentCount}/{m.totalStudentCount}
-                      </div>
-                      <div className="text-[10px] text-gray-500">missing</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+                      <p className="shrink-0 text-right text-[13px] text-slate-500"><span className="block text-sm font-semibold tabular-nums text-amber-800">{m.missingStudentCount} of {m.totalStudentCount}</span>missing</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           ) : (
-            <div className="text-sm text-green-700 flex items-center gap-2">
-              <CheckCircle size={16} />
-              All entries complete for this teacher.
-            </div>
+            <p className="flex items-center gap-2 text-sm font-medium text-emerald-700"><CheckCircle size={17} /> Every mark is entered.</p>
           )}
-
-          {teacher.formTeacherClasses.length > 0 && (
-            <div className="text-xs text-gray-600">
-              <span className="font-medium">Form teacher of:</span>{' '}
-              {teacher.formTeacherClasses.length} class(es)
-            </div>
-          )}
+          {teacher.formTeacherClasses.length > 0 && <p className="mt-3 text-[13px] text-slate-500">Form teacher of {plural(teacher.formTeacherClasses.length, 'class', 'classes')}.</p>}
         </div>
       )}
-    </div>
+    </li>
   );
 }

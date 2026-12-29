@@ -20,7 +20,7 @@
 // subTopicCode, topics, topicCodes, sections, marks), the same boxes the AI
 // server reads (ai-server/src/services/generation/syllabusContext.ts).
 import { useState } from 'react';
-import { Check, ChevronDown, History, Minus, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, History, Minus, Plus, Trash2 } from '@/components/icons';
 import { Field, Select } from '@/components/ai/ui';
 import type { MapTopic, ModuleGuideSummary } from '@/types/ai';
 import { cn } from '@/lib/utils';

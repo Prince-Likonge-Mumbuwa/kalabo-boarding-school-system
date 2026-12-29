@@ -1,6 +1,6 @@
 // Timetable Builder for HoDs an admin allowed to generate timetables.
 // Same screens as the admin's; publishing stays with the admin.
-import { CalendarRange, Loader2 } from 'lucide-react';
+import { CalendarRange, Loader2 } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useMyHodRole } from '@/hooks/useDepartments';
 import { useTimetablerRole } from '@/hooks/useTimetableBuilder';

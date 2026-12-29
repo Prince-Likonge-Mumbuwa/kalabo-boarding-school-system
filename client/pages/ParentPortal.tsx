@@ -36,7 +36,7 @@ import {
   Award,
   Calendar,
   Download,
-} from 'lucide-react';
+} from '@/components/icons';
 import { SCHOOL_LOGO_URL } from '@/lib/schoolLogo';
 import { validateZambianNumber } from '@/lib/phone';
 import { SponsorPortalPanel } from '@/components/guidance/SponsorPortalPanel';

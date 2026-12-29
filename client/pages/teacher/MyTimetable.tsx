@@ -15,7 +15,7 @@
 
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CalendarRange, Download, Loader2, Megaphone, RefreshCw } from 'lucide-react';
+import { AlertCircle, CalendarRange, Download, Loader2, Megaphone, RefreshCw } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { useTeacherClasses } from '@/hooks/useTeacherClasses';
@@ -119,7 +119,7 @@ export default function MyTimetable() {
       <div className="mx-auto max-w-6xl space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-gray-900">My Timetable</h1>
+            <h1 className="page-title">My Timetable</h1>
             <p className="text-sm text-gray-600">The school timetable for your classes, as published by the administration.</p>
           </div>
           <div className="flex items-center gap-2">

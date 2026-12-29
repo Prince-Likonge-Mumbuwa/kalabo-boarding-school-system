@@ -8,7 +8,7 @@ export default function AdminStores() {
   const { user } = useAuth();
   return (
     <DashboardLayout activeTab="stores">
-      <div className="p-3 sm:p-6 lg:p-8 max-w-7xl">
+      <div className="mx-auto w-full max-w-[1360px]">
         {user && <StoresWorkspace role="admin" user={{ uid: user.uid, name: user.fullName || 'Admin' }} />}
       </div>
     </DashboardLayout>

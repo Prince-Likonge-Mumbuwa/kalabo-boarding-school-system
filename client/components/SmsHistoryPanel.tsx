@@ -21,7 +21,7 @@ import {
   Eye,
   Pencil,
   Calendar,
-} from 'lucide-react';
+} from '@/components/icons';
 import { getCurrentAcademicTerm } from '@/utils/academicTerm';
 import {
   smsHistoryService,
@@ -69,7 +69,7 @@ const statusConfig = (status: string) => {
     case 'UNDELIVERED':
       return { cls: 'bg-red-100 text-red-800', icon: XCircle, label: 'Undelivered' };
     default:
-      return { cls: 'bg-gray-100 text-gray-800', icon: Clock, label: status };
+      return { cls: 'bg-slate-100 text-slate-800', icon: Clock, label: status };
   }
 };
 
@@ -342,14 +342,14 @@ export const SmsHistoryPanel = ({
 
   return (
     <>
-      <div className="mobile-form bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="mobile-form bg-white rounded-2xl border border-slate-200 overflow-hidden">
         {/* Header */}
-        <div className="p-3 sm:p-4 border-b border-gray-100">
+        <div className="p-3 sm:p-4 border-b border-slate-100">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <MessageCircle size={20} className="text-blue-600" />
               <h3 className="font-semibold text-gray-900">SMS History</h3>
-              <span className="text-xs text-gray-500">({stats.total} loaded · {term} {year})</span>
+              <span className="text-xs text-slate-500">({stats.total} loaded · {term} {year})</span>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               {selectedIds.size > 0 && (
@@ -357,7 +357,7 @@ export const SmsHistoryPanel = ({
                   <button
                     onClick={() => handleBulkRetry(Array.from(selectedIds))}
                     disabled={bulkRetrying}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 text-xs"
+                    className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 text-xs"
                   >
                     {bulkRetrying ? (
                       <Loader2 size={14} className="animate-spin" />
@@ -368,7 +368,7 @@ export const SmsHistoryPanel = ({
                   </button>
                   <button
                     onClick={() => setSelectedIds(new Set())}
-                    className="p-1.5 text-gray-500 hover:text-gray-700 rounded-lg"
+                    className="p-1.5 text-slate-500 hover:text-slate-700 rounded-lg"
                   >
                     <X size={14} />
                   </button>
@@ -390,7 +390,7 @@ export const SmsHistoryPanel = ({
               )}
               <button
                 onClick={() => setShowFilters(s => !s)}
-                className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-xs"
+                className="flex items-center gap-1 px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 text-xs"
               >
                 <Filter size={14} />
                 Filters
@@ -403,7 +403,7 @@ export const SmsHistoryPanel = ({
                 onClick={() => fetchHistory(true)}
                 disabled={isLoading}
                 aria-label="Refresh SMS history"
-                className="p-2 sm:p-1.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50"
+                className="p-2 sm:p-1.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 disabled:opacity-50"
               >
                 <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
               </button>
@@ -413,12 +413,12 @@ export const SmsHistoryPanel = ({
           <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <label className="relative col-span-1">
               <span className="sr-only">Term</span>
-              <Calendar size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Calendar size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <select
                 aria-label="SMS history term"
                 value={term}
                 onChange={e => chooseTerm(e.target.value)}
-                className="w-full sm:w-32 pl-8 pr-2 py-2 border border-gray-300 rounded-lg text-sm bg-white font-medium"
+                className="w-full sm:w-32 pl-8 pr-2 py-2 border border-slate-200 rounded-xl text-sm bg-white font-medium"
               >
                 {terms.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
@@ -427,7 +427,7 @@ export const SmsHistoryPanel = ({
               aria-label="SMS history year"
               value={year}
               onChange={e => chooseYear(Number(e.target.value))}
-              className="w-full sm:w-24 px-2 py-2 border border-gray-300 rounded-lg text-sm bg-white font-medium"
+              className="w-full sm:w-24 px-2 py-2 border border-slate-200 rounded-xl text-sm bg-white font-medium"
             >
               {years.map(y => <option key={y} value={y}>{y}</option>)}
             </select>
@@ -436,7 +436,7 @@ export const SmsHistoryPanel = ({
                 aria-label="SMS history class"
                 value={classFilter}
                 onChange={e => setClassFilter(e.target.value)}
-                className="col-span-2 w-full sm:w-48 px-2 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                className="col-span-2 w-full sm:w-48 px-2 py-2 border border-slate-200 rounded-xl text-sm bg-white"
               >
                 {allowAllClasses && <option value="">All classes</option>}
                 {!allowAllClasses && !classFilter && <option value="">Choose a class</option>}
@@ -452,11 +452,11 @@ export const SmsHistoryPanel = ({
           </div>
 
           {showFilters && (
-            <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-2">
               <select
                 value={statusFilter}
                 onChange={e => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                className="px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white"
               >
                 <option value="">All statuses</option>
                 <option value="DELIVERED">Delivered</option>
@@ -469,7 +469,7 @@ export const SmsHistoryPanel = ({
               <select
                 value={typeFilter}
                 onChange={e => setTypeFilter(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                className="px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white"
               >
                 <option value="">All types</option>
                 <option value="single">Single</option>
@@ -482,7 +482,7 @@ export const SmsHistoryPanel = ({
                   placeholder="Class ID filter..."
                   value={classFilter}
                   onChange={e => setClassFilter(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  className="px-3 py-2 border border-slate-200 rounded-xl text-sm"
                 />
               )}
             </div>
@@ -497,8 +497,8 @@ export const SmsHistoryPanel = ({
             </div>
           ) : messages.length === 0 ? (
             <div className="text-center py-12">
-              <MessageCircle size={32} className="mx-auto text-gray-300 mb-2" />
-              <p className="text-sm text-gray-500">No SMS history found</p>
+              <MessageCircle size={32} className="mx-auto text-slate-300 mb-2" />
+              <p className="text-sm text-slate-500">No SMS history found</p>
             </div>
           ) : (
             <>
@@ -530,7 +530,7 @@ export const SmsHistoryPanel = ({
                 return (
                   <div
                     key={msg.id}
-                    className={`px-3 sm:px-4 py-3 border-b border-gray-50 hover:bg-gray-50 ${
+                    className={`px-3 sm:px-4 py-3 border-b border-slate-50 hover:bg-slate-50 ${
                       isSelected ? 'bg-blue-50' : ''
                     }`}
                   >
@@ -549,25 +549,25 @@ export const SmsHistoryPanel = ({
                           <span className="font-medium text-sm text-gray-900 truncate">
                             {msg.studentName || 'Unknown'}
                           </span>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-slate-500">
                             {msg.guardianPhone || '(no number)'}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${cfg.cls}`}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${cfg.cls}`}
                           >
                             <Icon size={10} />
                             {cfg.label}
                           </span>
                           {msg.attempts > 0 && (
-                            <span className="text-[10px] text-gray-500">
+                            <span className="text-xs text-slate-500">
                               attempts: {msg.attempts}/{MAX_RETRIES}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-gray-600 mt-1 line-clamp-2 break-words">
+                        <p className="text-xs text-slate-600 mt-1 line-clamp-2 break-words">
                           {msg.message}
                         </p>
-                        <div className="flex items-center gap-3 mt-1 text-[10px] text-gray-500 flex-wrap">
+                        <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 flex-wrap">
                           <span>{fmtDate(msg.createdAt)}</span>
                           {msg.term && (
                             <span>
@@ -578,7 +578,7 @@ export const SmsHistoryPanel = ({
                           {msg.carrier && <span>{msg.carrier}</span>}
                         </div>
                         {(msg.error || msg.deliveryReport?.failureReason) && (
-                          <div className="mt-1 flex items-start gap-1 text-[10px] text-red-600">
+                          <div className="mt-1 flex items-start gap-1 text-xs text-red-600">
                             <AlertTriangle size={10} className="mt-0.5 flex-shrink-0" />
                             <span>
                               {msg.error || msg.deliveryReport?.failureReason}
@@ -601,7 +601,7 @@ export const SmsHistoryPanel = ({
                           ) : (
                             <button
                               onClick={() => setEditingPhoneFor(msg.id)}
-                              className="mt-2 inline-flex items-center gap-1 text-[10px] text-blue-600 hover:text-blue-800 font-medium"
+                              className="mt-2 inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 font-medium"
                             >
                               <Pencil size={10} />
                               Edit phone number
@@ -612,7 +612,7 @@ export const SmsHistoryPanel = ({
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button
                           onClick={() => setPreviewMessage(msg)}
-                          className="p-2 sm:p-1.5 text-gray-500 hover:bg-gray-100 rounded-lg"
+                          className="p-2 sm:p-1.5 text-slate-500 hover:bg-slate-100 rounded-lg"
                           title="Preview"
                           aria-label="Preview message"
                         >
@@ -667,32 +667,32 @@ export const SmsHistoryPanel = ({
               <h3 className="font-semibold text-gray-900">Message Preview</h3>
               <button
                 onClick={() => setPreviewMessage(null)}
-                className="p-1 text-gray-500 hover:text-gray-700"
+                className="p-1 text-slate-500 hover:text-slate-700"
               >
                 <X size={16} />
               </button>
             </div>
             <div className="space-y-2 text-sm">
               <div>
-                <span className="text-gray-500">To: </span>
+                <span className="text-slate-500">To: </span>
                 {previewMessage.guardianPhone}
               </div>
               <div>
-                <span className="text-gray-500">Student: </span>
+                <span className="text-slate-500">Student: </span>
                 {previewMessage.studentName}
               </div>
               <div>
-                <span className="text-gray-500">Status: </span>
+                <span className="text-slate-500">Status: </span>
                 {previewMessage.status}
               </div>
               {previewMessage.error && (
                 <div className="text-red-600">
-                  <span className="text-gray-500">Error: </span>
+                  <span className="text-slate-500">Error: </span>
                   {previewMessage.error}
                 </div>
               )}
-              <div className="pt-2 border-t border-gray-100">
-                <pre className="whitespace-pre-wrap text-xs text-gray-800 font-mono bg-gray-50 p-3 rounded-lg">
+              <div className="pt-2 border-t border-slate-100">
+                <pre className="whitespace-pre-wrap text-xs text-slate-800 font-mono bg-slate-50 p-3 rounded-lg">
                   {previewMessage.message}
                 </pre>
               </div>

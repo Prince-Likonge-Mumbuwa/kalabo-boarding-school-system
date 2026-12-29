@@ -8,7 +8,7 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
-} from 'lucide-react';
+} from '@/components/icons';
 
 // ============================================================================
 // TYPES
@@ -96,7 +96,7 @@ function computeTrend(
 
   const diff = ((current - previous) / previous) * 100;
   if (Math.abs(diff) < 5) {
-    return { Icon: Minus, className: 'text-gray-400', label: 'stable' };
+    return { Icon: Minus, className: 'text-slate-400', label: 'stable' };
   }
 
   const isUp = diff > 0;
@@ -197,9 +197,9 @@ export const CompactStats: React.FC<CompactStatsProps> = ({
       percent: excusedPercent,
       barPercent: excusedPercent,
       Icon: AlertCircle,
-      color: 'text-purple-600',
-      bg: 'bg-purple-100',
-      barColor: 'bg-purple-500',
+      color: 'text-blue-700',
+      bg: 'bg-blue-100',
+      barColor: 'bg-blue-500',
       trend: excusedTrend,
     },
   ];
@@ -211,13 +211,13 @@ export const CompactStats: React.FC<CompactStatsProps> = ({
       {stats.map(stat => (
         <div
           key={stat.key}
-          className={`bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow ${
+          className={`bg-white rounded-lg border border-slate-200 hover:shadow-sm transition-shadow ${
             dense ? 'p-1.5' : 'p-2'
           }`}
         >
           {/* Header: label + icon */}
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] sm:text-xs font-medium text-gray-500 truncate">
+            <span className="text-xs sm:text-xs font-medium text-slate-500 truncate">
               {stat.label}
             </span>
             <div className={`p-1 rounded-full ${stat.bg} flex-shrink-0`}>
@@ -234,7 +234,7 @@ export const CompactStats: React.FC<CompactStatsProps> = ({
             >
               {stat.value}
             </span>
-            <span className="text-[10px] sm:text-xs text-gray-500 tabular-nums">
+            <span className="text-xs sm:text-xs text-slate-500 tabular-nums">
               {stat.percent.toFixed(0)}%
             </span>
           </div>
@@ -251,7 +251,7 @@ export const CompactStats: React.FC<CompactStatsProps> = ({
 
           {/* Mini progress bar (larger screens only) */}
           {!dense && (
-            <div className="hidden sm:block mt-2 h-1 bg-gray-100 rounded-full overflow-hidden">
+            <div className="hidden sm:block mt-2 h-1 bg-slate-100 rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full ${stat.barColor}`}
                 style={{ width: `${Math.min(stat.barPercent, 100)}%` }}
@@ -297,30 +297,30 @@ export const CompactStatsHorizontal: React.FC<CompactStatsHorizontalProps> = ({
     <div className={`flex flex-wrap items-center gap-3 ${className}`}>
       <div className="flex items-center gap-1">
         <div className="w-2 h-2 rounded-full bg-green-500" />
-        <span className="text-xs text-gray-600">
+        <span className="text-xs text-slate-600">
           P: <span className="tabular-nums">{present}</span>
         </span>
       </div>
       <div className="flex items-center gap-1">
         <div className="w-2 h-2 rounded-full bg-red-500" />
-        <span className="text-xs text-gray-600">
+        <span className="text-xs text-slate-600">
           A: <span className="tabular-nums">{absent}</span>
         </span>
       </div>
       <div className="flex items-center gap-1">
         <div className="w-2 h-2 rounded-full bg-yellow-500" />
-        <span className="text-xs text-gray-600">
+        <span className="text-xs text-slate-600">
           L: <span className="tabular-nums">{late}</span>
         </span>
       </div>
       <div className="flex items-center gap-1">
-        <div className="w-2 h-2 rounded-full bg-purple-500" />
-        <span className="text-xs text-gray-600">
+        <div className="w-2 h-2 rounded-full bg-blue-500" />
+        <span className="text-xs text-slate-600">
           E: <span className="tabular-nums">{excused}</span>
         </span>
       </div>
       <div className="flex items-center gap-1 ml-auto">
-        <span className="text-xs font-medium text-gray-700">Total:</span>
+        <span className="text-xs font-medium text-slate-700">Total:</span>
         <span className="text-sm font-bold text-blue-600 tabular-nums">{total}</span>
       </div>
     </div>

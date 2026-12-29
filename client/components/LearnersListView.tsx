@@ -1,32 +1,7 @@
+import { Btn, IconBtn, plural, SearchBox, Segmented, table } from '@/components/admin/kit';
+import { cn } from '@/lib/utils';
 import { useState, useMemo } from 'react';
-import {
-  ScanFace,
-  Search,
-  UserPlus,
-  X,
-  Users,
-  Phone,
-  Calendar,
-  Loader2,
-  Trash2,
-  Plus,
-  Filter,
-  ChevronDown,
-  User,
-  CheckCircle2,
-  AlertCircle,
-  Hash,
-  ChevronRight,
-  Download,
-  Edit,
-  Archive,
-  CheckSquare,
-  Square,
-  Check,
-  ArrowRight,
-  AlertTriangle,
-  ClipboardList
-} from 'lucide-react';
+import { ScanFace, UserPlus, X, Users, Phone, Loader2, Trash2, Filter, User, Hash, ChevronRight, Download, Edit, Archive, CheckSquare, Check, ArrowRight, AlertTriangle, ClipboardList } from 'lucide-react';
 import { Learner } from '@/types/school';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -55,7 +30,7 @@ interface LearnersListViewProps {
 const GenderBadge = ({ gender }: { gender?: 'male' | 'female' }) => {
   if (!gender) {
     return (
-      <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium">
+      <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-medium">
         Not set
       </span>
     );
@@ -78,7 +53,7 @@ const GenderBadge = ({ gender }: { gender?: 'male' | 'female' }) => {
 const AgeBadge = ({ age }: { age: number }) => {
   let color = 'bg-green-100 text-green-700';
   if (age >= 18) color = 'bg-blue-100 text-blue-700';
-  if (age >= 20) color = 'bg-purple-100 text-purple-700';
+  if (age >= 20) color = 'bg-blue-100 text-blue-700';
   
   return (
     <span className={`px-2 py-1 ${color} rounded-full text-xs font-medium whitespace-nowrap`}>
@@ -122,12 +97,12 @@ const ConfirmationModal = ({
           <h3 className="text-lg font-semibold">{title}</h3>
         </div>
         
-        <p className="text-gray-600 mb-6">{message}</p>
+        <p className="text-slate-600 mb-6">{message}</p>
         
         <div className="flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            className="flex-1 py-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
           >
             Cancel
           </button>
@@ -169,7 +144,6 @@ export const LearnersListView = ({
 }: LearnersListViewProps) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [genderFilter, setGenderFilter] = useState<'all' | 'male' | 'female'>('all');
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [expandedLearnerId, setExpandedLearnerId] = useState<string | null>(null);
   
   // Selection state
@@ -311,7 +285,7 @@ export const LearnersListView = ({
         <div className="flex min-h-full items-center justify-center p-4">
           <div className="bg-white rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-4">
             <Loader2 className="animate-spin text-blue-600" size={32} />
-            <p className="text-sm text-gray-600">Loading learners...</p>
+            <p className="text-sm text-slate-600">Loading learners...</p>
           </div>
         </div>
       </div>
@@ -327,238 +301,41 @@ export const LearnersListView = ({
         <div className="relative bg-white rounded-2xl w-full max-w-6xl shadow-2xl flex flex-col max-h-[98vh] sm:max-h-[90vh] animate-in fade-in zoom-in duration-200">
           
           {/* ===== HEADER ===== */}
-          <div className="p-4 sm:p-6 border-b border-gray-200 flex-shrink-0">
-            <div className="flex items-start justify-between gap-2">
+          <div className="flex-shrink-0 space-y-4 border-b border-slate-100 p-4 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
               <div className="min-w-0 flex-1">
-                <h2 className="text-lg sm:text-2xl font-bold text-gray-900 truncate pr-2">
-                  {className}
-                </h2>
-                <div className="flex flex-wrap items-center gap-2 mt-1">
-                  <p className="text-xs sm:text-sm text-gray-600 whitespace-nowrap">
-                    <Users size={14} className="inline mr-1" />
-                    {learners.length} {learners.length === 1 ? 'learner' : 'learners'}
-                  </p>
-                  
-                  {/* Gender Stats - Compact on mobile */}
-                  <div className="flex flex-wrap items-center gap-1">
-                    {genderStats.boys > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full text-xs">
-                        <span className="w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
-                        {genderStats.boys}
-                      </span>
-                    )}
-                    {genderStats.girls > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-pink-50 text-pink-700 rounded-full text-xs">
-                        <span className="w-1.5 h-1.5 bg-pink-500 rounded-full"></span>
-                        {genderStats.girls}
-                      </span>
-                    )}
-                    {genderStats.unspecified > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full text-xs">
-                        <AlertCircle size={10} />
-                        {genderStats.unspecified}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Selection indicator */}
-                  {selectionMode && selectedLearners.length > 0 && (
-                    <span className="text-xs text-blue-600 font-medium ml-2">
-                      {selectedLearners.length} selected
-                    </span>
-                  )}
-                </div>
+                <h2 className="truncate text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">{className}</h2>
+                <p className="mt-0.5 text-[13px] text-slate-500">
+                  {plural(learners.length, 'learner')}, {genderStats.boys} boys and {genderStats.girls} girls
+                  {genderStats.unspecified > 0 && <span className="text-amber-700">, {genderStats.unspecified} without a gender</span>}
+                </p>
               </div>
-              
-              {/* Action Buttons */}
-              <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-                {/* Selection Mode Toggle */}
-                <button
-                  onClick={toggleSelectionMode}
-                  className={`inline-flex items-center justify-center p-2 rounded-lg transition-all ${
-                    selectionMode 
-                      ? 'bg-blue-100 text-blue-700' 
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                  title={selectionMode ? 'Exit selection mode' : 'Select multiple'}
-                >
-                  {selectionMode ? <CheckSquare size={18} /> : <Square size={18} />}
-                </button>
-
-                {/* Download PDF Button */}
-                {onEnrolFaces && (
-                  <button
-                    onClick={onEnrolFaces}
-                    className="inline-flex items-center justify-center p-2 sm:px-4 sm:py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                    title="Faces"
-                    aria-label="Faces"
-                  >
-                    <ScanFace size={18} className="sm:mr-2" />
-                    <span className="hidden sm:inline">Faces</span>
-                  </button>
-                )}
-
-                {onDownloadPDF && (
-                  <button
-                    onClick={onDownloadPDF}
-                    className="inline-flex items-center justify-center p-2 sm:px-4 sm:py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-                    title="Download PDF"
-                  >
-                    <Download size={18} className="sm:mr-2" />
-                    <span className="hidden sm:inline">Download PDF</span>
-                  </button>
-                )}
-                
-                <button
-                  onClick={onAddLearner}
-                  className="inline-flex items-center justify-center p-2 sm:px-4 sm:py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                  title="Add learner"
-                >
-                  <UserPlus size={18} className="sm:mr-2" />
-                  <span className="hidden sm:inline">Add Learner</span>
-                </button>
-                
-                <button
-                  onClick={onClose}
-                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                  title="Close"
-                >
-                  <X size={18} className="text-gray-600" />
-                </button>
+              <IconBtn label="Close" onClick={onClose} className="order-2 -mr-2 sm:order-3"><X size={20} /></IconBtn>
+              <div className="order-3 flex w-full flex-wrap gap-2 sm:order-2 sm:w-auto">
+                <Btn onClick={toggleSelectionMode} aria-pressed={selectionMode}>{selectionMode ? 'Stop selecting' : <><CheckSquare size={16} /> Select</>}</Btn>
+                {onEnrolFaces && <Btn onClick={onEnrolFaces}><ScanFace size={16} /> Faces</Btn>}
+                {onDownloadPDF && <Btn onClick={onDownloadPDF}><Download size={16} /> PDF</Btn>}
+                <Btn tone="primary" onClick={onAddLearner}><UserPlus size={16} /> Add learner</Btn>
               </div>
             </div>
 
-            {/* Selection Mode Bar */}
-            {selectionMode && selectedLearners.length > 0 && (
-              <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                  <div className="flex items-center gap-2">
-                    <Check className="text-blue-600" size={18} />
-                    <span className="text-sm font-medium text-blue-700">
-                      {selectedLearners.length} learner{selectedLearners.length !== 1 ? 's' : ''} selected
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {onBulkTransfer && (
-                      <button
-                        onClick={handleBulkTransfer}
-                        className="px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 text-sm font-medium flex items-center gap-1.5 transition-colors"
-                      >
-                        <ArrowRight size={14} />
-                        Transfer
-                      </button>
-                    )}
-                    {onBulkArchive && (
-                      <button
-                        onClick={handleBulkArchive}
-                        className="px-3 py-1.5 bg-yellow-100 text-yellow-700 rounded-lg hover:bg-yellow-200 text-sm font-medium flex items-center gap-1.5 transition-colors"
-                      >
-                        <Archive size={14} />
-                        Archive
-                      </button>
-                    )}
-                    {onBulkDelete && (
-                      <button
-                        onClick={handleBulkPermanentDelete}
-                        className="px-3 py-1.5 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 text-sm font-medium flex items-center gap-1.5 transition-colors"
-                      >
-                        <Trash2 size={14} />
-                        Delete
-                      </button>
-                    )}
-                    <button
-                      onClick={clearSelection}
-                      className="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
+            {selectionMode && (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-blue-50 px-4 py-3">
+                <p className="min-w-0 flex-1 basis-32 text-sm font-semibold text-blue-900">{selectedLearners.length ? `${plural(selectedLearners.length, 'learner')} selected` : 'Tick the learners you want'}</p>
+                {selectedLearners.length > 0 && (
+                  <>
+                    {onBulkTransfer && <Btn size="sm" onClick={handleBulkTransfer}><ArrowRight size={14} /> Transfer</Btn>}
+                    {onBulkArchive && <Btn size="sm" onClick={handleBulkArchive}><Archive size={14} /> Archive</Btn>}
+                    {onBulkDelete && <Btn size="sm" tone="danger" onClick={handleBulkPermanentDelete}><Trash2 size={14} /> Delete</Btn>}
+                    <Btn size="sm" tone="ghost" onClick={clearSelection}>Clear</Btn>
+                  </>
+                )}
               </div>
             )}
 
-            {/* Search and Filter Bar */}
-            <div className="mt-4 space-y-3">
-              {/* Search */}
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                <input
-                  type="text"
-                  placeholder={isMobile ? "Search name, ID, or phone..." : "Search by name, ID, guardian, phone, or sponsor..."}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                />
-              </div>
-
-              {/* Mobile Filter Toggle */}
-              {isMobile && (
-                <button
-                  onClick={() => setShowMobileFilters(!showMobileFilters)}
-                  className="w-full flex items-center justify-between p-2.5 bg-gray-50 rounded-lg border border-gray-200"
-                >
-                  <div className="flex items-center gap-2">
-                    <Filter size={16} className="text-gray-500" />
-                    <span className="text-sm font-medium text-gray-700">
-                      {genderFilter !== 'all' ? `Filter: ${genderFilter}` : 'Filter by gender'}
-                    </span>
-                  </div>
-                  <ChevronDown 
-                    size={16} 
-                    className={`text-gray-500 transition-transform ${showMobileFilters ? 'rotate-180' : ''}`} 
-                  />
-                </button>
-              )}
-
-              {/* Gender Filter Pills */}
-              <div className={`flex items-center gap-2 ${isMobile && !showMobileFilters ? 'hidden' : 'flex flex-wrap'}`}>
-                <span className="text-xs font-medium text-gray-500">Gender:</span>
-                <button
-                  onClick={() => setGenderFilter('all')}
-                  className={`
-                    px-3 py-1.5 rounded-full text-xs font-medium transition-colors
-                    ${genderFilter === 'all'
-                      ? 'bg-gray-900 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }
-                  `}
-                >
-                  All
-                </button>
-                <button
-                  onClick={() => setGenderFilter('male')}
-                  className={`
-                    px-3 py-1.5 rounded-full text-xs font-medium transition-colors
-                    ${genderFilter === 'male'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
-                    }
-                  `}
-                >
-                  Male
-                </button>
-                <button
-                  onClick={() => setGenderFilter('female')}
-                  className={`
-                    px-3 py-1.5 rounded-full text-xs font-medium transition-colors
-                    ${genderFilter === 'female'
-                      ? 'bg-pink-600 text-white'
-                      : 'bg-pink-50 text-pink-700 hover:bg-pink-100'
-                    }
-                  `}
-                >
-                  Female
-                </button>
-                
-                {(searchTerm || genderFilter !== 'all') && (
-                  <button
-                    onClick={clearFilters}
-                    className="text-xs text-gray-500 hover:text-gray-700 underline ml-auto"
-                  >
-                    Clear all
-                  </button>
-                )}
-              </div>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <SearchBox value={searchTerm} onChange={setSearchTerm} placeholder="Name, ID, guardian, phone or sponsor" className="flex-1" />
+              <Segmented<typeof genderFilter> label="Gender" value={genderFilter} onChange={setGenderFilter} options={[{ value: 'all', label: 'All', count: learners.length }, { value: 'male', label: 'Boys', count: genderStats.boys }, { value: 'female', label: 'Girls', count: genderStats.girls }]} />
             </div>
           </div>
 
@@ -566,13 +343,13 @@ export const LearnersListView = ({
           <div className="flex-1 overflow-y-auto p-3 sm:p-6">
             {filteredLearners.length === 0 ? (
               <div className="text-center py-8 sm:py-12">
-                <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 bg-gray-100 rounded-full mb-3 sm:mb-4">
-                  <Users className="text-gray-400" size={isMobile ? 24 : 32} />
+                <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 bg-slate-100 rounded-full mb-3 sm:mb-4">
+                  <Users className="text-slate-400" size={isMobile ? 24 : 32} />
                 </div>
                 <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-2">
                   {searchTerm || genderFilter !== 'all' ? 'No learners found' : 'No learners in this class'}
                 </h3>
-                <p className="text-sm text-gray-600 mb-4">
+                <p className="text-sm text-slate-600 mb-4">
                   {searchTerm || genderFilter !== 'all' 
                     ? 'Try adjusting your search or filters' 
                     : 'Add learners to get started'}
@@ -581,14 +358,14 @@ export const LearnersListView = ({
                   {(searchTerm || genderFilter !== 'all') && (
                     <button
                       onClick={clearFilters}
-                      className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm"
+                      className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 text-sm"
                     >
                       Clear Filters
                     </button>
                   )}
                   <button
                     onClick={onAddLearner}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 text-sm"
                   >
                     <UserPlus size={16} />
                     Add Learner
@@ -607,7 +384,7 @@ export const LearnersListView = ({
                         <div
                           key={learner.id}
                           className={`bg-white rounded-xl border overflow-hidden ${
-                            isSelected ? 'border-blue-500 bg-blue-50/30' : 'border-gray-200'
+                            isSelected ? 'border-blue-500 bg-blue-50/30' : 'border-slate-200'
                           }`}
                         >
                           {/* Selection checkbox for mobile */}
@@ -618,7 +395,7 @@ export const LearnersListView = ({
                                 className={`w-5 h-5 rounded border flex items-center justify-center ${
                                   isSelected 
                                     ? 'bg-blue-600 border-blue-600 text-white' 
-                                    : 'bg-white border-gray-300'
+                                    : 'bg-white border-slate-200'
                                 }`}
                               >
                                 {isSelected && <Check size={14} />}
@@ -637,18 +414,18 @@ export const LearnersListView = ({
                                   <p className="font-medium text-gray-900 text-sm truncate">
                                     {learner.fullName || learner.name || 'N/A'}
                                   </p>
-                                  <p className="text-xs text-gray-500">
+                                  <p className="text-xs text-slate-500">
                                     ID: {learner.studentId}
                                   </p>
                                 </div>
                               </div>
                               <button
                                 onClick={() => setExpandedLearnerId(expandedLearnerId === learner.id ? null : learner.id)}
-                                className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+                                className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"
                               >
                                 <ChevronRight 
                                   size={16} 
-                                  className={`text-gray-500 transition-transform ${expandedLearnerId === learner.id ? 'rotate-90' : ''}`} 
+                                  className={`text-slate-500 transition-transform ${expandedLearnerId === learner.id ? 'rotate-90' : ''}`} 
                                 />
                               </button>
                             </div>
@@ -662,23 +439,23 @@ export const LearnersListView = ({
 
                           {/* Expanded Details */}
                           {expandedLearnerId === learner.id && (
-                            <div className="px-3 pb-3 pt-1 ml-10 border-t border-gray-100">
+                            <div className="px-3 pb-3 pt-1 ml-10 border-t border-slate-100">
                               <div className="space-y-2">
                                 <div className="flex items-center gap-2">
-                                  <Phone size={14} className="text-gray-400" />
-                                  <span className="text-sm text-gray-700">
+                                  <Phone size={14} className="text-slate-400" />
+                                  <span className="text-sm text-slate-700">
                                     {learner.guardianPhone || learner.parentPhone || 'N/A'}
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <User size={14} className="text-gray-400" />
-                                  <span className="text-sm text-gray-700">
+                                  <User size={14} className="text-slate-400" />
+                                  <span className="text-sm text-slate-700">
                                     Guardian: {learner.guardian || 'N/A'}
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <Hash size={14} className="text-gray-400" />
-                                  <span className="text-sm text-gray-700">
+                                  <Hash size={14} className="text-slate-400" />
+                                  <span className="text-sm text-slate-700">
                                     Sponsor: {learner.sponsor || 'N/A'}
                                   </span>
                                 </div>
@@ -697,7 +474,7 @@ export const LearnersListView = ({
                                   {onSba && (learner.classType === 'form' || !learner.classType) && (
                                     <button
                                       onClick={() => onSba(learner)}
-                                      className="flex-1 py-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors text-sm font-medium flex items-center justify-center gap-1"
+                                      className="flex-1 py-2 text-blue-700 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors text-sm font-medium flex items-center justify-center gap-1"
                                     >
                                       <ClipboardList size={14} />
                                       SBA
@@ -728,138 +505,38 @@ export const LearnersListView = ({
                     })}
                   </div>
                 ) : (
-                  /* Tablet/Desktop View - Grid Layout */
-                  <div className="space-y-2">
-                    {/* Header */}
-                    <div className="grid grid-cols-12 gap-3 px-4 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200">
-                      {selectionMode && <div className="col-span-1">Select</div>}
-                      <div className={selectionMode ? "col-span-3" : "col-span-4"}>Learner</div>
-                      <div className="col-span-1">Gender</div>
-                      <div className="col-span-1">Age</div>
-                      <div className="col-span-2">Guardian</div>
-                      <div className="col-span-2">Contact</div>
-                      <div className="col-span-1">Sponsor</div>
-                      <div className="col-span-1 text-right">Actions</div>
-                    </div>
-                    
-                    {/* Rows */}
-                    {filteredLearners.map((learner) => {
-                      const isSelected = selectedLearners.includes(learner.id);
-                      
-                      return (
-                        <div
-                          key={learner.id}
-                          className={`grid grid-cols-12 gap-3 px-4 py-3 rounded-xl border transition-all duration-150 items-center ${
-                            isSelected 
-                              ? 'bg-blue-50 border-blue-200' 
-                              : 'bg-white border-gray-100 hover:border-gray-200 hover:bg-gray-50/50'
-                          }`}
-                        >
-                          {/* Selection Checkbox */}
-                          {selectionMode && (
-                            <div className="col-span-1">
-                              <button
-                                onClick={() => toggleSelectLearner(learner.id)}
-                                className={`w-5 h-5 rounded border flex items-center justify-center ${
-                                  isSelected 
-                                    ? 'bg-blue-600 border-blue-600 text-white' 
-                                    : 'bg-white border-gray-300 hover:border-blue-500'
-                                }`}
-                              >
-                                {isSelected && <Check size={14} />}
-                              </button>
-                            </div>
-                          )}
-
-                          {/* Learner Info */}
-                          <div className={selectionMode ? "col-span-3" : "col-span-4"}>
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-8 h-8 bg-gradient-to-br from-blue-50 to-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
-                                <User size={14} className="text-blue-600" />
-                              </div>
-                              <div className="min-w-0">
-                                <p className="font-medium text-gray-900 text-sm truncate">
-                                  {learner.fullName || learner.name || 'N/A'}
-                                </p>
-                                <p className="text-xs text-gray-500 truncate">
-                                  ID: {learner.studentId}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Gender */}
-                          <div className="col-span-1">
-                            <GenderBadge gender={learner.gender} />
-                          </div>
-
-                          {/* Age */}
-                          <div className="col-span-1">
-                            <AgeBadge age={learner.age} />
-                          </div>
-
-                          {/* Guardian */}
-                          <div className="col-span-2 truncate" title={learner.guardian}>
-                            <span className="text-sm text-gray-700">
-                              {learner.guardian || 'N/A'}
-                            </span>
-                          </div>
-
-                          {/* Contact */}
-                          <div className="col-span-2 flex items-center gap-2 min-w-0">
-                            <Phone size={14} className="text-gray-400 flex-shrink-0" />
-                            <span className="text-sm text-gray-700 truncate">
-                              {learner.guardianPhone || learner.parentPhone || 'N/A'}
-                            </span>
-                          </div>
-
-                          {/* Sponsor */}
-                          <div className="col-span-1 truncate" title={learner.sponsor}>
-                            <span className="text-sm text-gray-600">
-                              {learner.sponsor || '-'}
-                            </span>
-                          </div>
-
-                          {/* Actions */}
-                          <div className="col-span-1 flex items-center justify-end gap-1">
-                            {onEditLearner && (
-                              <button
-                                onClick={() => onEditLearner(learner)}
-                                className="p-1.5 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
-                                title="Edit learner"
-                              >
-                                <Edit size={16} />
-                              </button>
-                            )}
-                            {onSba && (learner.classType === 'form' || !learner.classType) && (
-                              <button
-                                onClick={() => onSba(learner)}
-                                className="p-1.5 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors"
-                                title="SBA: marks from previous school / transfer record"
-                              >
-                                <ClipboardList size={16} />
-                              </button>
-                            )}
-                            <button
-                              onClick={() => handleRemoveClick(learner)}
-                              className="p-1.5 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 rounded-lg transition-colors"
-                              title="Archive learner"
-                            >
-                              <Archive size={16} />
-                            </button>
-                            {onHardDeleteLearner && (
-                              <button
-                                onClick={() => handleHardDeleteClick(learner)}
-                                className="p-1.5 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
-                                title="Permanently delete"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
+                  /* Tablets and computers: a table */
+                  <div className="-mx-3 -mt-3 overflow-x-auto sm:-mx-6 sm:-mt-6">
+                    <table className={table.table}>
+                      <thead className={table.head}><tr>
+                        {selectionMode && <th className={cn(table.th, 'w-10')}><span className="sr-only">Select</span></th>}
+                        <th className={table.th}>Learner</th><th className={table.th}>Gender</th><th className={table.th}>Age</th><th className={table.th}>Guardian</th><th className={cn(table.th, 'hidden lg:table-cell')}>Sponsor</th><th className={table.th}><span className="sr-only">Actions</span></th>
+                      </tr></thead>
+                      <tbody className={table.body}>
+                        {filteredLearners.map((learner) => {
+                          const isSelected = selectedLearners.includes(learner.id);
+                          const name = learner.fullName || learner.name || 'N/A';
+                          return (
+                            <tr key={learner.id} className={cn(table.row, isSelected && 'bg-blue-50/60')}>
+                              {selectionMode && <td className={table.td}><input type="checkbox" aria-label={`Select ${name}`} checked={isSelected} onChange={() => toggleSelectLearner(learner.id)} className="h-4 w-4 rounded accent-blue-600" /></td>}
+                              <td className={table.td}><span className="block font-semibold text-slate-900">{name}</span><span className="block text-[13px] text-slate-500">{learner.studentId}</span></td>
+                              <td className={table.td}>{learner.gender === 'male' ? 'Boy' : learner.gender === 'female' ? 'Girl' : <span className="text-amber-700">Not set</span>}</td>
+                              <td className={cn(table.td, 'tabular-nums')}>{learner.age ?? '—'}</td>
+                              <td className={table.td}><span className="block">{learner.guardian || '—'}</span><span className="block text-[13px] text-slate-500">{learner.guardianPhone || learner.parentPhone || <span className="text-amber-700">No phone number</span>}</span></td>
+                              <td className={cn(table.td, 'hidden lg:table-cell')}>{learner.sponsor || '—'}</td>
+                              <td className={cn(table.td, 'py-1.5')}>
+                                <div className="flex justify-end">
+                                  {onSba && (learner.classType === 'form' || !learner.classType) && <IconBtn label="SBA: marks from previous school / transfer record" onClick={() => onSba(learner)}><ClipboardList size={17} /></IconBtn>}
+                                  {onEditLearner && <IconBtn label="Edit learner" onClick={() => onEditLearner(learner)}><Edit size={17} /></IconBtn>}
+                                  <IconBtn label="Archive learner" onClick={() => handleRemoveClick(learner)}><Archive size={17} /></IconBtn>
+                                  {onHardDeleteLearner && <IconBtn label="Permanently delete" danger onClick={() => handleHardDeleteClick(learner)}><Trash2 size={17} /></IconBtn>}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </div>
@@ -867,33 +544,9 @@ export const LearnersListView = ({
           </div>
 
           {/* ===== FOOTER ===== */}
-          <div className="p-3 sm:p-6 border-t border-gray-200 bg-gray-50/50 flex-shrink-0">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="text-xs sm:text-sm text-gray-600">
-                Showing {filteredLearners.length} of {learners.length} learners
-                {(searchTerm || genderFilter !== 'all') && (
-                  <span className="text-gray-500">
-                    {' '}(filtered)
-                  </span>
-                )}
-              </div>
-              
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={onClose}
-                  className="flex-1 sm:flex-none px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm"
-                >
-                  Close
-                </button>
-                <button
-                  onClick={onAddLearner}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
-                >
-                  <UserPlus size={16} />
-                  <span>Add Learner</span>
-                </button>
-              </div>
-            </div>
+          <div className="flex flex-shrink-0 items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:px-6">
+            <p className="text-[13px] text-slate-500">{filteredLearners.length} of {plural(learners.length, 'learner')}</p>
+            <Btn onClick={onClose}>Close</Btn>
           </div>
         </div>
       </div>

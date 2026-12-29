@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft, CheckCircle2, Copy, Download, FileText, Lock, Rocket, Save, Trash2, Undo2, Unlock, Wand2, XCircle,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useInvalidateBuilder, useVersions } from '@/hooks/useTimetableBuilder';
 import { invalidateTimetableCaches } from '@/hooks/useTimetable';
@@ -22,7 +22,7 @@ import { Btn, Card, Notice, errText, fmtDate, fmtYMD, useBuilder } from './share
 import type { SolverProgress, SolverRun } from '@/services/timetableGenerator/runSolver';
 
 const STATUS = {
-  draft: { label: 'Draft', cls: 'bg-gray-100 text-gray-700' },
+  draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-700' },
   published: { label: 'Published — teachers see this', cls: 'bg-green-100 text-green-800' },
   archived: { label: 'Replaced', cls: 'bg-amber-100 text-amber-800' },
 } as const;
@@ -37,17 +37,17 @@ export function VersionsPanel({ openId, onOpen }: { openId: string | null; onOpe
   return (
     <Card title={`Timetables · ${formatTermLabel(term, year)}`}>
       {versionsQ.isLoading ? (
-        <p className="text-sm text-gray-500">Loading…</p>
+        <p className="text-sm text-slate-500">Loading…</p>
       ) : list.length === 0 ? (
-        <p className="text-sm text-gray-500">None yet. Generate one in the Generate tab.</p>
+        <p className="text-sm text-slate-500">None yet. Generate one in the Generate tab.</p>
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-slate-100">
           {list.map(v => (
             <li key={v.id}>
-              <button type="button" onClick={() => onOpen(v.id)} className="flex w-full flex-col gap-1 py-3 text-left hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between sm:px-2">
+              <button type="button" onClick={() => onOpen(v.id)} className="flex w-full flex-col gap-1 py-3 text-left hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:px-2">
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-gray-900">{v.name}</span>
-                  <span className="block text-xs text-gray-500">
+                  <span className="block text-xs text-slate-500">
                     {v.createdByName} · {fmtDate(v.updatedAt ?? v.createdAt)}
                     {v.stats && ` · ${v.lessons.length} lessons`}
                     {v.unplaced.length > 0 && ` · ${v.unplaced.length} not placed`}
@@ -273,7 +273,7 @@ function VersionEditor({ id, onClose, onOpen }: { id: string; onClose: () => voi
     });
 
   if (loadErr) return <div className="space-y-3"><Btn onClick={onClose}><ArrowLeft size={14} /> All timetables</Btn><Notice tone="error">{loadErr}</Notice></div>;
-  if (!v) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (!v) return <p className="text-sm text-slate-500">Loading…</p>;
 
   const sel = selected !== null ? lessons[selected] : null;
 
@@ -288,11 +288,11 @@ function VersionEditor({ id, onClose, onOpen }: { id: string; onClose: () => voi
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
             {editable ? (
-              <input aria-label="Timetable name" value={name} onChange={e => { setName(e.target.value); setDirty(true); }} className="w-full max-w-md rounded-lg border border-gray-300 px-2 py-1.5 text-lg font-semibold" />
+              <input aria-label="Timetable name" value={name} onChange={e => { setName(e.target.value); setDirty(true); }} className="w-full max-w-md rounded-xl border border-slate-200 px-2 py-1.5 text-lg font-semibold" />
             ) : (
               <h2 className="text-lg font-semibold text-gray-900">{v.name}</h2>
             )}
-            <p className="mt-1 text-xs text-gray-600">
+            <p className="mt-1 text-xs text-slate-600">
               {formatTermLabel(v.term, v.year)} · {lessons.length} lessons
               {v.stats && ` · ${v.stats.placedRequired} of ${v.stats.required} required lessons placed`}
               {v.publishedByName && ` · published by ${v.publishedByName}${v.effectiveFrom ? ` from ${fmtYMD(v.effectiveFrom)}` : ''}`}
@@ -309,7 +309,7 @@ function VersionEditor({ id, onClose, onOpen }: { id: string; onClose: () => voi
         </div>
 
         {confirm && (
-          <div className="mt-3 rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm">
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
             {confirm === 'publish' && <p>Publish <b>{name}</b>? From today it becomes the timetable of every teacher and class for {formatTermLabel(v.term, v.year)}, replacing the one in use. Registers already taken stay as they are.</p>}
             {confirm === 'withdraw' && <p>Withdraw the published timetable? From today teachers will have no timetable for {formatTermLabel(v.term, v.year)} until another is published.</p>}
             {confirm === 'delete' && <p>Delete the draft <b>{v.name}</b>? This cannot be undone.</p>}
@@ -324,13 +324,13 @@ function VersionEditor({ id, onClose, onOpen }: { id: string; onClose: () => voi
 
         {progress && (
           <div className="mt-3 space-y-2" aria-live="polite">
-            <div className="h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${Math.max(3, Math.round(progress.fraction * 100))}%` }} /></div>
+            <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${Math.max(3, Math.round(progress.fraction * 100))}%` }} /></div>
             <Btn variant="danger" onClick={() => run?.cancel()}>Cancel</Btn>
           </div>
         )}
         {msg && <div className="mt-3"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
         {isAdmin && editable && (v.unplaced.length > 0 || problems.length > 0) && (
-          <p className="mt-2 text-xs text-gray-500">Publishing is possible once every lesson has a place and there are no clashes.</p>
+          <p className="mt-2 text-xs text-slate-500">Publishing is possible once every lesson has a place and there are no clashes.</p>
         )}
       </Card>
 
@@ -355,13 +355,13 @@ function VersionEditor({ id, onClose, onOpen }: { id: string; onClose: () => voi
       <Card
         title={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-gray-300 p-0.5" role="tablist" aria-label="View by">
+            <div className="inline-flex rounded-xl border border-slate-200 p-0.5" role="tablist" aria-label="View by">
               {(['class', 'teacher', 'room'] as View[]).map(x => (
                 <button key={x} role="tab" aria-selected={view === x} onClick={() => { setView(x); setSelected(null); setWho(''); }} disabled={x === 'room' && !P.rooms.length}
-                  className={`rounded-md px-3 py-1 text-sm capitalize disabled:opacity-40 ${view === x ? 'bg-blue-600 text-white' : 'text-gray-700'}`}>{x}</button>
+                  className={`rounded-md px-3 py-1 text-sm capitalize disabled:opacity-40 ${view === x ? 'bg-blue-600 text-white' : 'text-slate-700'}`}>{x}</button>
               ))}
             </div>
-            <select aria-label={`Choose a ${view}`} value={current} onChange={e => { setWho(e.target.value); setSelected(null); }} className="min-h-[36px] max-w-[14rem] rounded-lg border border-gray-300 px-2 text-sm font-normal">
+            <select aria-label={`Choose a ${view}`} value={current} onChange={e => { setWho(e.target.value); setSelected(null); }} className="min-h-[36px] max-w-[14rem] rounded-xl border border-slate-200 px-2 text-sm font-normal">
               {options.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
             </select>
           </div>
@@ -375,7 +375,7 @@ function VersionEditor({ id, onClose, onOpen }: { id: string; onClose: () => voi
         }
       >
         {editable && view === 'class' && (
-          <p className="mb-2 text-xs text-gray-600">
+          <p className="mb-2 text-xs text-slate-600">
             {sel
               ? <>Moving <b>{slots[sel.slotId]?.subject}</b>: pick a green place, or a lesson marked “Swap”. Places that would clash are not offered (hover to see why).</>
               : 'Tap a lesson to move it, swap it or lock it in place.'}
@@ -396,16 +396,16 @@ function VersionEditor({ id, onClose, onOpen }: { id: string; onClose: () => voi
           </div>
         )}
         {view === 'teacher' && (
-          <p className="mt-2 text-xs text-gray-600">{visible.reduce((n, { l }) => n + l.size, 0)} periods a week.</p>
+          <p className="mt-2 text-xs text-slate-600">{visible.reduce((n, { l }) => n + l.size, 0)} periods a week.</p>
         )}
       </Card>
 
       {v.notes.length > 0 && (
-        <Card title={<span className="inline-flex items-center gap-1.5"><CheckCircle2 size={15} className="text-gray-400" /> Preferences not fully met ({v.notes.length})</span>}>
-          <ul className="max-h-60 list-disc space-y-0.5 overflow-y-auto pl-5 text-sm text-gray-700">{v.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+        <Card title={<span className="inline-flex items-center gap-1.5"><CheckCircle2 size={15} className="text-slate-400" /> Preferences not fully met ({v.notes.length})</span>}>
+          <ul className="max-h-60 list-disc space-y-0.5 overflow-y-auto pl-5 text-sm text-slate-700">{v.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
         </Card>
       )}
-      <p className="text-xs text-gray-500">{term === v.term && year === v.year ? '' : `This timetable is for ${formatTermLabel(v.term, v.year)}.`}</p>
+      <p className="text-xs text-slate-500">{term === v.term && year === v.year ? '' : `This timetable is for ${formatTermLabel(v.term, v.year)}.`}</p>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // @/components/fleet/LogTab.tsx — the journey log, in the order of the paper log book.
 import { Fragment, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Download, Printer } from 'lucide-react';
+import { AlertTriangle, Download, Printer } from '@/components/icons';
 import { recordTrip, type Actor } from '@/services/fleetService';
 import { buildLog, currentReading, sheetRows, todayIso } from '@/services/fleetPlan';
 import { downloadLogBookCsv, printLogBook } from '@/services/fleetExport';
@@ -34,7 +34,7 @@ export function LogTab({ asset, trips, fuels, services, role, actor }: {
     <div className="space-y-4">
       {role === 'officer' && (
         <form
-          className="bg-white border border-gray-200 rounded-xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          className="bg-white border border-slate-200 rounded-2xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={e => { e.preventDefault(); save.mutate(); }}
         >
           <Field label="Date"><input type="date" className={inputCls} value={f.date} onChange={set('date')} /></Field>
@@ -67,9 +67,9 @@ export function LogTab({ asset, trips, fuels, services, role, actor }: {
       </div>
       <ErrorLine message={note} />
 
-      <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs text-gray-600">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-600">
             <tr>
               <th className="text-left p-2">Date</th><th className="text-left p-2">{genset ? 'Reason' : 'Purpose'}</th>
               {!genset && <th className="text-left p-2">From</th>}{!genset && <th className="text-left p-2">To</th>}
@@ -79,7 +79,7 @@ export function LogTab({ asset, trips, fuels, services, role, actor }: {
             </tr>
           </thead>
           <tbody>
-            {log.length === 0 && <tr><td colSpan={10} className="p-4 text-center text-gray-600">No {genset ? 'runs' : 'journeys'} recorded yet.</td></tr>}
+            {log.length === 0 && <tr><td colSpan={10} className="p-4 text-center text-slate-600">No {genset ? 'runs' : 'journeys'} recorded yet.</td></tr>}
             {log.map(t => (
               <Fragment key={t.id}>
                 {t.gap > 0 && (
@@ -90,14 +90,14 @@ export function LogTab({ asset, trips, fuels, services, role, actor }: {
                     </td>
                   </tr>
                 )}
-                <tr key={t.id} className={`border-t border-gray-100 ${t.voided ? 'line-through text-gray-400' : ''}`}>
+                <tr key={t.id} className={`border-t border-slate-100 ${t.voided ? 'line-through text-slate-400' : ''}`}>
                   <td className="p-2 whitespace-nowrap">{fmtDay(t.date)}</td><td className="p-2">{t.purpose}</td>
                   {!genset && <td className="p-2">{t.from}</td>}{!genset && <td className="p-2">{t.to}</td>}
                   <td className="p-2">{t.driver}</td><td className="p-2">{t.authorisedBy}</td>
                   <td className="p-2 text-right">{t.start}</td><td className="p-2 text-right">{t.finish}</td><td className="p-2 text-right font-medium">{t.distance}</td>
                   {role === 'admin' && (
                     <td className="p-2 no-underline">
-                      {t.voided ? <span className="text-xs text-gray-500 no-underline">Void: {t.voidReason}</span> : <VoidControl line="trip" id={t.id} assetId={asset.id} actor={actor} />}
+                      {t.voided ? <span className="text-xs text-slate-500 no-underline">Void: {t.voidReason}</span> : <VoidControl line="trip" id={t.id} assetId={asset.id} actor={actor} />}
                     </td>
                   )}
                 </tr>

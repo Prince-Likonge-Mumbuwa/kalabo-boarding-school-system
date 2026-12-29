@@ -12,7 +12,7 @@
 
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarRange, ClipboardCheck, ListChecks, Loader2, RefreshCw, Table2, Wand2 } from 'lucide-react';
+import { CalendarRange, ClipboardCheck, ListChecks, Loader2, RefreshCw, Table2, Wand2 } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { useGeneratorInputs, useInvalidateBuilder } from '@/hooks/useTimetableBuilder';
 import { formatTermLabel, getCurrentAcademicTerm, getNextAcademicTerm, type TermName } from '@/utils/academicTerm';
@@ -56,30 +56,29 @@ export default function TimetableBuilder() {
   const actor = useMemo(() => ({ uid: user?.uid ?? '', name: user?.fullName ?? 'Admin' }), [user]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-700"><CalendarRange size={14} /> School timetable</p>
           <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Timetable generator</h1>
-          <p className="text-sm text-gray-600">Built from the HoDs' allocations. Teachers receive the published timetable; they no longer submit their own.</p>
+          <p className="text-sm text-slate-600">Built from the HoDs' allocations. Teachers receive the published timetable; they no longer submit their own.</p>
         </div>
         <div className="flex items-center gap-2">
           <select
             aria-label="Term"
             value={termKey}
             onChange={e => { setTermKey(e.target.value); setTab(tab === 'timetables' ? 'timetables' : tab, null); }}
-            className="min-h-[40px] rounded-lg border border-gray-300 bg-white px-2 text-sm"
+            className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-2 text-sm"
           >
             {terms.map(t => <option key={`${t.term}|${t.year}`} value={`${t.term}|${t.year}`}>{formatTermLabel(t.term, t.year)}</option>)}
           </select>
-          <button type="button" onClick={invalidate} aria-label="Refresh" className="min-h-[40px] rounded-lg border border-gray-300 bg-white px-2.5 text-gray-600 hover:bg-gray-50">
+          <button type="button" onClick={invalidate} aria-label="Refresh" className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-2.5 text-slate-600 hover:bg-slate-50">
             <RefreshCw size={16} />
           </button>
         </div>
       </div>
 
       <div className="overflow-x-auto">
-        <div className="inline-flex min-w-max gap-1 rounded-xl border border-gray-200 bg-white p-1" role="tablist" aria-label="Timetable generator">
+        <div className="inline-flex min-w-max gap-1 rounded-2xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Timetable generator">
           {TABS.map(t => {
             const Icon = t.icon;
             return (
@@ -88,7 +87,7 @@ export default function TimetableBuilder() {
                 role="tab"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium ${tab === t.id ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}
+                className={`flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium ${tab === t.id ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
               >
                 <Icon size={15} /> {t.label}
               </button>
@@ -98,7 +97,7 @@ export default function TimetableBuilder() {
       </div>
 
       {inputsQ.isLoading ? (
-        <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 size={16} className="animate-spin" /> Loading classes, allocations and the curriculum…</p>
+        <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading classes, allocations and the curriculum…</p>
       ) : inputsQ.error || !inputsQ.data ? (
         <Notice tone="error">Could not load: {(inputsQ.error as Error)?.message ?? 'unknown error'}</Notice>
       ) : (

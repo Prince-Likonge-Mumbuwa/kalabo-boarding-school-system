@@ -8,7 +8,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { BedDouble, Loader2, Save } from 'lucide-react';
+import { BedDouble, Loader2, Save } from '@/components/icons';
 import { listHostels, loadBoardingLearners, saveBoardingChanges, type BoardingChange } from '@/services/hostelService';
 import { chooseHostel, hostelOccupancy, type Boarding, type BoardingLearner, type Hostel, type HostelUse } from '@/services/boardingPlan';
 
@@ -40,9 +40,9 @@ export function ClassBoardingList({ classId }: { classId: string }) {
   const use = useWithDraft(hostels, all, draft);
   const rows = useMemo(() => all.filter(l => l.classId === classId).sort((a, b) => a.fullName.localeCompare(b.fullName)), [all, classId]);
 
-  if (hq.isLoading || lq.isLoading) return <p className="flex items-center gap-2 text-sm text-gray-600"><Loader2 size={14} className="animate-spin" /> Loading learners…</p>;
+  if (hq.isLoading || lq.isLoading) return <p className="flex items-center gap-2 text-sm text-slate-600"><Loader2 size={14} className="animate-spin" /> Loading learners…</p>;
   if (hq.error || lq.error) return <p className="text-sm text-red-700">{((hq.error || lq.error) as Error).message}</p>;
-  if (!rows.length) return <p className="text-sm text-gray-600">No active learners in this class.</p>;
+  if (!rows.length) return <p className="text-sm text-slate-600">No active learners in this class.</p>;
 
   const current = (l: BoardingLearner) => draft[l.id] ?? { boarding: l.boarding ?? null, hostelId: l.hostelId ?? null };
   const changed = Object.keys(draft).filter(id => {
@@ -85,24 +85,24 @@ export function ClassBoardingList({ classId }: { classId: string }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
         <span>
           {rows.filter(l => current(l).boarding === 'boarder').length} boarders · {rows.filter(l => current(l).boarding === 'day').length} day scholars
           {notSet ? ` · ${notSet} not set` : ''}
         </span>
         {notSet > 0 && (
           <>
-            <span className="text-gray-400">|</span>
+            <span className="text-slate-400">|</span>
             <span>Set the {notSet} not set as:</span>
-            <button type="button" onClick={() => setAll('day')} className="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50">Day scholars</button>
-            <button type="button" onClick={() => setAll('boarder')} className="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50">Boarders</button>
+            <button type="button" onClick={() => setAll('day')} className="rounded border border-slate-200 px-2 py-0.5 hover:bg-slate-50">Day scholars</button>
+            <button type="button" onClick={() => setAll('boarder')} className="rounded border border-slate-200 px-2 py-0.5 hover:bg-slate-50">Boarders</button>
           </>
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left text-xs text-gray-600">
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="bg-slate-50 text-left text-xs text-slate-600">
             <tr><th className="px-3 py-2">Learner</th><th className="px-3 py-2">Boarding</th><th className="px-3 py-2">Hostel</th></tr>
           </thead>
           <tbody>
@@ -111,20 +111,20 @@ export function ClassBoardingList({ classId }: { classId: string }) {
               const isChanged = changed.includes(l.id);
               const options = hostels.filter(h => (!l.gender || h.gender === l.gender) && (h.isActive || h.id === c.hostelId));
               return (
-                <tr key={l.id} className={`border-t border-gray-100 ${isChanged ? 'bg-amber-50/50' : ''}`}>
+                <tr key={l.id} className={`border-t border-slate-100 ${isChanged ? 'bg-amber-50/50' : ''}`}>
                   <td className="px-3 py-1.5">
                     <div className="font-medium text-gray-900">{l.fullName}</div>
-                    <div className="text-xs text-gray-500">{l.studentId || ''}{l.gender ? ` · ${l.gender === 'male' ? 'M' : 'F'}` : ''}</div>
+                    <div className="text-xs text-slate-500">{l.studentId || ''}{l.gender ? ` · ${l.gender === 'male' ? 'M' : 'F'}` : ''}</div>
                   </td>
                   <td className="px-3 py-1.5">
-                    <div className="inline-flex rounded-lg border border-gray-300 p-0.5" role="group" aria-label={`Boarding for ${l.fullName}`}>
+                    <div className="inline-flex rounded-xl border border-slate-200 p-0.5" role="group" aria-label={`Boarding for ${l.fullName}`}>
                       {(['boarder', 'day'] as const).map(b => (
                         <button
                           key={b}
                           type="button"
                           aria-pressed={c.boarding === b}
                           onClick={() => setBoarding(l, b)}
-                          className={`rounded-md px-2.5 py-1 text-xs ${c.boarding === b ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
+                          className={`rounded-md px-2.5 py-1 text-xs ${c.boarding === b ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
                         >
                           {b === 'boarder' ? 'Boarder' : 'Day'}
                         </button>
@@ -138,7 +138,7 @@ export function ClassBoardingList({ classId }: { classId: string }) {
                         aria-label={`Hostel for ${l.fullName}`}
                         value={c.hostelId ?? ''}
                         onChange={e => setDraft(prev => ({ ...prev, [l.id]: { boarding: 'boarder', hostelId: e.target.value || null } }))}
-                        className="rounded border border-gray-300 px-2 py-1 text-xs"
+                        className="rounded border border-slate-200 px-2 py-1 text-xs"
                       >
                         <option value="">No hostel yet</option>
                         {options.map(h => {
@@ -147,7 +147,7 @@ export function ClassBoardingList({ classId }: { classId: string }) {
                           return <option key={h.id} value={h.id} disabled={full}>{h.name} ({u.used}/{h.beds}){full ? ' full' : ''}</option>;
                         })}
                       </select>
-                    ) : <span className="text-xs text-gray-400">—</span>}
+                    ) : <span className="text-xs text-slate-400">—</span>}
                   </td>
                 </tr>
               );
@@ -157,7 +157,7 @@ export function ClassBoardingList({ classId }: { classId: string }) {
       </div>
 
       {hostels.length === 0 && (
-        <p className="flex items-center gap-1.5 text-xs text-gray-600"><BedDouble size={14} /> No hostels yet: boarders can be marked now and given a hostel once the admin creates hostels.</p>
+        <p className="flex items-center gap-1.5 text-xs text-slate-600"><BedDouble size={14} /> No hostels yet: boarders can be marked now and given a hostel once the admin creates hostels.</p>
       )}
 
       <div className="flex items-center gap-3">
@@ -165,11 +165,11 @@ export function ClassBoardingList({ classId }: { classId: string }) {
           type="button"
           onClick={save}
           disabled={saving || changed.length === 0}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Save {changed.length || ''} change{changed.length === 1 ? '' : 's'}
         </button>
-        {changed.length > 0 && <button type="button" onClick={() => setDraft({})} className="text-sm text-gray-600 underline">Undo changes</button>}
+        {changed.length > 0 && <button type="button" onClick={() => setDraft({})} className="text-sm text-slate-600 underline">Undo changes</button>}
       </div>
     </div>
   );
@@ -184,9 +184,9 @@ export function ClassBoardingDialog({ open, onClose, classId, className }: { ope
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
             <h3 className="text-lg font-semibold text-gray-900">Boarding · {className}</h3>
-            <p className="text-sm text-gray-600">Mark each learner as a boarder or day scholar. Boarders are given the hostel with the most free beds; you can change it.</p>
+            <p className="text-sm text-slate-600">Mark each learner as a boarder or day scholar. Boarders are given the hostel with the most free beds; you can change it.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-gray-500 hover:bg-gray-100">✕</button>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-slate-500 hover:bg-slate-100">✕</button>
         </div>
         <ClassBoardingList classId={classId} />
       </div>

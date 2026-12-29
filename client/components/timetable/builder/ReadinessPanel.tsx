@@ -3,7 +3,7 @@
 // subjects still have no teacher. Admins also choose the HoDs who may
 // generate timetables (Timetablers).
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Clock, Users } from 'lucide-react';
+import { CheckCircle2, Clock, Users } from '@/components/icons';
 import { Switch } from '@/components/ui/switch';
 import { useHods } from '@/hooks/useDepartments';
 import { useSignoffs, useTimetablers, useInvalidateBuilder } from '@/hooks/useTimetableBuilder';
@@ -69,14 +69,14 @@ export function ReadinessPanel({ onOpenCurriculum }: { onOpenCurriculum: () => v
       {msg && <Notice tone={msg.ok ? 'ok' : 'error'}>{msg.text}</Notice>}
 
       <Card title={`Allocations by department · ${formatTermLabel(term, year)}`}>
-        <p className="mb-3 text-xs text-gray-600">
+        <p className="mb-3 text-xs text-slate-600">
           Each HoD marks their department's teacher allocations complete in My Department → Allocations.
           {isAdmin && ' An admin can do it for a department (for example one without a HoD).'}
         </p>
         {r.departments.length === 0 ? (
-          <p className="text-sm text-gray-500">No department subjects are in the curriculum yet.</p>
+          <p className="text-sm text-slate-500">No department subjects are in the curriculum yet.</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-slate-100">
             {r.departments.map(d => (
               <li key={d.department} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
@@ -84,7 +84,7 @@ export function ReadinessPanel({ onOpenCurriculum }: { onOpenCurriculum: () => v
                     {d.signoff ? <CheckCircle2 size={15} className="text-green-600" /> : <Clock size={15} className="text-amber-600" />}
                     {d.department}
                   </p>
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-slate-600">
                     {d.allocations} class subject{d.allocations === 1 ? '' : 's'}
                     {d.vacant > 0 && (
                       <>
@@ -119,9 +119,9 @@ export function ReadinessPanel({ onOpenCurriculum }: { onOpenCurriculum: () => v
       <Card title="Subjects per level" actions={<Btn onClick={onOpenCurriculum}>Open curriculum</Btn>}>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {r.levels.map(l => (
-            <li key={l.key} className={`rounded-lg border px-3 py-2 text-sm ${l.subjectCount ? 'border-gray-200' : 'border-amber-300 bg-amber-50'}`}>
+            <li key={l.key} className={`rounded-lg border px-3 py-2 text-sm ${l.subjectCount ? 'border-slate-200' : 'border-amber-300 bg-amber-50'}`}>
               <span className="font-semibold text-gray-900">{l.label}</span>
-              <span className="block text-xs text-gray-600">{l.classCount} class{l.classCount === 1 ? '' : 'es'} · {l.subjectCount ? `${l.subjectCount} subjects` : 'subjects not set'}</span>
+              <span className="block text-xs text-slate-600">{l.classCount} class{l.classCount === 1 ? '' : 'es'} · {l.subjectCount ? `${l.subjectCount} subjects` : 'subjects not set'}</span>
             </li>
           ))}
         </ul>
@@ -147,17 +147,17 @@ function TimetablersCard() {
 
   return (
     <Card title={<span className="inline-flex items-center gap-1.5"><Users size={15} /> HoDs who may generate timetables</span>}>
-      <p className="mb-3 text-xs text-gray-600">They can set up the curriculum and make drafts. Only an admin publishes, changes or withdraws the school timetable.</p>
+      <p className="mb-3 text-xs text-slate-600">They can set up the curriculum and make drafts. Only an admin publishes, changes or withdraws the school timetable.</p>
       {err && <div className="mb-2"><Notice tone="error">{err}</Notice></div>}
       {hods.length === 0 ? (
-        <p className="text-sm text-gray-500">No Heads of Department yet (Teacher Management).</p>
+        <p className="text-sm text-slate-500">No Heads of Department yet (Teacher Management).</p>
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-slate-100">
           {hods.map(h => (
             <li key={h.teacherId} className="flex items-center justify-between gap-3 py-2">
               <label htmlFor={`tt-${h.teacherId}`} className="min-w-0 text-sm">
                 <span className="block truncate font-medium text-gray-900">{h.teacherName}</span>
-                <span className="block text-xs text-gray-500">HoD · {h.department}</span>
+                <span className="block text-xs text-slate-500">HoD · {h.department}</span>
               </label>
               <Switch
                 id={`tt-${h.teacherId}`}

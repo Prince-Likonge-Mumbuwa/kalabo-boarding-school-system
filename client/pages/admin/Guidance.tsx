@@ -8,7 +8,7 @@ export default function AdminGuidance() {
   const { user } = useAuth();
   return (
     <DashboardLayout activeTab="guidance">
-      <div className="p-3 sm:p-6 lg:p-8 max-w-7xl">
+      <div className="mx-auto w-full max-w-[1360px]">
         {user && <GuidanceWorkspace user={{ uid: user.uid, name: user.fullName || 'Admin', isAdmin: true }} />}
       </div>
     </DashboardLayout>

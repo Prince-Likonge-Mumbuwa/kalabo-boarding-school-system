@@ -15,7 +15,7 @@
 
 import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Loader2, type LucideIcon } from 'lucide-react';
+import { Loader2, type LucideIcon } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { EmbeddedContext } from './embedded';
 
@@ -108,7 +108,7 @@ export function TabbedWorkspace({ navId, title, description, tabs, actions }: Ta
           <div className="px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div className="min-w-0 rise">
               <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">{title}</h1>
-              {description && <p className="text-sm text-gray-600 mt-0.5 max-w-3xl">{description}</p>}
+              {description && <p className="text-sm text-gray-600 mt-0.5 max-w-5xl">{description}</p>}
             </div>
             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
           </div>

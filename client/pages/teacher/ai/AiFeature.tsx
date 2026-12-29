@@ -21,13 +21,15 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { documentPath } from '@/components/ai/efileNav';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowDown, ArrowLeft, BookOpenCheck, FastForward, Pencil, CalendarClock, CheckCircle2, FolderOpen, Info, Loader2, RotateCcw, Sparkles, Square, Users } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowLeft, BookOpenCheck, FastForward, Pencil, CalendarClock, CheckCircle2, FolderOpen, Info, Loader2, RotateCcw, Sparkles, Square, Users } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { AiGate } from '@/components/ai/AiGate';
 import { featureBySlug, isCbcKind, type AiFeatureInfo, type AiField } from '@/components/ai/aiFeatures';
 import {
   ActivityChecklist, CriteriaField, LessonOfField, PRESETS, SectionsBuilder, TopicChecklist, TopicPicker, readSections, sectionsProblem, sectionsToValues,
 } from '@/components/ai/CurriculumFields';
+import { LetterheadSwitch } from '@/components/ai/LetterheadSwitch';
+import { type Letterhead, letterheadFor, setUsualLetterhead, useUsualLetterhead } from '@/lib/letterhead';
 import { DocumentActions, DocumentPaper, headerFrom, type DocumentPaperHandle } from '@/components/ai/DocumentPaper';
 import { GenerationStage, GenerationSteps, useRevealText } from '@/components/ai/GenerationStage';
 import { holdWriting, skipDrawings } from '@/components/ai/figures/drawAnimation';
@@ -170,6 +172,14 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
   // Follow the writing down the page, until the teacher scrolls up to read (then "Jump to writing").
   const { following, resume } = useFollowWriting(viewWriting && phase !== 'searching' && !!shown, output);
 
+  // The letterhead: chosen on the form, and changeable on the finished document (kept with it in the eFile).
+  const usualHead = useUsualLetterhead();
+  const changeLetterhead = (letterhead: Letterhead) => {
+    setUsualLetterhead(letterhead);
+    setSentInputs((x) => ({ ...x, letterhead }));
+    if (savedId) teacherAi.efileSetLetterhead(savedId, letterhead).then(() => queryClient.invalidateQueries({ queryKey: ['efile'] })).catch(() => {});
+  };
+
   // The form folds away while the document is written (a summary line instead), so the document has the page.
   const [formOpen, setFormOpen] = useState(true);
 
@@ -192,6 +202,7 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
       level: chosenClass.level,
       className: chosenClass.className,
       ...(user?.fullName ? { teacherName: user.fullName } : {}),
+      letterhead: letterheadFor(undefined, true, usualHead),
       ...(counts.data ? { learners: String(counts.data.total), boys: String(counts.data.boys), girls: String(counts.data.girls) } : {}),
     };
     if (inputs.weekEnding && /^\d{4}-\d{2}-\d{2}$/.test(inputs.weekEnding)) inputs.weekEnding = longDate(inputs.weekEnding);
@@ -379,6 +390,11 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
           </div>
         </Card>
 
+        <Card>
+          <CardTitle step={3} title="Letterhead" hint="Printed at the top of the document. You can change it afterwards." />
+          <LetterheadSwitch value={usualHead ?? undefined} onChange={setUsualLetterhead} disabled={busy} />
+        </Card>
+
         <div className="space-y-3">
           {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-inset ring-red-200">{error}</p>}
           {busy ? (
@@ -402,7 +418,7 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
           <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-white/60 px-6 py-12 text-center">
             <span className={cn('mb-4 flex h-14 w-14 items-center justify-center rounded-2xl', feature.tone.icon)}><feature.icon size={26} /></span>
             <h2 className="text-base font-semibold text-gray-900">Your {feature.label.toLowerCase()} will appear here</h2>
-            <p className="mt-1.5 max-w-sm text-sm text-gray-600">On school letterhead, with your class, learners and term filled in, ready to print or download for Word.</p>
+            <p className="mt-1.5 max-w-sm text-sm text-gray-600">On the letterhead you choose, with your class, learners and term filled in, ready to print or download for Word.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">{feature.outputs.map((o) => <Pill key={o}>{o}</Pill>)}</div>
           </div>
         ) : (
@@ -442,6 +458,7 @@ function Generator({ feature, session }: { feature: AiFeatureInfo; session: Teac
                 <p className="hidden text-xs text-gray-500 sm:block">The question paper and the {keyName(parts.key).toLowerCase()} print and download as separate files.</p>
               )}
             </div>
+            {!writing && content && <LetterheadSwitch small value={sentInputs.letterhead} onChange={changeLetterhead} />}
             {notice && (
               <p role="status" className="flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" /><span>{notice}</span>
@@ -482,7 +499,7 @@ export default function AiFeature() {
         <div className="flex items-start gap-4">
           <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl', feature.tone.icon)}><Icon size={24} /></span>
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">{feature.label}</h1>
+            <h1 className="page-title">{feature.label}</h1>
             <p className="mt-1 text-sm text-gray-600 sm:text-base">{feature.description}</p>
           </div>
         </div>

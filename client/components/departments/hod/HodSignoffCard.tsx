@@ -2,7 +2,7 @@
 // complete for a term. The timetable can be generated once every
 // department has done so.
 import { useState } from 'react';
-import { CalendarRange, CheckCircle2, Loader2 } from 'lucide-react';
+import { CalendarRange, CheckCircle2, Loader2 } from '@/components/icons';
 import { useAuth } from '@/hooks/useAuth';
 import { useSignoffs, useInvalidateBuilder } from '@/hooks/useTimetableBuilder';
 import { reopenAllocations, signOffAllocations } from '@/services/timetableGenerator/service';

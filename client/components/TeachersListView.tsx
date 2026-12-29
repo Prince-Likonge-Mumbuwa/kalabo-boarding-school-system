@@ -7,7 +7,7 @@ import {
   X,
   Users,
   Loader2
-} from 'lucide-react';
+} from '@/components/icons';
 import { Teacher } from '@/types/school';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -60,34 +60,34 @@ export const TeachersListView = ({
         <div className="relative bg-white rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[95vh] sm:max-h-[80vh] animate-in fade-in zoom-in duration-200">
           
           {/* ===== HEADER - Compact on mobile ===== */}
-          <div className="p-4 sm:p-6 border-b border-gray-200 flex-shrink-0">
+          <div className="p-4 sm:p-6 border-b border-slate-200 flex-shrink-0">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">
                   {className}
                 </h2>
-                <p className="text-sm text-gray-600 mt-0.5 sm:mt-1">
+                <p className="text-sm text-slate-600 mt-0.5 sm:mt-1">
                   {teachers.length} teacher{teachers.length !== 1 ? 's' : ''}
                 </p>
               </div>
               <button
                 onClick={onClose}
-                className="p-2.5 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0"
+                className="p-2.5 hover:bg-slate-100 rounded-lg transition-colors flex-shrink-0"
                 title="Close"
               >
-                <X size={18} className="text-gray-600" />
+                <X size={18} className="text-slate-600" />
               </button>
             </div>
 
             {/* Search Bar */}
             <div className="relative mt-4">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
               <input
                 type="text"
                 placeholder={isMobile ? "Search teachers..." : "Search teachers by name, email, or department..."}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
               />
             </div>
             
@@ -109,13 +109,13 @@ export const TeachersListView = ({
           <div className="flex-1 overflow-y-auto p-4 sm:p-6">
             {filteredTeachers.length === 0 ? (
               <div className="text-center py-12">
-                <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
-                  <Users className="text-gray-400" size={32} />
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-slate-100 rounded-full mb-4">
+                  <Users className="text-slate-400" size={32} />
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
                   {searchTerm ? 'No teachers found' : 'No teachers assigned'}
                 </h3>
-                <p className="text-gray-600 text-sm sm:text-base">
+                <p className="text-slate-600 text-sm sm:text-base">
                   {searchTerm 
                     ? 'Try a different search term' 
                     : 'No teachers are currently assigned to this class'}
@@ -126,17 +126,17 @@ export const TeachersListView = ({
                 {filteredTeachers.map((teacher) => (
                   <div
                     key={teacher.id}
-                    className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition-all hover:border-gray-300"
+                    className="bg-white border border-slate-200 rounded-2xl p-4 hover:shadow-md transition-all hover:border-slate-200"
                   >
                     <div className="flex items-start gap-3 mb-3">
                       <div className="w-12 h-12 bg-gradient-to-br from-purple-50 to-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
-                        <Users size={20} className="text-purple-600" />
+                        <Users size={20} className="text-blue-700" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <h3 className="font-bold text-gray-900 text-base sm:text-lg truncate">
                           {teacher.name}
                         </h3>
-                        <p className="text-xs sm:text-sm text-gray-600 truncate">
+                        <p className="text-xs sm:text-sm text-slate-600 truncate">
                           {teacher.department || 'General'}
                         </p>
                       </div>
@@ -144,22 +144,22 @@ export const TeachersListView = ({
 
                     <div className="space-y-2.5">
                       <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
-                        <Mail size={14} className="text-gray-400 flex-shrink-0" />
-                        <span className="text-gray-700 truncate">{teacher.email}</span>
+                        <Mail size={14} className="text-slate-400 flex-shrink-0" />
+                        <span className="text-slate-700 truncate">{teacher.email}</span>
                       </div>
                       
                       {teacher.phone && (
                         <div className="flex items-center gap-2 text-xs sm:text-sm">
-                          <Phone size={14} className="text-gray-400 flex-shrink-0" />
-                          <span className="text-gray-700 truncate">{teacher.phone}</span>
+                          <Phone size={14} className="text-slate-400 flex-shrink-0" />
+                          <span className="text-slate-700 truncate">{teacher.phone}</span>
                         </div>
                       )}
                       
                       {teacher.subjects && teacher.subjects.length > 0 && (
-                        <div className="mt-3 pt-2 border-t border-gray-100">
+                        <div className="mt-3 pt-2 border-t border-slate-100">
                           <div className="flex items-center gap-2 mb-2">
-                            <BookOpen size={14} className="text-gray-400" />
-                            <span className="text-xs font-medium text-gray-700">Subjects</span>
+                            <BookOpen size={14} className="text-slate-400" />
+                            <span className="text-xs font-medium text-slate-700">Subjects</span>
                           </div>
                           <div className="flex flex-wrap gap-1">
                             {teacher.subjects.slice(0, isMobile ? 3 : 4).map((subject, idx) => (
@@ -171,7 +171,7 @@ export const TeachersListView = ({
                               </span>
                             ))}
                             {teacher.subjects.length > (isMobile ? 3 : 4) && (
-                              <span className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-lg">
+                              <span className="px-2 py-1 bg-slate-100 text-slate-600 text-xs rounded-lg">
                                 +{teacher.subjects.length - (isMobile ? 3 : 4)}
                               </span>
                             )}
@@ -186,15 +186,15 @@ export const TeachersListView = ({
           </div>
 
           {/* ===== FOOTER - Simple, responsive ===== */}
-          <div className="p-4 sm:p-6 border-t border-gray-200 bg-gray-50/50 flex-shrink-0">
+          <div className="p-4 sm:p-6 border-t border-slate-200 bg-slate-50/50 flex-shrink-0">
             <div className="flex items-center justify-between gap-4">
-              <p className="text-xs sm:text-sm text-gray-600 truncate">
+              <p className="text-xs sm:text-sm text-slate-600 truncate">
                 {filteredTeachers.length} of {teachers.length} teachers
                 {searchTerm && ` matching "${searchTerm}"`}
               </p>
               <button
                 onClick={onClose}
-                className="px-3 sm:px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 text-sm sm:text-base transition-colors"
+                className="px-3 sm:px-4 py-2 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 text-sm sm:text-base transition-colors"
               >
                 Close
               </button>

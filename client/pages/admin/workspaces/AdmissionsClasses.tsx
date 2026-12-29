@@ -12,7 +12,7 @@
 // the same admissions view without the admin-only parts.
 
 import { lazy } from 'react';
-import { BedDouble, BookOpen, UserPlus } from 'lucide-react';
+import { BedDouble, BookOpen, UserPlus } from '@/components/icons';
 import { TabbedWorkspace, type WorkspaceTab } from '@/components/workspace/TabbedWorkspace';
 import { AdmissionsWorkspace } from '@/components/admissions/AdmissionsWorkspace';
 import { useAuth } from '@/hooks/useAuth';

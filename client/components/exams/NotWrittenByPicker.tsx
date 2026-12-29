@@ -5,7 +5,7 @@
 // offered in Results Entry, never counts as missing, and report cards use
 // the other tests.
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from '@/components/icons';
 import { compareLevels, levelKeyOf, levelLabel } from '@/services/timetableGenerator/problem';
 
 export interface PickerClass {
@@ -53,28 +53,28 @@ export function NotWrittenByPicker({
   const names = classes.filter(c => selected.has(c.id)).map(c => c.name);
 
   return (
-    <div className="col-span-full rounded-lg border border-dashed border-gray-300 bg-gray-50/60 p-3">
+    <div className="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-3">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium text-gray-700"
+        className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium text-slate-700"
       >
         <span className="flex items-center gap-1.5">
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           Classes that do not write this test
         </span>
-        <span className={value.length ? 'font-semibold text-amber-700' : 'text-gray-400'}>
+        <span className={value.length ? 'font-semibold text-amber-700' : 'text-slate-400'}>
           {value.length ? `${value.length} class${value.length === 1 ? '' : 'es'}` : 'All classes write it'}
         </span>
       </button>
 
       {open && (
         <div className="mt-3 space-y-3">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-slate-500">
             For these classes the {testLabel} is not offered in Results Entry, never counts as missing, and their report cards use the other tests.
           </p>
-          {levels.length === 0 && <p className="text-xs text-gray-400">No classes found.</p>}
+          {levels.length === 0 && <p className="text-xs text-slate-400">No classes found.</p>}
           {levels.map(l => {
             const ids = l.classes.map(c => c.id);
             const all = ids.every(id => selected.has(id));
@@ -84,7 +84,7 @@ export function NotWrittenByPicker({
                   type="button"
                   aria-pressed={all}
                   onClick={() => toggleLevel(ids, all)}
-                  className={`min-h-[30px] rounded-full border px-2.5 text-xs font-semibold ${all ? 'border-amber-600 bg-amber-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100'}`}
+                  className={`min-h-[30px] rounded-full border px-2.5 text-xs font-semibold ${all ? 'border-amber-600 bg-amber-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}
                 >
                   All {l.label}
                 </button>
@@ -94,7 +94,7 @@ export function NotWrittenByPicker({
                     type="button"
                     aria-pressed={selected.has(c.id)}
                     onClick={() => toggle(c.id)}
-                    className={`min-h-[30px] rounded-full border px-2.5 text-xs ${selected.has(c.id) ? 'border-amber-500 bg-amber-100 text-amber-900' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-100'}`}
+                    className={`min-h-[30px] rounded-full border px-2.5 text-xs ${selected.has(c.id) ? 'border-amber-500 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'}`}
                   >
                     {c.name}
                   </button>
@@ -104,7 +104,7 @@ export function NotWrittenByPicker({
           })}
           {value.length > 0 && (
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-gray-600">Reason (shown to teachers)</span>
+              <span className="mb-1 block text-xs font-medium text-slate-600">Reason (shown to teachers)</span>
               <input
                 type="text"
                 value={reason}
@@ -112,7 +112,7 @@ export function NotWrittenByPicker({
                 onChange={e => onReasonChange(e.target.value)}
                 placeholder="e.g. ECZ final examinations"
                 aria-label={`Why ${names.join(', ')} do not write the ${testLabel}`}
-                className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm"
               />
             </label>
           )}

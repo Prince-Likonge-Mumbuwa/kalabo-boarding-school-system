@@ -1,5 +1,5 @@
 // @/pages/teacher/Transport.tsx — the log books, for the transport officer (a teacher the admin chose).
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { FleetWorkspace } from '@/components/fleet/FleetWorkspace';
 import { useAuth } from '@/hooks/useAuth';

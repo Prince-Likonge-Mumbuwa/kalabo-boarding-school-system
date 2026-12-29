@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { ConfirmationModal } from '@/components/ConfirmationModal';
-import { AlertCircle, ArrowLeft, CheckCircle, Loader2, Search } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle, Loader2, Search } from '@/components/icons';
 import { getCurrentAcademicTerm, formatTermLabel, type TermName } from '@/utils/academicTerm';
 import {
   runTimetableDataCheck,
@@ -72,22 +72,22 @@ export default function TimetableDataCheck() {
 
   return (
     <DashboardLayout activeTab="attendance-timetable">
-      <div className="p-3 sm:p-6 lg:p-8 space-y-5 max-w-5xl">
+      <div className="mx-auto w-full max-w-[1360px] space-y-5 sm:space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Link to="/dashboard/admin/attendance-overview" className="text-xs text-blue-600 inline-flex items-center gap-1 mb-1">
+            <Link to="/dashboard/admin/attendance-overview" className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700">
               <ArrowLeft size={12} /> Attendance
             </Link>
-            <h1 className="text-2xl font-bold text-gray-900">Timetable data check</h1>
-            <p className="text-sm text-gray-600">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-gray-900 sm:text-[28px]">Timetable data check</h1>
+            <p className="text-sm text-slate-600">
               Finds timetable records saved by older versions of the app. Checking only reads; each fix asks first.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <select value={term} onChange={e => setTerm(e.target.value as TermName)} className="border border-gray-300 rounded-lg px-2 py-2 text-sm">
+            <select value={term} onChange={e => setTerm(e.target.value as TermName)} className="border border-slate-200 rounded-xl px-2 py-2 text-sm">
               {TERMS.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
-            <input type="number" value={year} onChange={e => setYear(parseInt(e.target.value) || cur.year)} className="border border-gray-300 rounded-lg px-2 py-2 text-sm w-24" />
+            <input type="number" value={year} onChange={e => setYear(parseInt(e.target.value) || cur.year)} className="border border-slate-200 rounded-xl px-2 py-2 text-sm w-24" />
             <button onClick={check} disabled={running} className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium disabled:opacity-50">
               {running ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />} Run check
             </button>
@@ -99,7 +99,7 @@ export default function TimetableDataCheck() {
 
         {report && (
           <>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-600">
               {formatTermLabel(report.term, report.year)}: {report.checkedRows} timetable record(s) checked.
             </p>
 
@@ -191,14 +191,14 @@ function Section({
             {ok ? <CheckCircle size={16} className="text-green-600" /> : <AlertCircle size={16} className="text-amber-600" />}
             {title}
           </div>
-          <p className="text-xs text-gray-600 mt-0.5">{detail}</p>
+          <p className="text-xs text-slate-600 mt-0.5">{detail}</p>
         </div>
         {!ok && fixLabel && onFix && (
           <button onClick={onFix} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs whitespace-nowrap">{fixLabel}</button>
         )}
       </div>
       {!ok && items.length > 0 && (
-        <ul className="mt-2 ml-5 list-disc text-xs text-gray-700">
+        <ul className="mt-2 ml-5 list-disc text-xs text-slate-700">
           {items.slice(0, 25).map((it, i) => <li key={i}>{it}</li>)}
           {items.length > 25 && <li>…and {items.length - 25} more</li>}
         </ul>

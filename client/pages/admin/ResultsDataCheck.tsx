@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { ConfirmationModal } from '@/components/ConfirmationModal';
-import { AlertCircle, CheckCircle, Loader2, Search, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, Search, ShieldCheck, ArrowLeft } from '@/components/icons';
 import { getCurrentAcademicTerm, formatTermLabel, type TermName } from '@/utils/academicTerm';
 import { resultsService } from '@/services/resultsService';
 import {
@@ -106,22 +106,22 @@ export default function ResultsDataCheck() {
 
   return (
     <DashboardLayout activeTab="results-sba">
-      <div className="p-3 sm:p-6 lg:p-8 space-y-5 max-w-5xl">
+      <div className="mx-auto w-full max-w-[1360px] space-y-5 sm:space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Link to="/dashboard/admin/results-monitor" className="text-xs text-blue-600 inline-flex items-center gap-1 mb-1">
+            <Link to="/dashboard/admin/results-monitor" className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700">
               <ArrowLeft size={12} /> Results &amp; SBA
             </Link>
-            <h1 className="text-2xl font-bold text-gray-900">Results data check</h1>
-            <p className="text-sm text-gray-600">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-gray-900 sm:text-[28px]">Results data check</h1>
+            <p className="text-sm text-slate-600">
               Finds records that make screens disagree. Checking only reads; each fix asks first.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <select value={term} onChange={e => setTerm(e.target.value as TermName)} className="border border-gray-300 rounded-lg px-2 py-2 text-sm">
+            <select value={term} onChange={e => setTerm(e.target.value as TermName)} className="border border-slate-200 rounded-xl px-2 py-2 text-sm">
               {TERMS.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
-            <input type="number" value={year} onChange={e => setYear(parseInt(e.target.value) || cur.year)} className="border border-gray-300 rounded-lg px-2 py-2 text-sm w-24" />
+            <input type="number" value={year} onChange={e => setYear(parseInt(e.target.value) || cur.year)} className="border border-slate-200 rounded-xl px-2 py-2 text-sm w-24" />
             <button onClick={check} disabled={running} className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium disabled:opacity-50">
               {running ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />} Run check
             </button>
@@ -135,7 +135,7 @@ export default function ResultsDataCheck() {
 
         {report && (
           <>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-600">
               {formatTermLabel(report.term, report.year)}: {report.results.totalForTerm} result rows, {report.learners.total} learner records.
             </p>
 
@@ -194,7 +194,7 @@ export default function ResultsDataCheck() {
               detail="Saved after this term had ended — usually because the entry page used to open on Term 1. Moving is refused if marks already exist in the target term."
             >
               {report.results.wrongTerm.map(g => (
-                <div key={g.key} className="flex flex-wrap items-center justify-between gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                <div key={g.key} className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm">
                   <span>
                     {g.className} • {g.subjectId} • {EXAM[g.examType] ?? g.examType}: {g.resultIds.length} mark(s) saved during {g.savedDuring.term} {g.savedDuring.year}
                     {g.conflicts > 0 && <span className="text-red-600"> — {g.conflicts} already exist there</span>}
@@ -213,19 +213,19 @@ export default function ResultsDataCheck() {
               items={[`${report.results.offRoster.length} row(s)`]}
             />
 
-            <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-2">
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
               <div className="font-medium text-gray-900 flex items-center gap-2"><ShieldCheck size={16} /> Server-side entry checks</div>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-slate-600">
                 Slot migration: {report.engine.migrated ? 'done' : 'not run'} • Enforcement: <strong>{report.engine.enforceAuthority ? 'ON' : 'OFF'}</strong>
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-slate-500">
                 When ON, the database itself refuses marks from anyone who is not the teacher responsible for that class and subject
                 right now. Switch it on only after the updated firestore.rules are deployed and every teacher is using the updated app.
               </p>
               {!report.engine.enforceAuthority && report.engine.migrated && (
                 <div className="flex flex-wrap gap-2">
                   <button
-                    className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm"
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-sm"
                     onClick={async () => setAllTermsMissing(await countAllMissingNormalizedSubject())}
                   >
                     Check all terms (reads every result row)
@@ -292,14 +292,14 @@ function Section({
             {ok ? <CheckCircle size={16} className="text-green-600" /> : <AlertCircle size={16} className="text-amber-600" />}
             {title}
           </div>
-          <p className="text-xs text-gray-600 mt-0.5">{detail}</p>
+          <p className="text-xs text-slate-600 mt-0.5">{detail}</p>
         </div>
         {!ok && fixLabel && onFix && (
           <button onClick={onFix} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs whitespace-nowrap">{fixLabel}</button>
         )}
       </div>
       {!ok && items && items.length > 0 && (
-        <ul className="mt-2 ml-5 list-disc text-xs text-gray-700">
+        <ul className="mt-2 ml-5 list-disc text-xs text-slate-700">
           {items.slice(0, 15).map((it, i) => <li key={i}>{it}</li>)}
           {items.length > 15 && <li>…and {items.length - 15} more</li>}
         </ul>
@@ -383,20 +383,20 @@ export function SpellingsCard({ report, checking, onCheck }: { report: SpellingR
   };
 
   return (
-    <div className={`rounded-xl border p-4 ${!report ? 'bg-white border-gray-200' : ok ? 'bg-green-50/40 border-green-200' : 'bg-amber-50/40 border-amber-200'}`}>
+    <div className={`rounded-xl border p-4 ${!report ? 'bg-white border-slate-200' : ok ? 'bg-green-50/40 border-green-200' : 'bg-amber-50/40 border-amber-200'}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="font-medium text-gray-900 flex items-center gap-2">
             {report && (ok ? <CheckCircle size={16} className="text-green-600" /> : <AlertCircle size={16} className="text-amber-600" />)}
             Same subject, different spellings (all terms)
           </div>
-          <p className="text-xs text-gray-600 mt-0.5">
+          <p className="text-xs text-slate-600 mt-0.5">
             e.g. "PRINCIPLES OF ACCOUNTS" and "Priciples of Accounts" showing as two subjects, each with its own marks.
             Screens already join them; fixing saves every mark under the subject&apos;s one spelling.
           </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => onCheck()} disabled={checking || joining} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs disabled:opacity-50">
+          <button onClick={() => onCheck()} disabled={checking || joining} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs disabled:opacity-50">
             {checking ? <Loader2 size={12} className="animate-spin" /> : <Search size={12} />} {report ? 'Check again' : 'Check spellings'}
           </button>
           {report && report.groups.length > 0 && (
@@ -407,7 +407,7 @@ export function SpellingsCard({ report, checking, onCheck }: { report: SpellingR
         </div>
       </div>
 
-      <div className="mt-2 space-y-2 text-xs text-gray-700" aria-live="polite">
+      <div className="mt-2 space-y-2 text-xs text-slate-700" aria-live="polite">
         {joining && (
           <p className="flex items-center gap-2 rounded-lg bg-blue-50 border border-blue-200 px-3 py-2 text-blue-900">
             <Loader2 size={14} className="animate-spin" />

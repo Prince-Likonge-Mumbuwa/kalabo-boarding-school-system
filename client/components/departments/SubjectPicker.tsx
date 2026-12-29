@@ -2,7 +2,7 @@
 // Department → Allocations) and by admins (Teacher Management → Departments).
 import { useQuery } from '@tanstack/react-query';
 import { collection, getDocs } from 'firebase/firestore';
-import { Check } from 'lucide-react';
+import { Check } from '@/components/icons';
 import { db } from '@/lib/firebase';
 import { SUBJECT_SMS_ABBREVIATIONS, normalizeSubjectName } from '@/services/resultsService';
 import { FORM_TEACHER_SLOT } from '@/services/assignmentEngine';
@@ -50,12 +50,12 @@ export function SubjectPicker({ subjects, picked, onChange, cfg, department, loc
             aria-pressed={on}
             title={locked ? `${s} belongs to ${other}` : elsewhere ? `Now in ${other} — choosing it here moves it` : undefined}
             className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-3 py-1 text-sm disabled:cursor-not-allowed ${
-              on ? 'border-blue-600 bg-blue-600 text-white' : elsewhere ? 'border-gray-200 bg-gray-50 text-gray-400' : 'border-gray-300 bg-white text-gray-700 hover:bg-blue-50'
+              on ? 'border-blue-600 bg-blue-600 text-white' : elsewhere ? 'border-slate-200 bg-slate-50 text-slate-400' : 'border-slate-200 bg-white text-slate-700 hover:bg-blue-50'
             }`}
           >
             {on && <Check size={13} />}
             {s}
-            {elsewhere && <span className="text-[10px]">· {other}</span>}
+            {elsewhere && <span className="text-xs">· {other}</span>}
           </button>
         );
       })}

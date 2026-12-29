@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ArrowRight, Loader2, ScanFace } from 'lucide-react';
+import { ArrowRight, Loader2, ScanFace } from '@/components/icons';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/useAuth';
 import { saveFaceSwitch, useFaceSettings } from '@/hooks/useFaceRecognition';

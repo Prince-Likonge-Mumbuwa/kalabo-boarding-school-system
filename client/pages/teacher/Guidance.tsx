@@ -1,6 +1,6 @@
 // @/pages/teacher/Guidance.tsx — the guidance & counselling officer's page.
 // Only teachers the admin made guidance officers can use it.
-import { Loader2, Lock } from 'lucide-react';
+import { Loader2, Lock } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { GuidanceWorkspace } from '@/components/guidance/GuidanceWorkspace';
 import { useAuth } from '@/hooks/useAuth';

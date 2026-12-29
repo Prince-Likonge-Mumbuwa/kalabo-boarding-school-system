@@ -13,7 +13,7 @@
 // two views always agree.
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Award, BarChart3, Calendar, CalendarCheck, Loader2, RefreshCw, Shuffle, Users } from 'lucide-react';
+import { Award, BarChart3, Calendar, CalendarCheck, Loader2, RefreshCw, Shuffle, Users } from '@/components/icons';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useDepartmentConfig, useMyHodRole, useSlotsForSubjects } from '@/hooks/useDepartments';
 import { useSchoolTeachers } from '@/hooks/useSchoolTeachers';
@@ -84,7 +84,7 @@ export default function MyDepartment() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-700"><Award size={14} /> Head of Department</p>
-            <h1 className="truncate text-xl font-bold text-gray-900 sm:text-2xl">{role.department}</h1>
+            <h1 className="page-title truncate">{role.department}</h1>
             <p className="text-sm text-gray-500">{members.length} teacher{members.length === 1 ? '' : 's'} · {subjects.length} subject{subjects.length === 1 ? '' : 's'}</p>
           </div>
           {tab === 'results' && (

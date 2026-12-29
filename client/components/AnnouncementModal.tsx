@@ -3,7 +3,7 @@
 // parent to the office with a ready-made one-SMS template.
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { X, Loader2, Users, User, Search, Send, AlertTriangle, CheckCircle, MessageSquare, Building2 } from 'lucide-react';
+import { X, Loader2, Users, User, Search, Send, AlertTriangle, CheckCircle, MessageSquare, Building2 } from '@/components/icons';
 import { smsService } from '@/services/smsService';
 import { useSchoolLearners } from '@/hooks/useSchoolLearners';
 import {
@@ -168,7 +168,7 @@ export const AnnouncementModal = ({
               <CheckCircle size={32} className="text-green-600" />
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">{isSummons ? 'Summons Sent' : 'Announcement Sent'}</h2>
-            <p className="text-sm text-gray-600 mb-4">
+            <p className="text-sm text-slate-600 mb-4">
               Delivered to <strong>{result.sent}</strong> of <strong>{result.total}</strong> parents.
               {result.failed > 0 && (
                 <span className="block mt-1 text-amber-700">
@@ -178,7 +178,7 @@ export const AnnouncementModal = ({
             </p>
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium"
+              className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 text-sm font-semibold"
             >
               Close
             </button>
@@ -196,12 +196,12 @@ export const AnnouncementModal = ({
         <div className="relative bg-white rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[90vh]">
 
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
             <div>
               <h2 className="text-lg font-bold text-gray-900">Send Announcement</h2>
-              <p className="text-xs text-gray-500 mt-0.5">Send an SMS to parents</p>
+              <p className="text-xs text-slate-500 mt-0.5">Send an SMS to parents</p>
             </div>
-            <button onClick={onClose} className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg" disabled={isSending}>
+            <button onClick={onClose} className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg" disabled={isSending}>
               <X size={20} />
             </button>
           </div>
@@ -219,15 +219,15 @@ export const AnnouncementModal = ({
                   className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left ${
                     mode === 'all'
                       ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-200 hover:border-gray-300 bg-white'
+                      : 'border-slate-200 hover:border-slate-200 bg-white'
                   }`}
                 >
-                  <div className={`p-2 rounded-lg ${mode === 'all' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
+                  <div className={`p-2 rounded-lg ${mode === 'all' ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
                     <Users size={18} />
                   </div>
                   <div className="min-w-0">
                     <p className="font-semibold text-sm text-gray-900">All Parents</p>
-                    <p className="text-xs text-gray-500 truncate">Every active learner's guardian</p>
+                    <p className="text-xs text-slate-500 truncate">Every active learner's guardian</p>
                   </div>
                 </button>
 
@@ -237,15 +237,15 @@ export const AnnouncementModal = ({
                   className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left ${
                     mode === 'student'
                       ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-200 hover:border-gray-300 bg-white'
+                      : 'border-slate-200 hover:border-slate-200 bg-white'
                   }`}
                 >
-                  <div className={`p-2 rounded-lg ${mode === 'student' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
+                  <div className={`p-2 rounded-lg ${mode === 'student' ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
                     <User size={18} />
                   </div>
                   <div className="min-w-0">
                     <p className="font-semibold text-sm text-gray-900">One Parent</p>
-                    <p className="text-xs text-gray-500 truncate">Pick a specific student</p>
+                    <p className="text-xs text-slate-500 truncate">Pick a specific student</p>
                   </div>
                 </button>
               </div>
@@ -259,7 +259,7 @@ export const AnnouncementModal = ({
                   <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg">
                     <div>
                       <p className="font-medium text-sm text-gray-900">{selectedStudent.name}</p>
-                      <p className="text-xs text-gray-500">{selectedStudent.studentId}</p>
+                      <p className="text-xs text-slate-500">{selectedStudent.studentId}</p>
                     </div>
                     <button
                       onClick={() => setSelectedStudent(null)}
@@ -271,18 +271,18 @@ export const AnnouncementModal = ({
                   </div>
                 ) : (
                   <div className="relative">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       ref={searchRef}
                       type="text"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       placeholder="Type at least 2 characters..."
-                      className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                       disabled={isSending}
                     />
                     {searchResults.length > 0 && (
-                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
                         {searchResults.map((learner) => (
                           <button
                             key={learner.id}
@@ -295,12 +295,12 @@ export const AnnouncementModal = ({
                               });
                               setSearchTerm('');
                             }}
-                            className="w-full text-left px-3 py-2 hover:bg-gray-50 border-b border-gray-100 last:border-0"
+                            className="w-full text-left px-3 py-2 hover:bg-slate-50 border-b border-slate-100 last:border-0"
                           >
                             <p className="text-sm font-medium text-gray-900">
                               {learner.fullName || learner.name}
                             </p>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-slate-500">
                               {learner.studentId} • {learner.className}
                             </p>
                           </button>
@@ -308,7 +308,7 @@ export const AnnouncementModal = ({
                       </div>
                     )}
                     {searchTerm.length >= 2 && searchResults.length === 0 && (
-                      <p className="mt-2 text-xs text-gray-500">No students found</p>
+                      <p className="mt-2 text-xs text-slate-500">No students found</p>
                     )}
                   </div>
                 )}
@@ -331,15 +331,15 @@ export const AnnouncementModal = ({
                       onClick={() => { if (kind !== k) { setKind(k); setMessage(''); } }}
                       disabled={isSending}
                       className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left ${
-                        kind === k ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300 bg-white'
+                        kind === k ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-200 bg-white'
                       }`}
                     >
-                      <div className={`p-2 rounded-lg ${kind === k ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
+                      <div className={`p-2 rounded-lg ${kind === k ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
                         <Icon size={18} />
                       </div>
                       <div className="min-w-0">
                         <p className="font-semibold text-sm text-gray-900">{title}</p>
-                        <p className="text-xs text-gray-500 truncate">{sub}</p>
+                        <p className="text-xs text-slate-500 truncate">{sub}</p>
                       </div>
                     </button>
                   ))}
@@ -351,35 +351,35 @@ export const AnnouncementModal = ({
             {isSummons && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-gray-700">Date</span>
+                  <span className="mb-1 block text-xs font-medium text-slate-700">Date</span>
                   <input
                     type="date"
                     aria-label="Summons date"
                     value={summons.date}
                     onChange={e => setSummonsField('date', e.target.value)}
                     disabled={isSending}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-gray-700">Time</span>
+                  <span className="mb-1 block text-xs font-medium text-slate-700">Time</span>
                   <input
                     type="time"
                     aria-label="Summons time"
                     value={summons.time}
                     onChange={e => setSummonsField('time', e.target.value)}
                     disabled={isSending}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-gray-700">Report to</span>
+                  <span className="mb-1 block text-xs font-medium text-slate-700">Report to</span>
                   <select
                     aria-label="Report to"
                     value={summons.place}
                     onChange={e => setSummonsField('place', e.target.value as SummonsPlace)}
                     disabled={isSending}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white"
                   >
                     {(Object.keys(PLACE_LABEL) as SummonsPlace[]).map(k => (
                       <option key={k} value={k}>{PLACE_LABEL[k].replace(/^the /, '').replace(/^./, c => c.toUpperCase())}</option>
@@ -387,13 +387,13 @@ export const AnnouncementModal = ({
                   </select>
                 </label>
                 <fieldset>
-                  <legend className="mb-1 block text-xs font-medium text-gray-700">Sign as</legend>
+                  <legend className="mb-1 block text-xs font-medium text-slate-700">Sign as</legend>
                   <div className="flex gap-2">
                     {(Object.keys(SIGNER_LABEL) as SummonsSigner[]).map(k => (
                       <label
                         key={k}
                         className={`flex-1 cursor-pointer rounded-lg border px-3 py-2 text-center text-sm ${
-                          summons.signer === k ? 'border-blue-500 bg-blue-50 font-medium text-blue-800' : 'border-gray-300 text-gray-700'
+                          summons.signer === k ? 'border-blue-500 bg-blue-50 font-medium text-blue-800' : 'border-slate-200 text-slate-700'
                         }`}
                       >
                         <input
@@ -410,7 +410,7 @@ export const AnnouncementModal = ({
                   </div>
                 </fieldset>
                 <label className="block sm:col-span-2">
-                  <span className="mb-1 block text-xs font-medium text-gray-700">Call-back number (optional)</span>
+                  <span className="mb-1 block text-xs font-medium text-slate-700">Call-back number (optional)</span>
                   <input
                     type="tel"
                     inputMode="tel"
@@ -419,12 +419,12 @@ export const AnnouncementModal = ({
                     onChange={e => setSummonsField('phone', e.target.value)}
                     placeholder="e.g. 0977 123 456"
                     disabled={isSending}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"
                   />
-                  <span className="mt-1 block text-[11px] text-gray-500">Left out automatically if the message would not fit in one SMS.</span>
+                  <span className="mt-1 block text-xs text-slate-500">Left out automatically if the message would not fit in one SMS.</span>
                 </label>
                 {!selectedStudent && (
-                  <p className="sm:col-span-2 text-xs text-gray-500">Choose the learner above to see the message.</p>
+                  <p className="sm:col-span-2 text-xs text-slate-500">Choose the learner above to see the message.</p>
                 )}
               </div>
             )}
@@ -433,7 +433,7 @@ export const AnnouncementModal = ({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="block text-sm font-semibold text-gray-900">{isSummons ? 'Message preview' : 'Message'}</label>
-                <span className={`text-xs ${overLimit ? 'text-red-600 font-semibold' : 'text-gray-500'}`} aria-label="Message length">
+                <span className={`text-xs ${overLimit ? 'text-red-600 font-semibold' : 'text-slate-500'}`} aria-label="Message length">
                   {isSummons ? `${len.chars} / ${ONE_SMS}` : `${charCount} / ${MAX_LENGTH}`} • {smsSegments} SMS{smsSegments > 1 ? 'es' : ''}
                 </span>
               </div>
@@ -444,7 +444,7 @@ export const AnnouncementModal = ({
                 placeholder={isSummons ? 'The message appears here once you choose the learner.' : 'Type your announcement here... e.g. School closes for mid-term on Friday 3rd Oct at 12:00. Buses depart at 13:00.'}
                 rows={isSummons ? 4 : 6}
                 disabled={isSending || (isSummons && !selectedStudent)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
               />
               {isSummons && overLimit && (
                 <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
@@ -475,8 +475,8 @@ export const AnnouncementModal = ({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-2xl">
-            <p className="text-xs text-gray-500">
+          <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50 rounded-b-2xl">
+            <p className="text-xs text-slate-500">
               {mode === 'all'
                 ? 'Sending to all active parents'
                 : selectedStudent
@@ -487,14 +487,14 @@ export const AnnouncementModal = ({
               <button
                 onClick={onClose}
                 disabled={isSending}
-                className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSend}
                 disabled={!canSend}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-semibold"
               >
                 {isSending ? (
                   <>

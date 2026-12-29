@@ -1,4 +1,4 @@
-import { CheckCircle, AlertCircle, Info, X } from 'lucide-react';
+import { CheckCircle, AlertCircle, Info, X } from '@/components/icons';
 
 // Success Notification Component
 interface SuccessNotificationProps {
@@ -145,7 +145,7 @@ export const ConfirmationModal = ({
     warning: {
       icon: AlertCircle,
       iconColor: 'text-amber-600',
-      button: 'bg-amber-600 hover:bg-amber-700 text-white',
+      button: 'bg-blue-600 hover:bg-blue-700 text-white',
       border: 'border-amber-200'
     },
     info: {
@@ -170,14 +170,14 @@ export const ConfirmationModal = ({
               </div>
               <div className="flex-1">
                 <h2 className="text-lg font-bold text-gray-900">{title}</h2>
-                <p className="text-gray-600 mt-2">{message}</p>
+                <p className="text-slate-600 mt-2">{message}</p>
               </div>
             </div>
 
             <div className="flex gap-3 mt-6">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+                className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-medium transition-colors"
               >
                 {cancelText}
               </button>

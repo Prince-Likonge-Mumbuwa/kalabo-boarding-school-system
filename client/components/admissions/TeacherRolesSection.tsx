@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, UserPlus } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { assignAdmissionsOfficer, endAdmissionsOfficer, listAdmissionsOfficers } from '@/services/admissionsService';
 import { assignStoresOfficer, endStoresOfficer, listStoresOfficers } from '@/services/storesService';
 import { assignTransportOfficer, endTransportOfficer, listTransportOfficers } from '@/services/fleetService';
@@ -51,10 +51,10 @@ function RoleRow(props: {
   };
 
   return (
-    <div className="flex items-center justify-between p-4 border border-gray-200 rounded-xl bg-white gap-3">
+    <div className="flex items-center justify-between gap-4 px-4 py-3">
       <div>
         <p className="font-semibold text-gray-900 text-sm">{props.title}</p>
-        <p className="text-xs text-gray-600 mt-0.5">
+        <p className="mt-0.5 text-[13px] leading-snug text-slate-500">
           {q.isLoading ? 'Checking…' : role
             ? `${props.activeText}${role.startDate ? ` · since ${role.startDate.toLocaleDateString('en-GB')}` : ''}`
             : 'Not assigned'}
@@ -65,12 +65,13 @@ function RoleRow(props: {
         <button
           onClick={toggle}
           disabled={busy || q.isLoading}
-          className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 disabled:opacity-50 shrink-0 ${
-            role ? 'text-red-600 bg-red-50 hover:bg-red-100' : 'text-blue-600 bg-blue-50 hover:bg-blue-100'
+          aria-label={role ? `Remove role: ${props.title}` : props.assignLabel}
+          className={`flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[13px] font-semibold transition disabled:opacity-50 ${
+            role ? 'border-transparent bg-red-50 text-red-700 hover:bg-red-100' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
           }`}
         >
           {busy && <Loader2 size={12} className="animate-spin" />}
-          {role ? 'Remove role' : props.assignLabel}
+          {role ? 'Remove' : 'Assign'}
         </button>
       )}
     </div>
@@ -80,11 +81,8 @@ function RoleRow(props: {
 export function TeacherRolesSection(props: { teacher: Teacher; isAdmin: boolean; actor: Actor }) {
   return (
     <div>
-      <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-        <UserPlus size={16} className="text-gray-400" />
-        School Roles
-      </h3>
-      <div className="space-y-2">
+      <h3 className="mb-3 text-[15px] font-semibold text-slate-900">School roles</h3>
+      <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
         <RoleRow
           {...props}
           title="Admissions officer"

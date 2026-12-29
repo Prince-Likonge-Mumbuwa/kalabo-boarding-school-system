@@ -9,6 +9,7 @@
 // The fonts (DejaVu Serif, client/assets/fonts) and the drawing code for
 // figures and maths load only when someone downloads.
 import { SCHOOL_MOTTO, SCHOOL_NAME } from '@/components/ai/brand';
+import { loadCoatOfArms } from '@/lib/letterhead';
 import { loadSchoolLogo } from '@/lib/schoolLogo';
 import {
   EFILE_SECTIONS, PROFILE_FIELDS, efileSection, sectionsOfFeature,
@@ -16,7 +17,7 @@ import {
 } from '@/types/ai';
 import type { SystemRecord } from '@/services/efileSystemTables';
 import { documentPdf, downloadPdf, teacherFilePdf, type PdfKit } from './efilePDF';
-import { assessmentPart, documentPart, entryPart, fileSections } from './efileParts';
+import { assessmentPart, documentPart, entryPart, fileSections, onMinistry } from './efileParts';
 
 export { assessmentPart, documentPart, entryPart, fileSections, scanPart, systemPart } from './efileParts';
 
@@ -70,10 +71,11 @@ async function rasterize(svg: string, scale: number): Promise<{ png: Uint8Array;
 let kitPromise: Promise<PdfKit> | null = null;
 function loadKit(): Promise<PdfKit> {
   kitPromise ??= (async () => {
-    const [regular, bold, italic, boldItalic, logo] = await Promise.all([bytesOf(regularUrl), bytesOf(boldUrl), bytesOf(italicUrl), bytesOf(boldItalicUrl), loadSchoolLogo()]);
+    const [regular, bold, italic, boldItalic, logo, coat] = await Promise.all([bytesOf(regularUrl), bytesOf(boldUrl), bytesOf(italicUrl), bytesOf(boldItalicUrl), loadSchoolLogo(), loadCoatOfArms()]);
     return {
       fonts: { regular, bold, italic, boldItalic },
       logo,
+      coat,
       async figureSvg(json) {
         const [{ parseFigure }, { renderFigure }] = await Promise.all([import('@/components/ai/figures/spec'), import('@/components/ai/figures/render')]);
         const spec = parseFigure(json);
@@ -164,7 +166,7 @@ export async function downloadTeacherFilePdf(o: {
   const p = o.meta.profile;
   const coverLines = [p.department && `${p.department} Department`, (p.term || p.year) && [p.term && `Term ${p.term}`, p.year].filter(Boolean).join(', ')].filter((x): x is string => Boolean(x));
   const bytes = await teacherFilePdf(await kit, {
-    ministry: 'Ministry of Education', school: SCHOOL_NAME, motto: SCHOOL_MOTTO, teacher: o.teacher, coverLines,
+    ministryCover: onMinistry(), ministry: 'Ministry of Education', school: SCHOOL_NAME, motto: SCHOOL_MOTTO, teacher: o.teacher, coverLines,
     details: PROFILE_FIELDS.map((f) => [f.label, f.name === 'fullName' ? p.fullName || o.teacher : p[f.name] ?? '']),
     sections: fileSections(o.meta, documents, o.teacher, o.only, { system: o.system, scanPages }),
   });

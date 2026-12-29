@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, X, Smartphone, Globe } from 'lucide-react';
+import { Download, X, Smartphone, Globe } from '@/components/icons';
 
 // Extended Navigator interface for iOS
 interface ExtendedNavigator extends Navigator {

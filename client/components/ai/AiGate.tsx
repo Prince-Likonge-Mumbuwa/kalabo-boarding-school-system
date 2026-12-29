@@ -3,7 +3,7 @@
 // given access and (if a tool is named) that tool is switched on. Otherwise
 // it explains, in one sentence, why not.
 import type { ReactNode } from 'react';
-import { Clock3, PlugZap, PowerOff, ShieldX } from 'lucide-react';
+import { Clock3, PlugZap, PowerOff, ShieldX } from '@/components/icons';
 import { useAiSession } from '@/hooks/useAiSession';
 import { aiConfigured } from '@/services/aiApi';
 import type { FeatureKey, TeacherAiSession } from '@/types/ai';

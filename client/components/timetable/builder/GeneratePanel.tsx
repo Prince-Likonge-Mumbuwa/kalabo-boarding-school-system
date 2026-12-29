@@ -1,7 +1,7 @@
 // Timetable builder → Generate: checks the set-up can work, then runs the
 // solver (in the background, with progress) and saves the result as a draft.
 import { useMemo, useRef, useState } from 'react';
-import { Play, Square, Wand2 } from 'lucide-react';
+import { Play, Square, Wand2 } from '@/components/icons';
 import { useInvalidateBuilder } from '@/hooks/useTimetableBuilder';
 import { buildProblem, checkProblem } from '@/services/timetableGenerator/problem';
 import { runSolver, type SolverProgress, type SolverRun } from '@/services/timetableGenerator/runSolver';
@@ -125,7 +125,7 @@ export function GeneratePanel({ onOpenVersion, onOpenReadiness }: { onOpenVersio
       )}
 
       <Card title="Before generating">
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-slate-700">
           {P.classes.length} classes · {P.slots.length} class subjects · {periods} periods to place · {P.teachers.length} teachers · {P.rooms.length} special room{P.rooms.length === 1 ? '' : 's'}
         </p>
         <div className="mt-3 space-y-2">
@@ -150,28 +150,28 @@ export function GeneratePanel({ onOpenVersion, onOpenReadiness }: { onOpenVersio
 
       <Card title="Generate">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm text-gray-700">
+          <label className="text-sm text-slate-700">
             Name
-            <input value={name} onChange={e => setName(e.target.value)} maxLength={80} className="mt-1 block w-full min-h-[38px] rounded-lg border border-gray-300 px-2" />
+            <input value={name} onChange={e => setName(e.target.value)} maxLength={80} className="mt-1 block w-full min-h-[38px] rounded-xl border border-slate-200 px-2" />
           </label>
-          <label className="text-sm text-gray-700">
+          <label className="text-sm text-slate-700">
             Search time
-            <select value={budget} onChange={e => setBudget(Number(e.target.value))} className="mt-1 block w-full min-h-[38px] rounded-lg border border-gray-300 px-2">
+            <select value={budget} onChange={e => setBudget(Number(e.target.value))} className="mt-1 block w-full min-h-[38px] rounded-xl border border-slate-200 px-2">
               {BUDGETS.map(b => <option key={b.ms} value={b.ms}>{b.label}</option>)}
             </select>
           </label>
         </div>
-        <label className="mt-3 flex items-start gap-2 text-sm text-gray-700">
+        <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" checked={fromLive} onChange={e => setFromLive(e.target.checked)} className="mt-0.5 h-4 w-4" />
           <span>Start from the timetable in use now — keeps what still fits, so teachers' weeks change less.</span>
         </label>
 
         {progress ? (
           <div className="mt-4 space-y-2" aria-live="polite">
-            <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
               <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${Math.max(3, Math.round(Math.max(progress.fraction, Math.min(0.98, (Date.now() - started.current) / budget)) * 100))}%` }} />
             </div>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-600">
               {progress.phase === 'placing' ? 'Placing lessons…' : 'Improving the timetable…'}
               {progress.unplaced > 0 && progress.phase === 'placing' ? ` ${progress.unplaced} still to place.` : ''}
             </p>
@@ -180,11 +180,11 @@ export function GeneratePanel({ onOpenVersion, onOpenReadiness }: { onOpenVersio
         ) : (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Btn variant="primary" onClick={generate} disabled={!canGenerate}><Wand2 size={15} /> Generate timetable</Btn>
-            {!canGenerate && <span className="text-xs text-gray-500">{!readiness.ready ? 'Waiting for readiness.' : errors.length ? 'Fix the problems above.' : 'Nothing to timetable yet.'}</span>}
+            {!canGenerate && <span className="text-xs text-slate-500">{!readiness.ready ? 'Waiting for readiness.' : errors.length ? 'Fix the problems above.' : 'Nothing to timetable yet.'}</span>}
           </div>
         )}
         {msg && <div className="mt-3"><Notice tone={msg.ok ? 'ok' : 'warn'}>{msg.text}</Notice></div>}
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-gray-500"><Play size={12} /> Generating never changes the timetable teachers see. A draft goes live only when an admin publishes it.</p>
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500"><Play size={12} /> Generating never changes the timetable teachers see. A draft goes live only when an admin publishes it.</p>
       </Card>
     </div>
   );

@@ -8,7 +8,7 @@
 // Unsaved registers and marks are kept on the device, so a reload loses nothing.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '@/components/icons';
 import { fetchPublishedVersion, isOutdated } from '@/lib/appVersion';
 
 const CHECK_EVERY_MS = 5 * 60_000;

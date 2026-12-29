@@ -39,8 +39,17 @@ export function renderCurve(spec: CurveSpec): string {
     const d = spec.smooth === false ? pts.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)},${n(y)}`).join(' ') : smooth(pts, false, 0.9);
     parts.push(`<path d="${d}" fill="none" stroke="${INK}" stroke-width="1.8"${s.dashed || (k % 2 && s.dashed !== false) ? ' stroke-dasharray="7 4"' : ''}/>`);
     if (s.name) {
-      const top = pts.reduce((m, p) => (p[1] < m[1] ? p : m), pts[0]);
-      parts.push(text(top[0] + 14, top[1] + 16, s.name, { size: 12, weight: 'bold', halo: true }));
+      // The name goes where this curve is farthest from the others, on the side away from the nearest one.
+      const others = spec.series.filter((o) => o !== s);
+      let best = { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1], gap: -1, down: true };
+      for (let i = 2; i <= 19; i++) {
+        const v = xmin + ((xmax - xmin) * i) / 20, own = interp(s.points, v);
+        if (own === null) continue;
+        const near = others.map((o) => interp(o.points, v)).filter((q): q is number => q !== null).map((q) => sy(q) - sy(own));
+        const gap = near.length ? Math.min(60, ...near.map(Math.abs)) : 60, down = near.length ? near.reduce((m, q) => (Math.abs(q) < Math.abs(m) ? q : m)) < 0 : sy(own) < T + 24;
+        if (gap >= best.gap && sy(own) > T + 14 && (!down || sy(own) < T + ph - 20)) best = { x: sx(v), y: sy(own), gap, down };
+      }
+      parts.push(text(best.x, best.y + (best.down ? 17 : -8), s.name, { size: 12, weight: 'bold', halo: true }));
     }
   });
   for (const m of spec.marks ?? []) {
