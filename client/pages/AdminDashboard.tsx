@@ -26,7 +26,6 @@ import {
   HeartPulse,
   Megaphone,
   MessageCircle,
-  Plus,
   RefreshCw,
   School,
   ShieldAlert,
@@ -34,6 +33,9 @@ import {
   Users,
 } from 'lucide-react';
 import { DashboardLayout } from '@/components/DashboardLayout';
+import { HeroBand } from '@/components/home/HeroBand';
+import { RingStat } from '@/components/home/RingStat';
+import { IconCalendarCheck, IconCalendarTime, IconChartBar, IconFileText, IconSchool } from '@tabler/icons-react';
 import { AnnouncementModal } from '@/components/AnnouncementModal';
 import { PublishResultsPanel } from '@/components/results/PublishResultsPanel';
 import { useAuth } from '@/hooks/useAuth';
@@ -62,7 +64,7 @@ import {
   termTimeline,
   EXAM_SHORT,
 } from '@/services/nerveCentre';
-import { AttentionStrip, Change, EnrolmentBars, LiveClock, MeterRow, Panel, Sparkline, Timeline, TrendChart, Vital, VIZ } from '@/components/nerve/NervePanels';
+import { AttentionStrip, Change, EnrolmentBars, LiveClock, MeterRow, Panel, Sparkline, Timeline, TrendChart, VIZ } from '@/components/nerve/NervePanels';
 import { CountdownText } from '@/components/results/DeadlineCountdown';
 import { cn } from '@/lib/utils';
 
@@ -416,91 +418,81 @@ export default function AdminDashboard() {
 
   return (
     <DashboardLayout activeTab="dashboard">
-      <div className="min-h-screen bg-slate-100/70 p-3 sm:p-4 lg:p-6">
-        {/* ===== Command band ===== */}
-        <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-4 text-white shadow-lg sm:p-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0">
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-200">
-                <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" /></span>
-                Live · {SCHOOL}
-              </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{greeting(now)}, {user?.fullName?.split(' ')[0] || 'Admin'}</h1>
-              <p className="mt-0.5 text-sm text-slate-300">
+      <div className="min-h-screen p-0 sm:p-1">
+        {/* ===== Banner and ring charts, laid out as Catalyst AI's Home ===== */}
+        {(() => {
+          const resultsPct = openDeadline ? Math.round((openDeadline.done / openDeadline.total) * 100) : nc.monitor.summary.overallCompletion;
+          const pct = d.att?.pct ?? null;
+          const pass = d.latest?.thisTerm.passRate ?? null;
+          const lastPass = d.latest?.lastTerm.passRate ?? null;
+          return (
+            <div>
+              <HeroBand
+                greeting={<span className="inline-flex flex-wrap items-center gap-2">
+                  <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" /></span>
+                  {greeting(now)}, {user?.fullName?.split(' ')[0] || 'Admin'} · Live
+                </span>}
+                question="What needs your attention"
+                aside={<LiveClock />}
+                tiles={[
+                  { to: '/dashboard/admin/attendance-overview', icon: IconCalendarCheck, label: 'Attendance', sub: d.att ? `${d.att.registersTaken}/${d.att.registersDue} registers today` : 'Registers and timetable' },
+                  { to: '/dashboard/admin/results-monitor', icon: IconChartBar, label: 'Results & SBA', sub: `${resultsPct}% of marks entered` },
+                  { to: '/dashboard/admin/classes', icon: IconSchool, label: 'Admissions & Classes', sub: 'Classes and learners' },
+                  { to: '/dashboard/admin/report-cards', icon: IconFileText, label: 'Report cards', sub: 'Print for a class' },
+                ]}
+                fab={{ onClick: () => navigate('/dashboard/admin/classes?action=create'), label: 'New class' }}
+              />
+              {/* Ring charts, drawing one after another. */}
+              <section aria-label="At a glance" className="stagger grid grid-cols-3 gap-2.5 sm:gap-4">
+                {pct === null
+                  ? <RingStat tone="blue" value={0} max={100} center="—" label="Present today" hint={schoolDay ? 'Waiting for registers' : 'No school today'} to="/dashboard/admin/attendance-overview" loading={nc.registers.isLoading} />
+                  : <RingStat tone="blue" value={pct} max={100} center={pct} suffix="%" label="Present today" to="/dashboard/admin/attendance-overview" loading={nc.registers.isLoading}
+                      hint={d.att?.change !== null && d.att?.change !== undefined ? `${d.att.change >= 0 ? '▲ +' : '▼ '}${d.att.change} vs last week` : 'Learners in today'} />}
+                <RingStat tone="ink" value={resultsPct} max={100} center={resultsPct} suffix="%" delay={150} loading={nc.monitor.isLoading}
+                  label={openDeadline ? `${EXAM_SHORT[openDeadline.exam]} results entered` : 'Results entered'}
+                  hint={openDeadline?.deadline ? <CountdownText deadline={openDeadline.deadline} /> : openDeadline ? 'No deadline set' : 'All marks entered'}
+                  to={openDeadline?.overdue ? '/dashboard/admin/results-monitor?status=overdue' : '/dashboard/admin/results-monitor'} />
+                {pass === null
+                  ? <RingStat tone="sky" value={0} max={100} center="—" label="Pass rate" hint="No marks yet" to="/dashboard/admin/results-analysis" delay={300} loading={nc.rowsThis.isLoading} />
+                  : <RingStat tone="sky" value={pass} max={100} center={pass} suffix="%" delay={300} loading={nc.rowsThis.isLoading} to="/dashboard/admin/results-analysis"
+                      label={d.latest ? `Pass rate · ${d.latest.label}` : 'Pass rate'}
+                      hint={lastPass !== null ? `${pass - lastPass >= 0 ? '▲ +' : '▼ '}${pass - lastPass} vs ${nc.prev.label}` : 'Marks of 40% and above'} />}
+              </section>
+            </div>
+          );
+        })()}
+
+        {/* ===== The day's line and actions (as Catalyst AI's call-out card) ===== */}
+        <section className="rise mt-6 flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><IconCalendarTime size={22} stroke={1.8} /></span>
+            <div className="min-w-0 text-sm">
+              <p className="font-semibold text-gray-900">
                 {d.timeline.closed
                   ? <>{nc.term.label} · schools closed · {nc.next?.datesSet ? `${nc.next.label} opens ${nc.next.startDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}` : <Link to="/dashboard/admin/settings" className="underline">set {nc.next?.label ?? 'the next term'}&rsquo;s opening date</Link>}</>
                   : <>{nc.term.label} · week {d.timeline.week} · {d.timeline.daysLeft} days to the end of term</>}
                 {board?.holiday ? ` · ${board.holiday.name}` : board && board.dayOfWeek === null ? ' · weekend' : ''}
               </p>
+              <p className="mt-0.5 text-gray-500">
+                Lessons today: {lessonsVital ? `${d.lessons!.taken}/${d.lessons!.started} registers taken${uncovered ? ` · ${uncovered} with no teacher` : d.lessons!.missed ? ` · ${d.lessons!.missed} missed` : ''}` : schoolDay ? 'no timetable' : 'none'}
+                {' '}· updated {ago(nc.updatedAt, now)}
+              </p>
             </div>
-            <LiveClock />
           </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">
-            <Vital
-              label="Present today"
-              to="/dashboard/admin/attendance-overview"
-              loading={nc.registers.isLoading}
-              value={d.att?.pct !== null && d.att?.pct !== undefined ? `${d.att.pct}%` : '—'}
-              sub={d.att?.change !== null && d.att?.change !== undefined ? `${d.att.change >= 0 ? '▲ +' : '▼ '}${d.att.change} vs last week` : schoolDay ? 'waiting for registers' : 'no school today'}
-              tone={d.att?.pct !== null && d.att?.pct !== undefined ? (d.att.pct >= 90 ? 'good' : d.att.pct >= 80 ? 'warn' : 'bad') : 'default'}
-            />
-            <Vital
-              label="Daily registers"
-              to="/dashboard/admin/attendance-overview"
-              loading={nc.registers.isLoading}
-              value={d.att ? `${d.att.registersTaken}/${d.att.registersDue}` : '—'}
-              sub={d.att && d.att.notTaken.length ? `${d.att.notTaken.length} not taken yet` : schoolDay ? 'all taken' : '—'}
-              tone={schoolDay && d.att && d.att.notTaken.length ? (now.getHours() >= 10 ? 'bad' : 'warn') : 'default'}
-            />
-            <Vital
-              label="Lessons"
-              to="/dashboard/admin/timetable-live"
-              loading={nc.board.isLoading}
-              value={lessonsVital ? `${d.lessons!.taken}/${d.lessons!.started}` : '—'}
-              sub={lessonsVital ? (uncovered ? `${uncovered} with no teacher` : d.lessons!.missed ? `${d.lessons!.missed} registers missed` : 'registers taken / started') : schoolDay ? 'no timetable' : 'no lessons today'}
-              tone={uncovered ? 'bad' : d.lessons?.missed ? 'warn' : 'default'}
-            />
-            <Vital
-              label={openDeadline ? `${EXAM_SHORT[openDeadline.exam]} results` : 'Results entry'}
-              to={openDeadline?.overdue ? '/dashboard/admin/results-monitor?status=overdue' : '/dashboard/admin/results-monitor'}
-              loading={nc.monitor.isLoading}
-              value={openDeadline ? `${Math.round((openDeadline.done / openDeadline.total) * 100)}%` : `${nc.monitor.summary.overallCompletion}%`}
-              sub={openDeadline?.deadline ? <CountdownText deadline={openDeadline.deadline} className="!text-slate-200" /> : openDeadline ? 'no deadline set' : 'all entered'}
-              tone={openDeadline?.overdue ? 'bad' : openDeadline?.dueSoon ? 'warn' : 'default'}
-            />
-            <Vital
-              label={d.latest ? `Pass rate · ${d.latest.label}` : 'Pass rate'}
-              to="/dashboard/admin/results-analysis"
-              loading={nc.rowsThis.isLoading}
-              value={d.latest?.thisTerm.passRate !== null && d.latest?.thisTerm.passRate !== undefined ? `${d.latest.thisTerm.passRate}%` : '—'}
-              sub={d.latest && d.latest.lastTerm.passRate !== null && d.latest.thisTerm.passRate !== null
-                ? `${d.latest.thisTerm.passRate - d.latest.lastTerm.passRate >= 0 ? '▲ +' : '▼ '}${d.latest.thisTerm.passRate - d.latest.lastTerm.passRate} vs ${nc.prev.label}`
-                : 'no marks yet'}
-              tone={d.latest?.thisTerm.passRate !== null && d.latest?.thisTerm.passRate !== undefined ? (d.latest.thisTerm.passRate >= 70 ? 'good' : d.latest.thisTerm.passRate >= 50 ? 'warn' : 'bad') : 'default'}
-            />
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => navigate('/dashboard/admin/classes?action=create')} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 font-medium hover:bg-white/20"><Plus size={14} /> Class</button>
-              <button type="button" onClick={() => setShowAnnouncement(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 font-medium hover:bg-white/20"><Megaphone size={14} /> Announce</button>
-              <button type="button" onClick={copyBrief} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 font-medium hover:bg-white/20">{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Brief copied' : 'Copy daily brief'}</button>
-              <a href={`https://wa.me/?text=${encodeURIComponent(brief)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-medium hover:bg-emerald-500"><MessageCircle size={14} /> Brief on WhatsApp</a>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" onClick={() => setShowAnnouncement(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 font-medium text-gray-800 transition hover:border-gray-300 hover:bg-gray-50"><Megaphone size={14} /> Announce</button>
+            <button type="button" onClick={copyBrief} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 font-medium text-gray-800 transition hover:border-gray-300 hover:bg-gray-50">{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Brief copied' : 'Copy daily brief'}</button>
+            <a href={`https://wa.me/?text=${encodeURIComponent(brief)}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 font-medium text-white transition hover:bg-emerald-500"><MessageCircle size={14} /> Brief on WhatsApp</a>
+            <div className="inline-flex rounded-lg bg-gray-100 p-0.5" role="group" aria-label="Dashboard focus">
+              {(['head', 'ops'] as Focus[]).map(f => (
+                <button key={f} type="button" aria-pressed={focus === f} onClick={() => chooseFocus(f)} className={cn('h-8 rounded-md px-2.5 font-medium transition', focus === f ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900')}>
+                  {f === 'head' ? 'Head teacher' : 'Operations'}
+                </button>
+              ))}
             </div>
-            <div className="flex items-center gap-2 text-slate-300">
-              <div className="inline-flex rounded-lg bg-white/10 p-0.5" role="group" aria-label="Dashboard focus">
-                {(['head', 'ops'] as Focus[]).map(f => (
-                  <button key={f} type="button" aria-pressed={focus === f} onClick={() => chooseFocus(f)} className={cn('rounded-md px-2.5 py-1 font-medium', focus === f ? 'bg-white text-slate-900' : 'text-slate-200 hover:text-white')}>
-                    {f === 'head' ? 'Head teacher' : 'Operations'}
-                  </button>
-                ))}
-              </div>
-              <span>Updated {ago(nc.updatedAt, now)}</span>
-              <button type="button" onClick={() => nc.refresh()} aria-label="Refresh" className="rounded-lg bg-white/10 p-1.5 hover:bg-white/20">
-                <RefreshCw size={14} className={nc.isFetching ? 'animate-spin' : ''} />
-              </button>
-            </div>
+            <button type="button" onClick={() => nc.refresh()} aria-label="Refresh" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">
+              <RefreshCw size={14} className={nc.isFetching ? 'animate-spin' : ''} />
+            </button>
           </div>
         </section>
 
