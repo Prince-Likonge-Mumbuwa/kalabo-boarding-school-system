@@ -132,10 +132,19 @@ export async function downloadTeacherFilePdf(o: {
   const sectionIds = o.only?.flatMap((id) => (efileSection(id).source === 'group' ? EFILE_SECTIONS.filter((x) => x.sub).map((x) => x.id) : [id]));
   const wanted = o.summaries.filter((s) => !sectionIds || sectionsOfFeature(s.feature).some((x) => sectionIds.includes(x.id)));
   const documents: EFileDocument[] = [];
-  for (const [k, s] of wanted.entries()) {
-    o.onProgress?.(`Collecting documents (${k + 1} of ${wanted.length})…`);
-    documents.push(await o.load(s.id));
-  }
+  // Several documents are fetched at a time (not one after another): each trip
+  // to the AI server through the tunnel takes a moment. The file's order is kept.
+  let done = 0, next = 0;
+  documents.length = wanted.length;
+  o.onProgress?.(`Collecting documents (0 of ${wanted.length})…`);
+  const worker = async () => {
+    while (next < wanted.length) {
+      const k = next++;
+      documents[k] = await o.load(wanted[k]!.id);
+      o.onProgress?.(`Collecting documents (${++done} of ${wanted.length})…`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, wanted.length) }, worker));
   // Scanned pages of the sections asked for.
   const scanPages = new Map<string, Uint8Array[]>();
   const scans = (o.meta.scans ?? []).filter((x) => !sectionIds || sectionIds.includes(x.section));

@@ -430,18 +430,21 @@ export default function SignUp() {
         onClose={handleDialogClose}
       />
       
-      <Layout className="relative min-h-screen overflow-hidden">
+      <Layout className="relative min-h-screen overflow-hidden bg-[#05080f]" headerTone="dark">
         {/* Background */}
         <div 
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: 'url("/images/signup-bg.jpg")',
+            backgroundImage: 'url("/images/signup-bg-1920.jpg")', // 100 KB copy of signup-bg.jpg (1.8 MB)
             backgroundAttachment: 'fixed'
           }}
         />
         
         {/* Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/50 to-black/60 backdrop-blur-[1px]" />
+        {/* Black into blue (Kalabo's colours), with two drifting blue glows (global.css .land-orb) */}
+        <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(5,8,15,.86)_0%,rgba(17,24,39,.72)_50%,rgba(30,64,175,.55)_100%)] backdrop-blur-[1px]" />
+        <div aria-hidden="true" className="land-orb left-[-5rem] top-[10%] h-64 w-64 bg-blue-600" />
+        <div aria-hidden="true" className="land-orb right-[-4rem] bottom-[6%] h-72 w-72 bg-blue-500 [animation-delay:-7s]" />
         
         {/* Content */}
         <div className="relative z-10 flex items-center justify-center min-h-screen py-8 px-4">
@@ -788,4 +791,4 @@ export default function SignUp() {
       </Layout>
     </>
   );
-}
+}

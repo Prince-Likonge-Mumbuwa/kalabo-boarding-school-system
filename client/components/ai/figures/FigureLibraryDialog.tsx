@@ -41,7 +41,7 @@ function Thumb({ figure, picked, mine, onPick, onEdit, onDelete }: {
     <div className={cn('group relative overflow-hidden rounded-xl border bg-white transition', picked ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-200 hover:border-gray-300')}>
       <button type="button" onClick={onPick} className="block w-full text-left" aria-pressed={picked}>
         <div className="flex h-32 items-center justify-center bg-gray-50">
-          {url ? <img src={url} alt={figure.title} className="max-h-32 max-w-full object-contain" /> : <Loader2 size={18} className="animate-spin text-gray-400" />}
+          {url ? <img src={url} alt={figure.title} loading="lazy" decoding="async" className="max-h-32 max-w-full object-contain" /> : <Loader2 size={18} className="animate-spin text-gray-400" />}
         </div>
         <div className="px-3 py-2">
           <p className="line-clamp-2 text-sm font-medium text-gray-900">{figure.title}</p>

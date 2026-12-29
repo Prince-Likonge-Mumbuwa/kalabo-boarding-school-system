@@ -235,10 +235,12 @@ export async function loadIntakeClasses(settings: IntakeSettings, schoolYear?: n
     return settings.levels.some(l => l.type === c.type && l.level === Number(c.level));
   });
 
+  // The learners of every intake class are read at the same time (not one class after another).
+  const learnerSnaps = await Promise.all(wanted.map(d => getDocs(query(collection(db, 'learners'), where('classId', '==', d.id)))));
   const out: IntakeClass[] = [];
-  for (const d of wanted) {
+  for (const [k, d] of wanted.entries()) {
     const c = d.data();
-    const learners = await getDocs(query(collection(db, 'learners'), where('classId', '==', d.id)));
+    const learners = learnerSnaps[k]!;
     let total = 0, male = 0, female = 0, admittedHere = 0, maxIndex = 0;
     const prefix = prefixFor(c.type, Number(c.level), c.section || 'A');
     for (const l of learners.docs) {
@@ -549,9 +551,7 @@ export async function cancelAdmission(id: string, reason: string, by: Actor): Pr
 /** Admin: set every intake class's `students` to its real active count. */
 export async function recountClasses(classIds: string[]): Promise<void> {
   const batch = writeBatch(db);
-  for (const id of classIds) {
-    const snap = await getDocs(query(collection(db, 'learners'), where('classId', '==', id)));
-    batch.update(doc(db, 'classes', id), { students: snap.docs.filter(d => isCounted(d.data().status)).length });
-  }
+  const snaps = await Promise.all(classIds.map(id => getDocs(query(collection(db, 'learners'), where('classId', '==', id)))));
+  classIds.forEach((id, k) => batch.update(doc(db, 'classes', id), { students: snaps[k]!.docs.filter(d => isCounted(d.data().status)).length }));
   await batch.commit();
 }

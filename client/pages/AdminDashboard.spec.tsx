@@ -31,19 +31,19 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('Admin nerve centre', () => {
-  it('command band: greeting, term and week, the five vital signs', () => {
+  it('banner and rings (Catalyst home layout): greeting, term and week, the vital signs', () => {
     renderIt();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Good morning, Jean');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('What needs your attention today?');
+    expect(screen.getByText(/Good morning, Jean/)).toBeTruthy();
     expect(screen.getByText(/Term 3 2026 · week 11 · 22 days to the end of term/)).toBeTruthy();
-    // A vital is a link whose first line is its label.
-    const vital = (label: RegExp) => screen.getAllByRole('link').find(a => label.test(a.querySelector('span')?.textContent?.trim() ?? ''))!;
-    expect(within(vital(/^Present today/)).getByText(/^\d+%$/)).toBeTruthy();
-    expect(within(vital(/^Daily registers/)).getByText('3/5')).toBeTruthy();
-    expect(within(vital(/^Daily registers/)).getByText('2 not taken yet')).toBeTruthy();
-    expect(within(vital(/^Lessons/)).getByText('2 with no teacher')).toBeTruthy(); // P5 Grade 10A now, P7 Grade 12A later
-    expect(within(vital(/^Week 8 results/)).getByText('71%')).toBeTruthy();
-    expect(vital(/^Week 8 results/).getAttribute('href')).toBe('/dashboard/admin/results-monitor');
-    expect(within(vital(/^Pass rate · Week 8/)).getByText(/vs Term 2 2026/)).toBeTruthy();
+    // Each ring is a link labelled under its number.
+    const ring = (label: RegExp) => screen.getAllByRole('link').find(a => [...a.querySelectorAll('p')].some(p => label.test(p.textContent?.trim() ?? '')))!;
+    expect(ring(/^Present today$/)).toBeTruthy();
+    expect(ring(/^Present today$/).getAttribute('href')).toBe('/dashboard/admin/attendance-overview');
+    expect(screen.getByText('3/5 registers today')).toBeTruthy();
+    expect(screen.getByText(/2 with no teacher/)).toBeTruthy(); // P5 Grade 10A now, P7 Grade 12A later
+    expect(ring(/^Week 8 results entered$/).getAttribute('href')).toBe('/dashboard/admin/results-monitor');
+    expect(within(ring(/^Pass rate · Week 8/)).getByText(/vs Term 2 2026/)).toBeTruthy();
   });
 
   it('needs attention: only problems, worst first, each linking to where to fix it', () => {

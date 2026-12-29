@@ -1,4 +1,9 @@
 // @/pages/teacher/TeacherDashboard.tsx
+import { HeroBand } from '@/components/home/HeroBand';
+import { RingStat } from '@/components/home/RingStat';
+import { ActionCard } from '@/components/home/ActionCard';
+import { aiConfigured } from '@/services/aiApi';
+import { IconCalendarTime, IconChartBar, IconChecklist, IconClipboardCheck, IconFilePencil, IconSchool, IconSparkles } from '@tabler/icons-react';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { useSchoolClasses } from '@/hooks/useSchoolClasses';
@@ -13,8 +18,7 @@ import { NowNextCard } from '@/components/timetable/NowNextCard';
 import { useTeacherClasses } from '@/hooks/useTeacherClasses';
 import {
   BookOpen, Users, TrendingUp, AlertCircle, Loader2,
-  Calendar, ChevronRight, ClipboardCheck,
-  BarChart3, UserCheck, Clock,
+  Calendar, ChevronRight, Clock,
   TrendingDown, Minus, AlertTriangle,
 } from 'lucide-react';
 import { useState, useMemo, useCallback } from 'react';
@@ -127,117 +131,6 @@ const EmptyState = () => (
     </div>
   </div>
 );
-
-// ==================== METRIC CARD ====================
-interface MetricCardProps {
-  label: string;
-  value: string | number;
-  icon: React.ElementType;
-  description: string;
-  color: 'blue' | 'purple' | 'green' | 'orange' | 'red' | 'indigo' | 'yellow';
-  trend?: string;
-  isLoading?: boolean;
-  subtext?: string;
-  onClick?: () => void;
-}
-
-const MetricCard = ({ label, value, icon: Icon, description, color, trend, isLoading, subtext, onClick }: MetricCardProps) => {
-  const isMobile = useMediaQuery('(max-width: 640px)');
-
-  const colorStyles = {
-    blue: {
-      iconBg: 'bg-blue-100',
-      iconColor: 'text-blue-600',
-      value: 'text-blue-600',
-      hover: 'hover:border-blue-300',
-    },
-    purple: {
-      iconBg: 'bg-purple-100',
-      iconColor: 'text-purple-600',
-      value: 'text-purple-600',
-      hover: 'hover:border-purple-300',
-    },
-    green: {
-      iconBg: 'bg-green-100',
-      iconColor: 'text-green-600',
-      value: 'text-green-600',
-      hover: 'hover:border-green-300',
-    },
-    orange: {
-      iconBg: 'bg-orange-100',
-      iconColor: 'text-orange-600',
-      value: 'text-orange-600',
-      hover: 'hover:border-orange-300',
-    },
-    red: {
-      iconBg: 'bg-red-100',
-      iconColor: 'text-red-600',
-      value: 'text-red-600',
-      hover: 'hover:border-red-300',
-    },
-    indigo: {
-      iconBg: 'bg-indigo-100',
-      iconColor: 'text-indigo-600',
-      value: 'text-indigo-600',
-      hover: 'hover:border-indigo-300',
-    },
-    yellow: {
-      iconBg: 'bg-yellow-100',
-      iconColor: 'text-yellow-600',
-      value: 'text-yellow-600',
-      hover: 'hover:border-yellow-300',
-    },
-  };
-
-  const style = colorStyles[color];
-
-  return (
-    <div
-      className={`
-        bg-white rounded-xl border border-gray-200 p-5
-        hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5
-        ${style.hover} ${onClick ? 'cursor-pointer' : ''}
-      `}
-      onClick={onClick}
-    >
-      <div className="flex items-start justify-between">
-        <div className="flex-1 min-w-0">
-          <p className="text-xs sm:text-sm font-medium text-gray-600 mb-1">
-            {label}
-          </p>
-          {isLoading ? (
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-16 bg-gray-200 rounded animate-pulse"></div>
-            </div>
-          ) : (
-            <div className="flex items-baseline gap-1">
-              <p className={`text-2xl sm:text-3xl font-bold ${style.value}`}>
-                {value}
-              </p>
-              {trend && (
-                <span className="text-xs text-gray-500 ml-1">{trend}</span>
-              )}
-            </div>
-          )}
-          {subtext && (
-            <p className="text-xs text-gray-500 mt-1">{subtext}</p>
-          )}
-        </div>
-        <div className={`
-          p-2 sm:p-3 rounded-xl flex-shrink-0
-          ${style.iconBg} ${style.iconColor}
-        `}>
-          <Icon size={isMobile ? 18 : 20} />
-        </div>
-      </div>
-      <p className="text-xs text-gray-500 mt-3 truncate">
-        {description}
-      </p>
-    </div>
-  );
-};
-
-// ==================== ATTENDANCE DETAIL CARD ====================
 interface AttendanceDetailCardProps {
   stats: AttendanceStats;
   lateArrivals: Array<{ studentName: string; className: string }>;
@@ -347,61 +240,6 @@ const AttendanceDetailCard = ({ stats, lateArrivals, subjectTruancy, onViewAll }
     </div>
   );
 };
-
-// ==================== QUICK ACTION BUTTON ====================
-interface QuickActionProps {
-  to: string;
-  icon: React.ElementType;
-  title: string;
-  description: string;
-  disabled?: boolean;
-}
-
-const QuickAction = ({ to, icon: Icon, title, description, disabled }: QuickActionProps) => {
-  const isMobile = useMediaQuery('(max-width: 640px)');
-
-  const content = (
-    <div className="flex flex-col items-center text-center gap-1 sm:gap-1.5 p-3 sm:p-4">
-      <div className={`
-        p-2 sm:p-2.5 rounded-xl
-        ${disabled
-          ? 'bg-gray-100 text-gray-400'
-          : 'bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 group-hover:from-blue-100 group-hover:to-indigo-100'
-        }
-        transition-all duration-200
-      `}>
-        <Icon size={isMobile ? 18 : 20} />
-      </div>
-      <div className="w-full min-w-0 space-y-0.5">
-        <p className={`font-semibold text-xs sm:text-sm truncate ${disabled ? 'text-gray-400' : 'text-gray-900'}`}>
-          {title}
-        </p>
-        <p className={`text-[0.65rem] sm:text-xs leading-tight truncate ${disabled ? 'text-gray-300' : 'text-gray-500'}`}>
-          {description}
-        </p>
-      </div>
-    </div>
-  );
-
-  if (disabled) {
-    return (
-      <div className="bg-white border border-gray-200 rounded-xl opacity-60 cursor-not-allowed">
-        {content}
-      </div>
-    );
-  }
-
-  return (
-    <Link
-      to={to}
-      className="bg-white border border-gray-200 rounded-xl hover:border-blue-300 hover:shadow-md transition-all duration-200 group active:scale-[0.98]"
-    >
-      {content}
-    </Link>
-  );
-};
-
-// ==================== CLASS CARD ====================
 interface ClassCardProps {
   classItem: ClassFromHook;
   isFormTeacher: boolean;
@@ -468,6 +306,12 @@ const ClassCard = ({ classItem, isFormTeacher, userId, attendanceRate }: ClassCa
 };
 
 // ==================== MAIN COMPONENT ====================
+/** "Good morning" / "Good afternoon" / "Good evening" by the clock. */
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+};
+
 export default function TeacherDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -793,7 +637,7 @@ export default function TeacherDashboard() {
   if (classesLoading) {
     return (
       <DashboardLayout activeTab="dashboard">
-        <div className="p-4 sm:p-6 lg:p-8">
+        <div>
           <DashboardSkeleton />
         </div>
       </DashboardLayout>
@@ -802,53 +646,47 @@ export default function TeacherDashboard() {
 
   return (
     <DashboardLayout activeTab="dashboard">
-      <div className="p-4 sm:p-6 lg:p-8 space-y-8 sm:space-y-10">
+      {/* No padding of its own: the frame (DashboardLayout) pads every page. */}
+      <div className="space-y-8 sm:space-y-10">
 
-        {/* ===== HEADER ===== */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
-              Teacher Dashboard
-            </h1>
-            <p className="text-sm sm:text-base text-gray-600 mt-1 flex items-center gap-2 flex-wrap">
-              <span>Welcome back, {user?.fullName?.split(' ')[0] || 'Teacher'}</span>
-
-              <span className="text-gray-300">•</span>
-              <span className="inline-flex items-center gap-1.5 text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full text-xs font-medium border border-blue-200">
-                <Calendar size={12} />
-                {academicTerm.label}
-                {academicTerm.schoolsClosed ? (
-                  <span className="text-blue-500">
-                    • Schools closed{academicTerm.nextTerm.datesSet
-                      ? ` · ${academicTerm.nextTerm.label} opens ${academicTerm.nextTerm.startDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-                      : ''}
-                  </span>
-                ) : academicTerm.daysRemaining > 0 && (
-                  <span className="text-blue-500">
-                    • {academicTerm.daysRemaining}d left
-                  </span>
-                )}
-              </span>
-
-              {stats.isFormTeacher && (
-                <>
-                  <span className="text-gray-300">•</span>
-                  <span className="text-blue-600 font-medium">
-                    Form Teacher, {stats.formClassName}
-                  </span>
-                </>
-              )}
+        {/* ===== HEADER: the banner and ring charts, laid out as Catalyst AI's Home ===== */}
+        <div>
+          <HeroBand
+            greeting={<>
+              {greeting()}, {user?.fullName?.split(' ')[0] || 'Teacher'}
               {(resultsLoading || isFetching || loadingAttendance) && (
-                <>
-                  <span className="text-gray-300">•</span>
-                  <span className="inline-flex items-center gap-1.5 text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full text-xs">
-                    <Loader2 size={12} className="animate-spin" />
-                    updating stats
-                  </span>
-                </>
+                <span className="ml-2 inline-flex items-center gap-1 text-xs text-white/50"><Loader2 size={11} className="animate-spin" /> updating</span>
               )}
-            </p>
-          </div>
+            </>}
+            question="What are you teaching"
+            tiles={[
+              { to: '/dashboard/teacher/attendance', icon: IconClipboardCheck, label: 'Take the register', sub: 'Daily register' },
+              { to: '/dashboard/teacher/results-entry', icon: IconFilePencil, label: 'Enter results', sub: assignedClasses.length ? <>{stats.classesHandled} class{stats.classesHandled === 1 ? '' : 'es'}<span className="hidden sm:inline"> · {stats.totalStudents} learners</span></> : 'Your classes' },
+              { to: '/dashboard/teacher/sba-entry', icon: IconChecklist, label: 'SBA entry', sub: 'Tasks and levels' },
+              stats.isFormTeacher
+                ? { to: '/dashboard/teacher/my-class', icon: IconSchool, label: 'My class', sub: stats.formClassName || 'Your form class' }
+                : { to: '/dashboard/teacher/my-timetable', icon: IconCalendarTime, label: 'My timetable', sub: 'Your week' },
+            ]}
+            fab={aiConfigured
+              ? { to: '/dashboard/teacher/ai', label: 'New lesson plan, scheme or test (AI Tools)' }
+              : { to: '/dashboard/teacher/results-entry', label: 'Enter results' }}
+          />
+          {/* Ring charts, drawing one after another. */}
+          <section aria-label="At a glance" className="stagger grid grid-cols-3 gap-2.5 sm:gap-4">
+            {attendanceStats.totalStudents === 0
+              ? <RingStat tone="blue" value={0} max={100} center="—" label="Attendance today" hint="No register taken yet today" to="/dashboard/teacher/attendance" loading={loadingAttendance} />
+              : <RingStat tone="blue" value={attendanceStats.todayRate} max={100} center={attendanceStats.todayRate} suffix="%" label="Attendance today"
+                  hint={`${attendanceStats.totalPresent} of ${attendanceStats.totalStudents} learners present`} to="/dashboard/teacher/attendance" loading={loadingAttendance} />}
+            {academicTerm.schoolsClosed
+              ? <RingStat tone="ink" value={1} max={1} center="Break" label={`${academicTerm.label} closed`}
+                  hint={academicTerm.nextTerm.datesSet ? `${academicTerm.nextTerm.label} opens ${academicTerm.nextTerm.startDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}` : 'Next term dates not set yet'} delay={150} />
+              : <RingStat tone="ink" value={academicTerm.progressPercentage} max={100} center={academicTerm.daysRemaining} label="Days left this term"
+                  hint={`${academicTerm.label} · ${academicTerm.progressPercentage}% through`} delay={150} />}
+            {stats.passRate > 0
+              ? <RingStat tone="sky" value={stats.passRate} max={100} center={stats.passRate} suffix="%" label="Pass rate"
+                  hint={`Marks of 40% and above${stats.averagePercentage > 0 ? ` · ${stats.averagePercentage}% average` : ''} · ${academicTerm.label}`} to="/dashboard/teacher/results-analysis" delay={300} loading={resultsLoading} />
+              : <RingStat tone="sky" value={0} max={100} center="—" label="Pass rate" hint={`No marks entered for ${academicTerm.label} yet`} to="/dashboard/teacher/results-entry" delay={300} loading={resultsLoading} />}
+          </section>
         </div>
 
         {/* ===== NOW & NEXT (timetable) ===== */}
@@ -887,92 +725,6 @@ export default function TeacherDashboard() {
         {/* ===== EMPTY STATE ===== */}
         {assignedClasses.length === 0 && <EmptyState />}
 
-        {/* ===== SUBJECT TAGS ===== */}
-        {stats.subjects.length > 0 && assignedClasses.length > 0 && (
-          <div>
-            <p className="text-xs sm:text-sm font-medium text-gray-600 mb-2 sm:mb-3">
-              Teaching subjects
-            </p>
-            <div className="flex flex-wrap gap-1.5 sm:gap-2">
-              {stats.subjects.map((subject, idx) => (
-                <span
-                  key={idx}
-                  className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-blue-50 to-indigo-50
-                           text-blue-700 rounded-full text-xs sm:text-sm font-medium border border-blue-200"
-                >
-                  {subject}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ===== KEY METRICS ===== */}
-        {assignedClasses.length > 0 && (
-          <div>
-            <h2 className="text-base sm:text-lg font-semibold text-gray-900 mb-4">
-              Performance Overview
-            </h2>
-            <div className="grid grid-cols-2 gap-4">
-              <MetricCard
-                label="Classes"
-                value={stats.classesHandled}
-                icon={BookOpen}
-                description="Classes you currently teach"
-                color="blue"
-              />
-
-              <MetricCard
-                label="Students"
-                value={stats.totalStudents}
-                icon={Users}
-                description="Learners across all classes"
-                color="purple"
-              />
-
-              <MetricCard
-                label="Pass Rate"
-                value={stats.passRate > 0 ? `${stats.passRate}%` : '—'}
-                icon={TrendingUp}
-                description={`Marks of 40%+ (grades 1–8) • ${academicTerm.label}`}
-                color="green"
-                isLoading={resultsLoading}
-                subtext={stats.averagePercentage > 0 ? `${stats.averagePercentage}% avg` : undefined}
-              />
-
-              <MetricCard
-                label="Today's Attendance"
-                value={
-                  attendanceStats.totalStudents === 0
-                    ? 'Not marked'
-                    : `${attendanceStats.todayRate}%`
-                }
-                icon={UserCheck}
-                description={
-                  attendanceStats.totalStudents === 0
-                    ? 'No roll call taken yet'
-                    : `${attendanceStats.totalPresent}/${attendanceStats.totalStudents} students`
-                }
-                color={
-                  attendanceStats.totalStudents === 0
-                    ? 'blue'
-                    : attendanceStats.todayRate >= 90
-                    ? 'green'
-                    : attendanceStats.todayRate >= 75
-                    ? 'yellow'
-                    : 'orange'
-                }
-                isLoading={loadingAttendance}
-                subtext={
-                  attendanceStats.totalStudents === 0
-                    ? undefined
-                    : `${attendanceStats.lateToday} late`
-                }
-              />
-            </div>
-          </div>
-        )}
-
         {/* ===== ATTENDANCE DETAIL CARD ===== */}
         {assignedClasses.length > 0 && !loadingAttendance && attendanceStats.totalStudents > 0 && (
           <AttendanceDetailCard
@@ -983,33 +735,19 @@ export default function TeacherDashboard() {
           />
         )}
 
-        {/* ===== QUICK ACTIONS ===== */}
+        {/* ===== YOUR TOOLS (as Catalyst AI's "Create a document" cards) ===== */}
         {assignedClasses.length > 0 && (
-          <div>
-            <h2 className="text-base sm:text-lg font-semibold text-gray-900 mb-4">
-              Quick actions
-            </h2>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <QuickAction
-                to="/dashboard/teacher/results-entry"
-                icon={ClipboardCheck}
-                title="Enter results"
-                description="Record grades"
-              />
-              <QuickAction
-                to="/dashboard/teacher/attendance"
-                icon={Calendar}
-                title="Attendance"
-                description="Mark register"
-              />
-              <QuickAction
-                to="/dashboard/teacher/results-analysis"
-                icon={BarChart3}
-                title="Analysis"
-                description="View insights"
-              />
+          <section aria-labelledby="tools-heading">
+            <h2 id="tools-heading" className="mb-4 text-lg font-semibold text-gray-900">Your tools</h2>
+            <div className="stagger grid gap-2.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+              <ActionCard to="/dashboard/teacher/results-entry" icon={IconFilePencil} title="Enter results" description="Week 4, Week 8 and end-of-term marks by class and subject." tone="blue" />
+              <ActionCard to="/dashboard/teacher/attendance" icon={IconClipboardCheck} title="Attendance" description="Mark the daily or lesson register and follow absences." tone="sky" />
+              <ActionCard to="/dashboard/teacher/results-analysis" icon={IconChartBar} title="Results analysis" description="Grade spreads, pass rates and trends for your classes." tone="indigo" />
+              <ActionCard to="/dashboard/teacher/sba-entry" icon={IconChecklist} title="SBA entry" description="School-Based Assessment tasks, totals and levels." tone="cyan" />
+              <ActionCard to="/dashboard/teacher/my-timetable" icon={IconCalendarTime} title="My timetable" description="Your lessons for the week, ready to print." tone="slate" />
+              {aiConfigured && <ActionCard to="/dashboard/teacher/ai" icon={IconSparkles} title="AI Tools" description="Lesson plans, schemes of work and tests, kept in your eFile." tone="blue" />}
             </div>
-          </div>
+          </section>
         )}
 
         {/* ===== CLASSES OVERVIEW ===== */}

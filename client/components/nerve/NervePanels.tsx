@@ -104,7 +104,7 @@ export function Vital({ label, value, sub, to, tone = 'default', loading }: { la
   return (
     <Link
       to={to}
-      className={cn('group flex min-w-0 flex-col rounded-xl bg-white/5 px-4 py-3 ring-1 transition hover:bg-white/10', ring)}
+      className={cn('hero-tile group flex min-w-0 flex-col rounded-xl bg-white/5 px-4 py-3 ring-1 backdrop-blur-sm hover:bg-white/10', ring)}
     >
       <span className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-300">
         {label}

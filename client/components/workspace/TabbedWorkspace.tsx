@@ -103,10 +103,10 @@ export function TabbedWorkspace({ navId, title, description, tabs, actions }: Ta
   return (
     <DashboardLayout activeTab={navId}>
       {/* Full width: cancel the frame's padding; each tab's page pads itself. */}
-      <div className="-m-4 sm:-m-6 lg:-m-8 min-h-full bg-gray-50">
-        <div className="bg-white border-b border-gray-200">
+      <div className="-m-4 sm:-m-6 lg:-m-8 min-h-full bg-[#f4f6fa]">
+        <div className="bg-white border-b border-gray-200 shadow-[0_6px_18px_-14px_rgba(17,24,39,.35)]">
           <div className="px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <div className="min-w-0">
+            <div className="min-w-0 rise">
               <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">{title}</h1>
               {description && <p className="text-sm text-gray-600 mt-0.5 max-w-3xl">{description}</p>}
             </div>
@@ -135,11 +135,11 @@ export function TabbedWorkspace({ navId, title, description, tabs, actions }: Ta
                   tabIndex={selected ? 0 : -1}
                   onClick={() => open(t)}
                   onKeyDown={e => onKeyDown(e, i)}
-                  className={`inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-4 text-sm font-medium whitespace-nowrap border-b-2 rounded-t-md
+                  className={`ws-tab inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-4 text-sm font-medium whitespace-nowrap border-b-2 rounded-t-md transition-colors
                     focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1
                     ${selected
-                      ? 'border-blue-600 text-blue-700'
-                      : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'}`}
+                      ? 'border-transparent text-blue-700 bg-blue-50/60'
+                      : 'border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-50'}`}
                 >
                   {Icon && <Icon size={16} aria-hidden="true" />}
                   {t.label}
@@ -162,6 +162,7 @@ export function TabbedWorkspace({ navId, title, description, tabs, actions }: Ta
               role="tabpanel"
               aria-labelledby={tabId(t)}
               hidden={!selected}
+              className={selected ? 'fade-in' : undefined}
             >
               <EmbeddedContext.Provider value={true}>
                 <Suspense fallback={<PanelLoading />}>{t.render()}</Suspense>

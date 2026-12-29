@@ -189,7 +189,7 @@ export function ScanDialog({ kind, assessments, initial, onClose }: {
             <div className="mt-2 flex flex-wrap gap-2">
               {pages.map((p, n) => (
                 <figure key={p.url} className="relative w-24 overflow-hidden rounded-lg border border-gray-200 bg-white">
-                  <img src={p.url} alt={`Page ${n + 1}`} className="h-32 w-full object-cover" />
+                  <img src={p.url} alt={`Page ${n + 1}`} loading="lazy" decoding="async" className="h-32 w-full object-cover" />
                   <figcaption className="px-1.5 py-0.5 text-center text-[11px] text-gray-600">Page {n + 1}</figcaption>
                   <button type="button" aria-label={`Remove page ${n + 1}`} onClick={() => setPages((ps) => { URL.revokeObjectURL(p.url); return ps.filter((x) => x !== p); })}
                     className="absolute right-1 top-1 rounded-md bg-white/90 p-1 text-red-700 shadow hover:bg-white"><Trash2 size={13} /></button>
@@ -231,5 +231,5 @@ export function ScanThumb({ id, page, alt, className }: { id: string; page: numb
     teacherAi.efileScanPage(id, page).then((b) => { if (!gone) { made = URL.createObjectURL(b); setUrl(made); } }).catch(() => {});
     return () => { gone = true; if (made) URL.revokeObjectURL(made); };
   }, [id, page]);
-  return url ? <img src={url} alt={alt} className={className} /> : <div className={`animate-pulse bg-gray-100 ${className ?? ''}`} aria-label={alt} />;
+  return url ? <img src={url} alt={alt} loading="lazy" decoding="async" className={className} /> : <div className={`animate-pulse bg-gray-100 ${className ?? ''}`} aria-label={alt} />;
 }

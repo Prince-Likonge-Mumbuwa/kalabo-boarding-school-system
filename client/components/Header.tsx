@@ -5,7 +5,9 @@ import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { SCHOOL_LOGO_URL } from '@/lib/schoolLogo';
 
-export function Header() {
+/** tone 'dark': the see-through black-to-blue bar of the landing page (global.css .land-nav). */
+export function Header({ tone = 'light' }: { tone?: 'light' | 'dark' } = {}) {
+  const dark = tone === 'dark';
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -17,7 +19,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm">
+    <header className={`sticky top-0 z-50 w-full ${dark ? 'land-nav border-b border-white/10 text-white' : 'bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo with School Logo Image */}
@@ -29,7 +31,7 @@ export function Header() {
                 className="w-full h-full object-contain"
               />
             </div>
-            <span className="hidden sm:inline font-bold text-gray-900 text-lg group-hover:text-blue-600 transition-colors">
+            <span className={`hidden sm:inline font-bold text-lg transition-colors ${dark ? 'text-white group-hover:text-blue-300' : 'text-gray-900 group-hover:text-blue-600'}`}>
               {APP_BRAND}
             </span>
           </Link>
@@ -40,13 +42,13 @@ export function Header() {
               <>
                 <Link
                   to="/signin"
-                  className="text-gray-700 hover:text-blue-600 font-medium transition-colors"
+                  className={`font-medium transition-colors ${dark ? 'text-white/80 hover:text-white' : 'text-gray-700 hover:text-blue-600'}`}
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/signup"
-                  className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors shadow-sm"
+                  className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-500 transition-all shadow-md shadow-blue-600/30 hover:-translate-y-0.5 active:translate-y-0"
                 >
                   Sign Up
                 </Link>
@@ -54,14 +56,14 @@ export function Header() {
             ) : (
               <>
                 <div className="flex items-center gap-4">
-                  <span className="text-gray-700 font-medium">{user?.fullName || user?.email}</span>
-                  <span className="text-xs px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-medium capitalize">
+                  <span className={`font-medium ${dark ? 'text-white/90' : 'text-gray-700'}`}>{user?.fullName || user?.email}</span>
+                  <span className={`text-xs px-3 py-1 rounded-full font-medium capitalize ${dark ? 'bg-blue-500/25 text-blue-100 ring-1 ring-inset ring-blue-300/30' : 'bg-blue-100 text-blue-700'}`}>
                     {user?.userType}
                   </span>
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+                  className={`px-6 py-2.5 border rounded-lg font-medium transition-colors ${dark ? 'border-white/30 text-white hover:bg-white/10' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
                 >
                   Logout
                 </button>
@@ -71,8 +73,10 @@ export function Header() {
 
           {/* Mobile Menu Toggle */}
           <button
-            className="md:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            className={`md:hidden p-2 touch:p-2.5 rounded-lg transition-colors ${dark ? 'hover:bg-white/10' : 'hover:bg-gray-100'}`}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -80,12 +84,12 @@ export function Header() {
 
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden pb-4 border-t border-gray-200 pt-4 space-y-3">
+          <div className={`md:hidden pb-4 border-t pt-4 space-y-3 fade-in ${dark ? 'border-white/10' : 'border-gray-200'}`}>
             {!isAuthenticated ? (
               <>
                 <Link
                   to="/signin"
-                  className="block px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                  className={`block px-4 py-2 rounded-lg transition-colors ${dark ? 'text-white/85 hover:bg-white/10' : 'text-gray-700 hover:bg-gray-100'}`}
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   Sign In
@@ -100,13 +104,13 @@ export function Header() {
               </>
             ) : (
               <>
-                <div className="px-4 py-2 border-b border-gray-200">
-                  <p className="text-gray-700 font-medium">{user?.fullName || user?.email}</p>
+                <div className={`px-4 py-2 border-b ${dark ? 'border-white/10' : 'border-gray-200'}`}>
+                  <p className={`font-medium ${dark ? 'text-white' : 'text-gray-700'}`}>{user?.fullName || user?.email}</p>
                   <p className="text-xs text-blue-600 capitalize font-medium">{user?.userType}</p>
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="w-full px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors text-left"
+                  className={`w-full px-4 py-2 rounded-lg transition-colors text-left ${dark ? 'text-white/85 hover:bg-white/10' : 'text-gray-700 hover:bg-gray-100'}`}
                 >
                   Logout
                 </button>
@@ -117,4 +121,4 @@ export function Header() {
       </div>
     </header>
   );
-}
+}

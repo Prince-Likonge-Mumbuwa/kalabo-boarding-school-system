@@ -603,8 +603,9 @@ function Entries({ info, entries, teacher, heading }: { info: EFileSectionInfo; 
   const name = info.entryName ?? 'entry';
   const remove = async (e: EFileEntry) => {
     if (!window.confirm(`Delete "${e.title}" from your eFile? This cannot be undone.`)) return;
-    await teacherAi.efileDeleteEntry(e.id);
-    queryClient.setQueryData<EFileMeta>(['efile-file'], (m) => (m ? { ...m, entries: m.entries.filter((x) => x.id !== e.id) } : m));
+    // Gone from the screen at once; it comes back with the reason if the AI server refuses.
+    if (viewing?.id === e.id) setViewing(null);
+    await removeAtOnce(queryClient, (m) => ({ ...m, entries: m.entries.filter((x) => x.id !== e.id) }), () => teacherAi.efileDeleteEntry(e.id));
   };
   const add = (
     <Button type="button" onClick={() => setEditing('new')} className="h-10 rounded-xl bg-blue-600 font-semibold hover:bg-blue-700"><Plus size={16} className="mr-2" /> Add {name}</Button>
@@ -775,8 +776,7 @@ function Scripts({ documents, file, marks }: { documents: EFileSummary[]; file: 
   const shown = [...withScripts, ...choices.filter((c) => !withScripts.includes(c)).slice(0, Math.max(0, 3 - withScripts.length))];
   const remove = async (s: EFileScan) => {
     if (!window.confirm(`Remove the ${slotLabel(s.slot).toLowerCase()} script of ${s.learner}?`)) return;
-    await teacherAi.efileDeleteScan(s.id);
-    queryClient.setQueryData<EFileMeta>(['efile-file'], (m) => (m ? { ...m, scans: m.scans.filter((x) => x.id !== s.id) } : m));
+    await removeAtOnce(queryClient, (m) => ({ ...m, scans: m.scans.filter((x) => x.id !== s.id) }), () => teacherAi.efileDeleteScan(s.id));
   };
   if (!choices.length)
     return <Card padded={false}><EmptyState icon={<Camera size={22} />} title="No assessments yet">Marked scripts are kept for an assessment. Generate a test, or add your own question paper under 11 (iii), then scan its scripts here. Scripts of SBA tasks are scanned in SBA entry and appear here.</EmptyState></Card>;
@@ -835,8 +835,7 @@ function OwnPapers({ scans }: { scans: EFileScan[] }) {
   const [adding, setAdding] = useState(false);
   const remove = async (s: EFileScan) => {
     if (!window.confirm(`Remove "${s.title}"?`)) return;
-    await teacherAi.efileDeleteScan(s.id);
-    queryClient.setQueryData<EFileMeta>(['efile-file'], (m) => (m ? { ...m, scans: m.scans.filter((x) => x.id !== s.id) } : m));
+    await removeAtOnce(queryClient, (m) => ({ ...m, scans: m.scans.filter((x) => x.id !== s.id) }), () => teacherAi.efileDeleteScan(s.id));
   };
   return (
     <>
@@ -861,6 +860,22 @@ function OwnPapers({ scans }: { scans: EFileScan[] }) {
       {adding && <ScanDialog kind="paper" assessments={[]} onClose={() => setAdding(false)} />}
     </>
   );
+}
+
+/**
+ * Deleting at once ("optimistic"): the entry or scan leaves the screen straight
+ * away, then the AI server is told. If the server refuses, it comes back and
+ * the teacher sees why. No waiting on a slow connection.
+ */
+async function removeAtOnce(queryClient: ReturnType<typeof useQueryClient>, change: (m: EFileMeta) => EFileMeta, send: () => Promise<unknown>) {
+  const before = queryClient.getQueryData<EFileMeta>(['efile-file']);
+  queryClient.setQueryData<EFileMeta>(['efile-file'], (m) => (m ? change(m) : m));
+  try {
+    await send();
+  } catch (err) {
+    queryClient.setQueryData(['efile-file'], before);
+    window.alert(`It was not deleted: ${(err as Error).message}`);
+  }
 }
 
 export default function EFile() {
